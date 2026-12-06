@@ -6,16 +6,18 @@
 
 #target bin
 
-CLS         equ 0112H       ; clear the display
-PRTASTR     equ 00EBH       ; print the text at DE up to the byte in A
+; The ROM's names come from PC1600.inc (Calc-U-SDK, machines/pc1600/include):
+; those the NEW and OLD ROM share. Take every ROM or RAM name from there
+; rather than defining it here; a banked routine's name is a far-call macro.
+#include "PC1600.inc"
 
 #code CODE, 0C0C5H
 
 start:
-        call CLS
+        call CLS            ; clear the display
         ld   de, hello
         xor  a
-        call PRTASTR
+        call PRTASTR        ; print the text at DE up to the byte in A
         ret
 
 hello:  defm "Hello from {{name}}"
