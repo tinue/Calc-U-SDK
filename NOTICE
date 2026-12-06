@@ -18,3 +18,8 @@ Tools built by install.sh (not part of this repository; each keeps its licence, 
               ASxxxx by Alan R. Baldwin, as in SDCC, with the LH5801 port of github.com/pchambre/sdcc-pc1500,
               GNU General Public License v3.
   makebin     (c) Michael Hope, Borut Razem and others (SDCC), zlib license.
+
+Python test kit (python/calcu_testkit/, guide docs/testing/)
+  Developed together with spellbound. The run report (python/calcu_testkit/report.py) is spellbound's, fitted to
+  the driver, and the example tests in docs/testing/example/ are adapted from spellbound's superRAM r4 regression
+  suite. Moved here from Calc-U (GPLv3), with its test data (python/tests/data/README.md).
