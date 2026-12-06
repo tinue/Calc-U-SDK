@@ -1,0 +1,32 @@
+# Calc-U-SDK
+
+The developer kit for machine code on the machines the Calc-U emulators run: the commented ROMs, include files, the
+VS Code debugger extension, project templates, the Python test kit and the toolchain installer. See README.md for the
+layout; AGENTS.md for the rules a program written with the SDK follows (read it before writing any machine code).
+
+Siblings: `../Calc-U` (the emulators; the DAP server, the harness and the apps' `--serve` the SDK talks to) and
+`../Calc-U-Site`. The ROM work happens in the private ROM-Dev repositories
+(`~/Development/sharp/PC-1403/PC-1403-ROM-Dev`, `~/Development/sharp/PC-1600/PC-1600-ROM-Dev`); the dumps are in the
+public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
+
+## Rules
+
+- **`machines/*/disasm/` and `machines/*/include/` are generated, never edited here.** They come from the ROM-Dev
+  repositories' builders and are copied in by their export scripts (PC-1403-ROM-Dev `disasm/tools/export-asm.py`;
+  PC-1600-ROM-Dev `tools/export-asm-pc1500.py`, `tools/export-inc-lh5801.py`, `tools/export-asm-pc1600.py`), which
+  check each source's MD5 against its dump. A wrong name or comment is fixed in the `.ann` there and exported again.
+- **An include is never written by hand.** A name a program needs and the include lacks is added in the ROM-Dev
+  builder.
+- **Templates use the include's names** and define no ROM or RAM address of their own. A template change keeps its
+  assembled bytes unless the change is meant to alter them.
+- **The extension keeps the debug types `c1403` and `c1600`,** their ports and their `c1403.*` / `c1600.*` settings,
+  so existing `launch.json` files keep working. Calc-U's `docs/DAP.md` is the binding specification of the protocol;
+  a change to what the extension sends or expects updates it there first.
+- **`tools/check` passes before every commit** (`./install.sh` first). It reassembles every ROM source, assembles
+  every template with its includes and checks every include's names against the sources.
+- **The assemblers are built, never committed.** `install.sh` pins each upstream (commit or SHA-256); `toolchain/`
+  is git-ignored. A new pin is checked with `tools/check`.
+- Working language English. Commits on short branches merged into `main` with `--no-ff`; `CHANGELOG.md` gets one
+  terse line per user-visible change, under the work-in-progress version.
+- The SDK's versions and tags are its own (`v0.1.0`); a release asset is a zip without binaries, plus the `.vsix`
+  (`tools/package_vscode_extension.py`).
