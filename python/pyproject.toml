@@ -1,0 +1,22 @@
+[project]
+name = "calcu-testkit"
+version = "0.1.0"
+description = "pytest test kit for Sharp pocket-computer programs on the Calc-U-1600 and Calc-U-1403 emulators"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+dependencies = ["pytest>=8"]
+
+[dependency-groups]
+dev = ["pytest-xdist>=3"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.20"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "calcu_testkit"
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
