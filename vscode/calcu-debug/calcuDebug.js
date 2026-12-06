@@ -276,7 +276,8 @@ function debuggerExtension(product) {
         context.subscriptions.push(
             vscode.debug.registerDebugAdapterDescriptorFactory(type, {
                 createDebugAdapterDescriptor(session) {
-                    return new vscode.DebugAdapterServer(session.configuration.port || productSetting('port') || product.port, '127.0.0.1');
+                    // resolveDebugConfigurationWithSubstitutedVariables filled in the port.
+                    return new vscode.DebugAdapterServer(session.configuration.port || product.port, '127.0.0.1');
                 }
             }),
             vscode.debug.registerDebugConfigurationProvider(type, resolver),

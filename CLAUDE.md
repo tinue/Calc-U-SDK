@@ -28,5 +28,6 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   is git-ignored. A new pin is checked with `tools/check`.
 - Working language English. Commits on short branches merged into `main` with `--no-ff`; `CHANGELOG.md` gets one
   terse line per user-visible change, under the work-in-progress version.
-- The SDK's versions and tags are its own (`v0.1.0`); a release asset is a zip without binaries, plus the `.vsix`
-  (`tools/package_vscode_extension.py`).
+- The SDK's versions and tags are its own (`v0.1.0`, the extension's `package.json` version); a release asset is a zip
+  without binaries, plus the `.vsix` (`tools/release.py`). A pushed tag makes a draft release
+  (`.github/workflows/release.yml`); publishing it is the user's decision.
