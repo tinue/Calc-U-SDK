@@ -1,0 +1,20 @@
+Calc-U-SDK
+Copyright (C) 2026 Martin Erzberger
+
+Calc-U-SDK is not a product of Sharp Corporation. Sharp and the model names are trademarks of Sharp Corporation.
+
+ROM disassemblies (machines/*/disasm/) and includes (machines/*/include/)
+  The ROM contents are Sharp Corporation's firmware. The annotations are by Martin Erzberger.
+  PC-1403: ffxx68's partial disassembly (github.com/ffxx68/sharp-pc-software) and the books cited in the sources
+  served as hints. PC-1500: the PC-1500 system ROM and CE-158 sources carry many names and
+  comments of Jeff Birt's disassemblies (github.com/Jeff-Birt/Sharp_PC-1500_ROM_Disassembly, .../Sharp_CE-158),
+  corrected and checked; his repositories state no licence. See machines/pc1500/disasm/README.md.
+
+Tools built by install.sh (not part of this repository; each keeps its licence, copied to toolchain/licenses/)
+  sc61        SC61 cross assembler Rev 0.04, (c) "BLUE" (Ao), hd61700.yukimizake.net. No licence is stated;
+              install.sh downloads it from its origin and it is not redistributed here.
+  zasm        (c) Günter Woigk (Kio), github.com/Megatokio/zasm, BSD 2-Clause License.
+  sdaslh5801, sdld
+              ASxxxx by Alan R. Baldwin, as in SDCC, with the LH5801 port of github.com/pchambre/sdcc-pc1500,
+              GNU General Public License v3.
+  makebin     (c) Michael Hope, Borut Razem and others (SDCC), zlib license.

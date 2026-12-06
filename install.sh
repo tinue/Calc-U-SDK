@@ -1,0 +1,127 @@
+#!/bin/sh
+# Builds the assemblers the SDK's templates, includes and ROM sources use into
+# toolchain/bin (git-ignored), from pinned upstream versions, and copies each
+# tool's licence to toolchain/licenses/:
+#
+#   sc61        SC61860 (PC-1403/1401), SC61 Rev 0.04 by "BLUE"/Ao, downloaded
+#               from its origin, hd61700.yukimizake.net (no licence is stated,
+#               so the SDK does not redistribute it)
+#   zasm        Z80 (PC-1600), github.com/Megatokio/zasm (BSD-2-Clause)
+#   sdaslh5801, sdld, makebin
+#               LH5801/LH5803 (PC-1500, PC-1600's LH5803), from
+#               github.com/pchambre/sdcc-pc1500, only those parts (sdas and
+#               sdld GPL-3.0, makebin zlib)
+#
+# Usage: ./install.sh [--force]     (--force rebuilds what is already built)
+# Needs: sh, curl, git, a C and a C++ compiler (cc, c++), make, zlib (for zasm).
+# macOS and Linux. On Windows use WSL.
+set -eu
+
+SC61_URL=http://hd61700.yukimizake.net/SC61860/SC61SRC004.zip
+SC61_SHA256=561f7d2c453e6bf343859ec7deff26c227693fb7ae31e34555ef852248f93b6c
+ZASM_REPO=https://github.com/Megatokio/zasm
+ZASM_COMMIT=3580ebbc67f6da0c6cb60b2dde6c4f452c28ca7e         # 4.5.0-3
+SDCC_REPO=https://github.com/pchambre/sdcc-pc1500
+SDCC_COMMIT=97e04bc28789fe46409c344fd02554de9c259b16         # lh5801-pc1500, 2026-11-20
+
+here=$(cd "$(dirname "$0")" && pwd)
+tc="$here/toolchain"
+force=no
+[ "${1:-}" = "--force" ] && force=yes
+mkdir -p "$tc/bin" "$tc/licenses"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "install.sh: $1 is needed" >&2; exit 1; }; }
+need curl; need git; need cc; need c++; need make
+
+sha256() {
+    if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1; else sha256sum "$1" | cut -d' ' -f1; fi
+}
+
+# done_already <stamp> <pin>: the tool was built from this pin before.
+done_already() {
+    [ "$force" = no ] && [ -f "$tc/$1.pin" ] && [ "$(cat "$tc/$1.pin")" = "$2" ]
+}
+
+# A sparse clone of <repo> at <commit> with only <paths>, in $work/<dir>.
+fetch() {
+    dir=$1 repo=$2 commit=$3; shift 3
+    git clone -q --filter=blob:none --no-checkout "$repo" "$work/$dir"
+    if [ $# -gt 0 ]; then
+        git -C "$work/$dir" sparse-checkout set --no-cone "$@"
+    fi
+    git -C "$work/$dir" checkout -q "$commit"
+}
+
+# ── sc61 ──────────────────────────────────────────────────────────────────
+if done_already sc61 "$SC61_SHA256"; then
+    echo "sc61: built (Rev 0.04)"
+else
+    echo "sc61: downloading Rev 0.04 from hd61700.yukimizake.net"
+    mkdir -p "$work/sc61"
+    curl -fsSL -o "$work/sc61/src.zip" "$SC61_URL"
+    got=$(sha256 "$work/sc61/src.zip")
+    if [ "$got" != "$SC61_SHA256" ]; then
+        echo "sc61: the download's SHA-256 is $got, expected $SC61_SHA256: not built" >&2
+        exit 1
+    fi
+    (cd "$work/sc61" && unzip -q src.zip)
+    cc -O2 -w -o "$tc/bin/sc61" "$work/sc61/SC61860.c"
+    cat > "$tc/licenses/sc61.txt" <<'EOF'
+SC61 cross assembler for the SC61860, Rev 0.04, (c) "BLUE" (Ao) 2003-2025,
+http://hd61700.yukimizake.net/SC61860/ (SC61SRC004.zip).
+The archive states no licence. install.sh downloads it from its origin and
+builds it on your computer; Calc-U-SDK does not redistribute it.
+EOF
+    echo "$SC61_SHA256" > "$tc/sc61.pin"
+    echo "sc61: built"
+fi
+
+# ── zasm ──────────────────────────────────────────────────────────────────
+if done_already zasm "$ZASM_COMMIT"; then
+    echo "zasm: built (${ZASM_COMMIT%"${ZASM_COMMIT#???????}"})"
+else
+    echo "zasm: building from $ZASM_REPO"
+    fetch zasm "$ZASM_REPO" "$ZASM_COMMIT"
+    git -C "$work/zasm" submodule -q update --init --depth 1 Libraries 2>/dev/null ||
+        git -C "$work/zasm" submodule -q update --init Libraries
+    make -C "$work/zasm" -s CC=cc CXX=c++ LINK=c++ zasm >"$work/zasm.log" 2>&1 || { cat "$work/zasm.log" >&2; exit 1; }
+    cp "$work/zasm/zasm" "$tc/bin/zasm"
+    cp "$work/zasm/LICENSE" "$tc/licenses/zasm.txt"
+    echo "$ZASM_COMMIT" > "$tc/zasm.pin"
+    echo "zasm: built"
+fi
+
+# ── sdaslh5801, sdld, makebin ─────────────────────────────────────────────
+if done_already sdcc "$SDCC_COMMIT"; then
+    echo "sdaslh5801, sdld, makebin: built (${SDCC_COMMIT%"${SDCC_COMMIT#???????}"})"
+else
+    echo "sdaslh5801, sdld, makebin: building from $SDCC_REPO"
+    fetch sdcc "$SDCC_REPO" "$SDCC_COMMIT" /sdcc/sdas/asxxsrc/ /sdcc/sdas/aslh5801/ /sdcc/sdas/linksrc/ \
+        /sdcc/sdas/gpl3.txt /sdcc/support/makebin/ /sdcc/support/util/
+    s="$work/sdcc/sdcc"
+    # SDCC's configure writes sdccconf.h; the assembler and linker need only this of it.
+    printf '#define DIR_SEPARATOR_CHAR %s\n#define DIR_SEPARATOR_STRING "/"\n' "'/'" > "$s/sdccconf.h"
+    as=""
+    for f in asdbg asdata asexpr aslex aslist asmain asout assubr assym asmcro sdas strcmpi; do as="$as $s/sdas/asxxsrc/$f.c"; done
+    # shellcheck disable=SC2086
+    cc -O2 -w -DSDCDB -DNOICE -DINDEXLIB -I"$s/sdas/asxxsrc" -I"$s/support/util" -I"$s/sdas/aslh5801" \
+        -o "$tc/bin/sdaslh5801" "$s"/sdas/aslh5801/m5801*.c $as "$s/support/util/dbuf.c" "$s/support/util/dbuf_string.c" -lm
+    lk=""
+    for f in lk_readnl lkaomf51 lkar lkarea lkdata lkelf lkeval lkhead lklex lklib lklibr lklist lkmain lkmem \
+             lknoice lkout lkrel lkrloc lkrloc3 lkrloc4 lksdcclib lksym sdld lksdcdb lkbank; do
+        lk="$lk $s/sdas/linksrc/$f.c"
+    done
+    # shellcheck disable=SC2086
+    cc -O2 -w -DINDEXLIB -DUNIX -I"$s/sdas/linksrc" -I"$s/sdas/asxxsrc" -I"$s/support/util" \
+        -o "$tc/bin/sdld" $lk "$s/sdas/asxxsrc/strcmpi.c" "$s/support/util/dbuf.c" "$s/support/util/dbuf_string.c" -lm
+    cc -O2 -w -o "$tc/bin/makebin" "$s/support/makebin/makebin.c"
+    cp "$s/sdas/gpl3.txt" "$tc/licenses/sdaslh5801-sdld.txt"
+    sed -n '/^\/\*/,/\*\//p' "$s/support/makebin/makebin.c" | head -40 > "$tc/licenses/makebin.txt"
+    echo "$SDCC_COMMIT" > "$tc/sdcc.pin"
+    echo "sdaslh5801, sdld, makebin: built"
+fi
+
+echo "Done: $tc/bin"
+ls "$tc/bin"
