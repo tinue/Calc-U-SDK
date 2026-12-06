@@ -106,7 +106,7 @@ const calcu1600 = debuggerExtension({
     romMachines: ['pc1600', 'pc1500'],
     targets: [
         { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (zasm)',
-          assembler: 'zasm', preset: 'debug.pc1600', name: 'main', includes: [] },
+          assembler: 'zasm', preset: 'debug.pc1600', name: 'main', includes: ['PC1600.inc'] },
         { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (sdaslh5801)',
           assembler: 'sdas', preset: 'debug.pc1500a', name: 'main', includes: [] },
         { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (zasm)',
