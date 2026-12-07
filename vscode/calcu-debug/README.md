@@ -28,7 +28,9 @@ extension connects to it and provides:
   Project…*. Each exists for both products (Calc-U-1403: …, Calc-U-1600: …).
 - **Navigation** in cuasm sources: go to definition (Cmd-click, F12), find all references and hover (value, bank,
   where it is defined) on labels, local labels, constants, macros and their parameters, across the program's files
-  and its includes; the file of an `.include` is a link.
+  and its includes; the file of an `.include` is a link. A name of `PC1403.inc` that is a ROM routine or variable
+  goes on to its place in the commented ROM source (a banked routine: the routine in its bank, not the far-call
+  slot); the hover shows both places.
 - **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/`, after the source's own folder and
   the folders of `c1403.includeDirs`.
 

@@ -22,13 +22,16 @@
 //   definition (Cmd-click, F12), find all references and hover on a label,
 //   local label, constant, macro, macro parameter or macro body's label,
 //   across the program's files; the file of each .include/.incbin is a link.
-//   cuasmIndex.js reads the answer.
+//   cuasmIndex.js reads the answer. A name of the SDK's machine include
+//   (PC1403.inc) goes on to where the machine's commented ROM sources
+//   (machines/<m>/disasm/, cuasm sources) define it: they are assembled
+//   once, the first time.
 'use strict';
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const cuasm = require('./cuasm');
-const { buildIndex, describe } = require('./cuasmIndex');
+const { buildIndex, describe, romNames, romPlace } = require('./cuasmIndex');
 const sdk = require('./sdk');
 
 const DELAY_MS = 250;
@@ -168,12 +171,52 @@ function cuasmChecker(type, machines = []) {
 
     const location = p => new vscode.Location(vscode.Uri.file(p.file), range(p.file, p.line, p.col, p.len));
 
+    // The machine whose SDK include folder holds `file`, if any.
+    function machineOfInclude(file) {
+        return machines.find(m => path.dirname(file) === sdk.machineDir(m, 'include'));
+    }
+
+    const romCache = new Map(); // machine → its ROM sources' names
+    function romNamesOf(machine) {
+        if (romCache.has(machine)) return romCache.get(machine);
+        const files = [];
+        const walk = d => {
+            let entries = [];
+            try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+            for (const e of entries) {
+                const p = path.join(d, e.name);
+                if (e.isDirectory()) walk(p);
+                else if (/\.asm$/i.test(e.name)) files.push(p);
+            }
+        };
+        walk(sdk.machineDir(machine, 'disasm'));
+        const answers = [];
+        for (const f of files) {
+            try {
+                answers.push(cuasm.assemble(module(), f, { files: false, debug: false }));
+            } catch (err) {
+                console.error(`cuasm: ROM source ${f}: ${err.message || err}`);
+            }
+        }
+        const names = romNames(answers);
+        romCache.set(machine, names);
+        return names;
+    }
+
+    // Where a name defined in the SDK's machine include is in the ROM sources.
+    function romDefinition(def, s) {
+        const machine = def && machineOfInclude(def.file);
+        return machine && s && romPlace(romNamesOf(machine), s.name, s.value);
+    }
+
     const providers = {
         definition: {
             provideDefinition(doc, pos) {
                 const n = nameAt(doc, pos);
                 const def = n && n.index.definition(n.entry.symbol);
-                return def ? location(def) : undefined;
+                if (!def) return undefined;
+                const rom = romDefinition(def, n.index.symbol(n.entry.symbol));
+                return location(rom || def);
             },
         },
         references: {
@@ -190,9 +233,12 @@ function cuasmChecker(type, machines = []) {
                 const n = nameAt(doc, pos);
                 if (!n) return undefined;
                 const def = n.index.definition(n.entry.symbol);
-                const where = def && `${vscode.workspace.asRelativePath(def.file)}:${def.line}`;
+                const s = n.index.symbol(n.entry.symbol);
+                const link = p => `[${path.basename(p.file)}:${p.line}](${vscode.Uri.file(p.file).toString()}#L${p.line})`;
+                const rom = romDefinition(def, s);
+                const where = def && link(def) + (rom ? `, in the ROM ${link(rom)}` : '');
                 const e = n.entry;
-                return new vscode.Hover(new vscode.MarkdownString(describe(n.index.symbol(e.symbol), where)),
+                return new vscode.Hover(new vscode.MarkdownString(describe(s, where)),
                     range(doc.uri.fsPath, e.line, e.col, e.len));
             },
         },

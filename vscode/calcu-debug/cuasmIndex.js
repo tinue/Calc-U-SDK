@@ -96,4 +96,27 @@ function describe(s, where) {
     return where ? `${head}\n\ndefined at ${where}` : head;
 }
 
-module.exports = { buildIndex, formatValue, describe };
+// The names of a machine's ROM sources, from their assemblies' answers:
+// name → [{file, line, col, len, kind, value}].
+function romNames(answers) {
+    const names = new Map();
+    for (const a of answers)
+        for (const s of a.symbols || []) {
+            if (!['label', 'const'].includes(s.kind) || !a.sources[s.source]) continue;
+            if (!names.has(s.name)) names.set(s.name, []);
+            names.get(s.name).push({ file: a.sources[s.source], line: s.line, col: s.col, len: s.len, kind: s.kind, value: s.value });
+        }
+    return names;
+}
+
+// Where the ROM sources define an include's name: its label (the one of
+// the include's value, when several banks have one: the value may also be
+// a far call's slot, the label then sits on the routine in its bank), else
+// a constant of that value (system RAM, I/O). Undefined when none has it.
+function romPlace(names, name, value) {
+    const all = names.get(name) || [];
+    const labels = all.filter(e => e.kind === 'label');
+    return labels.find(e => e.value === value) || labels[0] || all.find(e => e.value === value);
+}
+
+module.exports = { buildIndex, formatValue, describe, romNames, romPlace };
