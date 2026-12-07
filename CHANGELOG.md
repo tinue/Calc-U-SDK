@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.2.0] - work in progress
+
 ## [0.1.0] - 2026-12-07
 
 - The commented ROMs: PC-1403H; PC-1500/1500A A01, A03, A04, CE-150, CE-158; PC-1600 NEW and OLD (Z80 and LH5803),
