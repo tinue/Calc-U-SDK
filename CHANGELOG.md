@@ -2,6 +2,7 @@
 
 ## [0.2.0] - work in progress
 
+- `install.sh` pins cuasm 0.2.0 (binary and WebAssembly build).
 - PC-1403: the extension assembles with cuasm itself, in WebAssembly inside the `.vsix`: it builds what the editors
   show, saved or not, and checks cuasm sources while typing (`c1403.checkWhileTyping`), errors and warnings in the
   Problems view, also in includes. The `cuasm` program is no longer called; `c1403.cuasmPath` and `$CALCU_CUASM` are
