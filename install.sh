@@ -3,7 +3,9 @@
 #
 # 1. Reports the Calc-U apps (Calc-U-1403, Calc-U-1600) it finds, with their
 #    versions; it never downloads or installs one (https://calc-u.org). They
-#    are needed to debug, not to assemble.
+#    are needed to debug, not to assemble. An installed app older than the
+#    extension's minVersion (extension.js) gets a warning, never more: the app
+#    debugged with may be a newer build started from elsewhere.
 # 2. Builds the assemblers into toolchain/bin (git-ignored), from pinned
 #    upstream versions, and copies each tool's licence to toolchain/licenses/:
 #
@@ -97,7 +99,17 @@ app_report() {
     if [ -z "$found" ]; then
         echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)"
     elif [ -f "$found/Contents/Info.plist" ]; then
-        echo "$app: $(defaults read "$found/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?'), $found"
+        version=$(defaults read "$found/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?')
+        echo "$app: $version, $found"
+        # The oldest app the extension works with: its minVersion (extension.js).
+        min=$(awk -v t="title: '$app'" 'index($0, t) { on = 1 } on && /minVersion:/ { gsub(/[^0-9.]/, ""); print; exit }' \
+            "$here/vscode/calcu-debug/extension.js")
+        if [ -n "$min" ] && [ "$version" != '?' ] && [ "$version" != "$min" ] &&
+            [ "$(printf '%s\n%s\n' "$version" "$min" | sort -V | head -1)" = "$version" ]; then
+            echo "  Warning: this installed copy is older than $min, the oldest the debugger extension works with."
+            echo "  Only a warning: what counts is the app you debug with. A newer build you start yourself is fine;"
+            echo "  the extension checks the running app's version at each debug session."
+        fi
     else
         echo "$app: $found"
     fi
