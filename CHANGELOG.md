@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.0] - work in progress
+## [0.3.0] - 2026-12-07
 
 - `install.sh` pins cuasm 0.3.0 (binary and WebAssembly build), which adds the LH5801 and LH5803.
 - PC-1500 and the PC-1600's LH5803: the assembler is cuasm instead of sdaslh5801. The ROM sources (A01, A03, A04,
