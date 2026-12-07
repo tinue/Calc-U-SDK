@@ -19,11 +19,13 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   builder.
 - **Templates use the include's names** and define no ROM or RAM address of their own. A template change keeps its
   assembled bytes unless the change is meant to alter them.
-- **The extension keeps the debug types `c1403` and `c1600`,** their ports and their `c1403.*` / `c1600.*` settings,
-  so existing `launch.json` files keep working. Calc-U's `docs/DAP.md` is the binding specification of the protocol;
-  a change to what the extension sends or expects updates it there first.
-- **`tools/check` passes before every commit** (`./install.sh` first). It reassembles every ROM source, assembles
-  every template with its includes and checks every include's names against the sources.
+- **The extension keeps the debug types `c1403` and `c1600`,** their ports and their `c1403.*` / `c1600.*` settings.
+  Pre-release, there is no backward compatibility: a launch configuration carries `"sdkVersion"` (the format's,
+  `CONFIG_VERSION` in `outdated.js`, raised only when the format changes), and an older one is offered for deleting,
+  never converted. Calc-U's `docs/DAP.md` is the binding specification of the protocol; a change to what the
+  extension sends or expects updates it there first.
+- **`tools/check` passes before every commit** (`./install.sh --tools-only` first). It reassembles every ROM source,
+  assembles every template with its includes and checks every include's names against the sources.
 - **The assemblers are built, never committed.** `install.sh` pins each upstream (commit or SHA-256); `toolchain/`
   is git-ignored. A new pin is checked with `tools/check`.
 - Working language English. One branch per release: work goes on `dev-X.Y.Z` (now `dev-0.1.0`), never on `main`.

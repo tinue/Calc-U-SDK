@@ -11,8 +11,6 @@ ROM disassemblies (machines/*/disasm/) and includes (machines/*/include/)
   corrected and checked; his repositories state no licence. See machines/pc1500/disasm/README.md.
 
 Tools built by install.sh (not part of this repository; each keeps its licence, copied to toolchain/licenses/)
-  sc61        SC61 cross assembler Rev 0.04, (c) "BLUE" (Ao), hd61700.yukimizake.net. No licence is stated;
-              install.sh downloads it from its origin and it is not redistributed here.
   zasm        (c) Günter Woigk (Kio), github.com/Megatokio/zasm, BSD 2-Clause License.
   sdaslh5801, sdld
               ASxxxx by Alan R. Baldwin, as in SDCC, with the LH5801 port of github.com/pchambre/sdcc-pc1500,

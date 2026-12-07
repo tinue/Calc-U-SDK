@@ -32,8 +32,8 @@ binary (macOS arm64, Linux x86_64 and aarch64) and checks its SHA-256.
 ```sh
 git clone https://github.com/tinue/Calc-U-SDK.git
 cd Calc-U-SDK
-./install.sh                         # cuasm, zasm, sdaslh5801, sdld, makebin (and sc61) into toolchain/bin
-tools/install_vscode_extension.sh    # the debugger extension, into VS Code
+./install.sh    # reports the Calc-U apps; builds cuasm, zasm, sdaslh5801, sdld, makebin into toolchain/bin;
+                # installs the debugger extension into VS Code (and offers to remove the older ones)
 ```
 
 Then, in the app, switch on Settings ▸ Debugger; in VS Code, open an empty folder and run *Calc-U-1403: Create Debug
@@ -42,7 +42,7 @@ Project…* (or *Calc-U-1600: …*), and press F5. More in [docs/getting-started
 ## Layout
 
 ```
-install.sh                      builds the assemblers into toolchain/ (git-ignored)
+install.sh                      the apps' check, the assemblers (toolchain/, git-ignored), the VS Code extension
 machines/pc1403/                SC61860, cuasm syntax
   disasm/pc1403h/               the PC-1403H ROM: internal ROM and banks 08-0B
   include/PC1403.inc            .include "PC1403.inc"

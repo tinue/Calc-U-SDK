@@ -9,13 +9,14 @@
 
 ```sh
 git clone https://github.com/tinue/Calc-U-SDK.git && cd Calc-U-SDK
-./install.sh                         # the assemblers, into toolchain/bin
-tools/install_vscode_extension.sh    # the debugger extension
-tools/check                          # optional: everything assembles
+./install.sh       # the apps found, the assemblers (toolchain/bin), the debugger extension
+tools/check        # optional: everything assembles
 ```
 
-Uninstall the older extensions *Calc-U-1403 Debugger* and *Calc-U-1600 Debugger* if you have them: the new one
-replaces both and keeps their settings and `launch.json` files working.
+`install.sh` reports the Calc-U apps it finds, but never installs one. It offers to uninstall the older extensions
+*Calc-U-1403 Debugger* and *Calc-U-1600 Debugger*, which the new one replaces. VS Code's `code` command must be on the
+PATH (macOS: Command Palette ▸ *Shell Command: Install 'code' command in PATH*). A launch configuration made by an older
+SDK is offered for deleting when you open its folder; *Create Debug Project…* makes it again.
 
 ## 2. Switch on the app's debugger
 

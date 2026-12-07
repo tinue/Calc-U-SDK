@@ -36,6 +36,7 @@ const fs = require('fs');
 const path = require('path');
 const scaffold = require('./scaffold');
 const sdk = require('./sdk');
+const outdated = require('./outdated');
 
 function setting(type, key) {
     return vscode.workspace.getConfiguration(type).get(key);
@@ -118,8 +119,9 @@ function debuggerExtension(product) {
     function dynamicConfigurations() {
         return [
             ...Object.entries(product.machines).map(([id, m]) => (
-                { type, request: 'attach', name: `${title}: Debug current file on ${m.label} (${m.assembler})`, currentFile: id })),
-            { type, request: 'attach', name: `${title}: Reset and stop`, reset: 'reset', stopOnEntry: true },
+                { type, request: 'attach', name: `${title}: Debug current file on ${m.label} (${m.assembler})`,
+                  sdkVersion: outdated.CONFIG_VERSION, currentFile: id })),
+            { type, request: 'attach', name: `${title}: Reset and stop`, sdkVersion: outdated.CONFIG_VERSION, reset: 'reset', stopOnEntry: true },
         ];
     }
 
@@ -186,6 +188,12 @@ function debuggerExtension(product) {
                 if (!pick) return undefined;
                 config = pick.config;
             }
+            // One an older SDK wrote: delete and create again, no session.
+            if (outdated.isOutdated(config)) {
+                const f = folder || (vscode.workspace.workspaceFolders || [])[0];
+                if (f) outdated.offer(f);
+                return undefined;
+            }
             if (!config.currentFile) return config;
             try {
                 return currentFileConfiguration(config);
@@ -195,6 +203,9 @@ function debuggerExtension(product) {
             }
         },
         async resolveDebugConfigurationWithSubstitutedVariables(folder, config) {
+            // sdkVersion is the extension's: the app does not get it.
+            const { sdkVersion, ...rest } = config;
+            config = rest;
             if (config.port === undefined) config.port = productSetting('port');
             config = withRomListings(config);
             try {

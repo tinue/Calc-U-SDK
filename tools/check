@@ -61,12 +61,6 @@ def assemble(kind, src: Path, workdir: Path, extra_files=()):
         if r.returncode != 0:
             return None, [l for l in r.stderr.splitlines() if ": error: " in l][:3] or r.stderr.splitlines()[-1:]
         return (workdir / f"{name}.bin").read_bytes(), None
-    if kind == "sc61":
-        r = subprocess.run([tool("sc61"), src.name, "/b"], cwd=workdir, capture_output=True, text=True,
-                           encoding="latin-1")
-        if "NO ERRORS FOUND" not in r.stdout:
-            return None, (r.stdout + r.stderr).strip().splitlines()[-1:]
-        return (workdir / f"{name}.bin").read_bytes(), None
     if kind == "zasm":
         r = subprocess.run([tool("zasm"), "-uwy", src.name, f"{name}.lst", f"{name}.bin"], cwd=workdir,
                            capture_output=True, text=True, encoding="latin-1")
@@ -97,8 +91,6 @@ def assemble(kind, src: Path, workdir: Path, extra_files=()):
 def source_kind(text_head):
     if "cuasm" in text_head:
         return "cuasm"
-    if "SC61" in text_head:
-        return "sc61"
     if "zasm" in text_head:
         return "zasm"
     return "sdas"

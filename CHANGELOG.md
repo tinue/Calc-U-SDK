@@ -4,16 +4,18 @@
 
 - The commented ROMs: PC-1403H; PC-1500/1500A A01, A03, A04, CE-150, CE-158; PC-1600 NEW and OLD (Z80 and LH5803),
   CE-1600P. Before, in PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
-- Include files with the ROMs' routines, system RAM and I/O for sc61, sdaslh5801 and zasm.
-- One VS Code extension, Calc-U Debugger, replaces Calc-U-1403 Debugger and Calc-U-1600 Debugger (uninstall them):
+- Include files with the ROMs' routines, system RAM and I/O for cuasm, sdaslh5801 and zasm.
+- One VS Code extension, Calc-U Debugger, replaces Calc-U-1403 Debugger and Calc-U-1600 Debugger and offers to uninstall them:
   it brings the commented ROMs as ROM sources, *Create Debug Project…* copies the machine's include, Step Into
   (Verbose) for both products, the assemblers from `install.sh`, a warning when the app is too old.
 - The Python test kit as a package, `calcu-testkit`, which runs the released apps (`--serve`), with a PC-1403 part.
-- `install.sh` builds sc61, zasm and sdaslh5801/sdld/makebin.
+- `install.sh` does the whole setup: it reports the Calc-U apps (never installs one), builds cuasm, zasm and
+  sdaslh5801/sdld/makebin, offers to uninstall the older extensions and installs the debugger extension.
 - PC-1403: the assembler is cuasm (Calc-U-Asm) instead of sc61: the ROM sources, `PC1403.inc` and the template are
   in its syntax (`.include "PC1403.inc"`, lower-case mnemonics, `0x` numbers); `install.sh` builds it with cargo or
   downloads its checked release binary; the template writes `main.tap` for `CLOAD M` beside `main.bin`, and the
-  debugger reads `main.dbg.json`. Older projects keep `"assembler": "sc61"`; `cuasm convert --from sc61` converts
-  their sources.
+  debugger reads `main.dbg.json`. sc61 is gone; `cuasm convert --from sc61` converts a source.
+- Launch configurations carry `"sdkVersion"`; one an older SDK made is offered for deleting, to be made again with
+  *Create Debug Project…*.
 - PC-1403: far-call labels are no longer cut to 16 characters. Renamed in `PC1403.inc`: `FAR_LCD_CURSOR` →
   `FAR_LCD_DRAW_CURSOR` (the routine's own name, `LCD_DRAW_CURSOR`, is unchanged).

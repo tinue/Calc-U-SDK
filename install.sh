@@ -1,26 +1,37 @@
 #!/bin/sh
-# Builds the assemblers the SDK's templates, includes and ROM sources use into
-# toolchain/bin (git-ignored), from pinned upstream versions, and copies each
-# tool's licence to toolchain/licenses/:
+# Sets up Calc-U-SDK on this computer. Re-run after pulling the SDK.
 #
-#   cuasm       Calc-U-Asm, the SDK's assembler (SC61860 now; LH5801 and Z80
-#               to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built with
-#               cargo from the pinned commit; without cargo, that commit's
-#               release binary, checked against its pinned SHA-256
-#   sc61        SC61860 (PC-1403/1401), SC61 Rev 0.04 by "BLUE"/Ao, for
-#               projects made before cuasm; downloaded from its origin,
-#               hd61700.yukimizake.net (no licence is stated, so the SDK does
-#               not redistribute it)
-#   zasm        Z80 (PC-1600), github.com/Megatokio/zasm (BSD-2-Clause)
-#   sdaslh5801, sdld, makebin
-#               LH5801/LH5803 (PC-1500, PC-1600's LH5803), from
-#               github.com/pchambre/sdcc-pc1500, only those parts (sdas and
-#               sdld GPL-3.0, makebin zlib)
+# 1. Reports the Calc-U apps (Calc-U-1403, Calc-U-1600) it finds, with their
+#    versions; it never downloads or installs one (https://calc-u.org). They
+#    are needed to debug, not to assemble.
+# 2. Builds the assemblers into toolchain/bin (git-ignored), from pinned
+#    upstream versions, and copies each tool's licence to toolchain/licenses/:
 #
-# Usage: ./install.sh [--force]     (--force rebuilds what is already built)
-# Needs: sh, curl, git, a C and a C++ compiler (cc, c++), make, zlib (for zasm);
-# cargo (Rust) for cuasm, or else macOS arm64 or Linux x86_64/aarch64.
-# macOS and Linux. On Windows use WSL.
+#    cuasm       Calc-U-Asm, the SDK's assembler (SC61860 now; LH5801 and Z80
+#                to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built
+#                with cargo from the pinned commit; without cargo, that
+#                commit's release binary, checked against its pinned SHA-256
+#    zasm        Z80 (PC-1600), github.com/Megatokio/zasm (BSD-2-Clause)
+#    sdaslh5801, sdld, makebin
+#                LH5801/LH5803 (PC-1500, PC-1600's LH5803), from
+#                github.com/pchambre/sdcc-pc1500, only those parts (sdas and
+#                sdld GPL-3.0, makebin zlib)
+#
+#    zasm and the sdcc tools serve the PC-1500/1600 until cuasm covers LH5801
+#    and Z80; a later release drops them. An sc61 an earlier install.sh built
+#    is removed.
+# 3. VS Code: offers to uninstall the extensions the SDK's replaced
+#    (Calc-U-1403 Debugger, Calc-U-1600 Debugger: the same debug types), then
+#    installs the SDK's (tools/install_vscode_extension.sh). Needs the `code`
+#    command; without it this step is skipped with a hint.
+#
+# Usage: ./install.sh [--force] [--tools-only] [--yes]
+#   --force       rebuild the tools that are already built
+#   --tools-only  only step 2 (release.yaml's checks use it)
+#   --yes         answer yes to every question
+# Needs: sh, curl, git, python3, a C and a C++ compiler (cc, c++), make, zlib
+# (for zasm); cargo (Rust) for cuasm, or else macOS arm64 or Linux
+# x86_64/aarch64. macOS and Linux. On Windows use WSL.
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
@@ -29,8 +40,6 @@ CUASM_RELEASE=v0.1.0                                              # its binaries
 CUASM_SHA256_macos_arm64=677f53919e86c27633b626b1a98afcaadac00158ccb31d3390dd8e8ac70b050d
 CUASM_SHA256_linux_x86_64=69aed2ab0cea71f127bbce396d80f93a9b77901228d9b10776bfaf5d410052b4
 CUASM_SHA256_linux_aarch64=f4de0d06efee8a94ada60b242805985a9712189d04007d807efe1f26110555e5
-SC61_URL=http://hd61700.yukimizake.net/SC61860/SC61SRC004.zip
-SC61_SHA256=561f7d2c453e6bf343859ec7deff26c227693fb7ae31e34555ef852248f93b6c
 ZASM_REPO=https://github.com/Megatokio/zasm
 ZASM_COMMIT=3580ebbc67f6da0c6cb60b2dde6c4f452c28ca7e         # 4.5.0-3
 SDCC_REPO=https://github.com/pchambre/sdcc-pc1500
@@ -38,14 +47,65 @@ SDCC_COMMIT=97e04bc28789fe46409c344fd02554de9c259b16         # lh5801-pc1500, 20
 
 here=$(cd "$(dirname "$0")" && pwd)
 tc="$here/toolchain"
-force=no
-[ "${1:-}" = "--force" ] && force=yes
+force=no tools_only=no yes=no
+for arg in "$@"; do
+    case "$arg" in
+        --force) force=yes ;;
+        --tools-only) tools_only=yes ;;
+        --yes) yes=yes ;;
+        *) echo "install.sh: unknown option $arg (--force, --tools-only, --yes)" >&2; exit 1 ;;
+    esac
+done
 mkdir -p "$tc/bin" "$tc/licenses"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "install.sh: $1 is needed" >&2; exit 1; }; }
-need curl; need git; need cc; need c++; need make
+need curl; need git; need python3; need cc; need c++; need make
+
+# ask <question>: yes with --yes; else the answer on the terminal (default no).
+ask() {
+    [ "$yes" = yes ] && return 0
+    [ -t 0 ] || return 1
+    printf '%s [y/N] ' "$1"
+    read -r answer || return 1
+    case "$answer" in y | Y | yes | Yes) return 0 ;; *) return 1 ;; esac
+}
+
+# ── The Calc-U apps (reported, never installed) ───────────────────────────
+# Where calcu_testkit's harness.py looks: $CALCU_APP_<n>, then the installed app.
+app_report() {
+    app=$1 var=$2
+    eval "given=\${$var:-}"
+    found=""
+    if [ -n "$given" ]; then
+        [ -e "$given" ] && found=$given
+    elif [ "$(uname -s)" = Darwin ]; then
+        for d in /Applications "$HOME/Applications"; do
+            [ -d "$d/$app.app" ] && { found="$d/$app.app"; break; }
+        done
+    else
+        found=$(command -v "$app" 2>/dev/null || true)
+        if [ -z "$found" ]; then
+            for f in $(echo "$PATH" | tr ':' ' ') "$HOME/Applications"; do
+                for g in "$f/$app"*.AppImage "$f/$app"*.appimage; do
+                    [ -f "$g" ] && { found=$g; break 2; }
+                done
+            done
+        fi
+    fi
+    if [ -z "$found" ]; then
+        echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)"
+    elif [ -f "$found/Contents/Info.plist" ]; then
+        echo "$app: $(defaults read "$found/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?'), $found"
+    else
+        echo "$app: $found"
+    fi
+}
+if [ "$tools_only" = no ]; then
+    app_report Calc-U-1403 CALCU_APP_1403
+    app_report Calc-U-1600 CALCU_APP_1600
+fi
 
 sha256() {
     if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1; else sha256sum "$1" | cut -d' ' -f1; fi
@@ -99,28 +159,10 @@ else
     echo "cuasm: installed"
 fi
 
-# ── sc61 ──────────────────────────────────────────────────────────────────
-if done_already sc61 "$SC61_SHA256"; then
-    echo "sc61: built (Rev 0.04)"
-else
-    echo "sc61: downloading Rev 0.04 from hd61700.yukimizake.net"
-    mkdir -p "$work/sc61"
-    curl -fsSL -o "$work/sc61/src.zip" "$SC61_URL"
-    got=$(sha256 "$work/sc61/src.zip")
-    if [ "$got" != "$SC61_SHA256" ]; then
-        echo "sc61: the download's SHA-256 is $got, expected $SC61_SHA256: not built" >&2
-        exit 1
-    fi
-    (cd "$work/sc61" && unzip -q src.zip)
-    cc -O2 -w -o "$tc/bin/sc61" "$work/sc61/SC61860.c"
-    cat > "$tc/licenses/sc61.txt" <<'EOF'
-SC61 cross assembler for the SC61860, Rev 0.04, (c) "BLUE" (Ao) 2003-2025,
-http://hd61700.yukimizake.net/SC61860/ (SC61SRC004.zip).
-The archive states no licence. install.sh downloads it from its origin and
-builds it on your computer; Calc-U-SDK does not redistribute it.
-EOF
-    echo "$SC61_SHA256" > "$tc/sc61.pin"
-    echo "sc61: built"
+# ── sc61, no longer part of the SDK ───────────────────────────────────────
+if [ -e "$tc/bin/sc61" ] || [ -e "$tc/sc61.pin" ]; then
+    rm -f "$tc/bin/sc61" "$tc/sc61.pin" "$tc/licenses/sc61.txt"
+    echo "sc61: removed (cuasm replaces it)"
 fi
 
 # ── zasm ──────────────────────────────────────────────────────────────────
@@ -168,5 +210,30 @@ else
     echo "sdaslh5801, sdld, makebin: built"
 fi
 
-echo "Done: $tc/bin"
+echo "Tools: $tc/bin"
 ls "$tc/bin"
+[ "$tools_only" = yes ] && exit 0
+
+# ── VS Code ───────────────────────────────────────────────────────────────
+if ! command -v code >/dev/null 2>&1; then
+    echo "VS Code: the code command is not on the PATH, so the extension is not installed."
+    if [ "$(uname -s)" = Darwin ]; then
+        echo "  In VS Code: Command Palette ▸ Shell Command: Install 'code' command in PATH; then run ./install.sh again."
+    else
+        echo "  Install VS Code (it brings the code command), then run ./install.sh again."
+    fi
+    exit 0
+fi
+installed=$(code --list-extensions 2>/dev/null || true)
+for old in calcu1403.calcu1403-debug calcu1600.calcu1600-debug; do
+    if echo "$installed" | grep -qix "$old"; then
+        echo "VS Code: $old is an extension the SDK's replaces, and it is in its way (the same debug types)."
+        if ask "  Uninstall $old?"; then
+            code --uninstall-extension "$old"
+        else
+            echo "  Kept: uninstall it before debugging (Extensions ▸ $old ▸ Uninstall)."
+        fi
+    fi
+done
+"$here/tools/install_vscode_extension.sh"
+echo "VS Code: done; reload any open VS Code window (Developer: Reload Window)."

@@ -1,11 +1,13 @@
 // The Calc-U debugger extension for VS Code: one table per product
 // (Calc-U-1403 and Calc-U-1600: machines, assemblers, presets, templates)
 // and one shared code path, calcuDebug.js. Each product keeps its own debug
-// type, port and settings (c1403.*, c1600.*), so existing launch.json files
-// keep working.
+// type, port and settings (c1403.*, c1600.*). outdated.js deals with what
+// an older install left: launch configurations and the extensions this one
+// replaced.
 const vscode = require('vscode');
 const path = require('path');
 const { debuggerExtension, setting, shellQuote } = require('./calcuDebug');
+const outdated = require('./outdated');
 const sdk = require('./sdk');
 
 // Step Into stops only outside the ROM's bank switching; this one stops in
@@ -18,7 +20,7 @@ function stepInVerbose(session) {
         .then(undefined, err => vscode.window.showErrorMessage(`Step Into (Verbose): ${err.message || err}`));
 }
 
-// ── Calc-U-1403: SC61860, cuasm (sc61 for older projects) ───────────────
+// ── Calc-U-1403: SC61860, cuasm ─────────────────────────────────────────
 
 // cuasm --debug writes <name>.bin, <name>.dbg.json (the listing) and, with
 // `.machine pc1403` in the source, <name>.tap into the source's folder. It
@@ -33,26 +35,6 @@ function cuasmCommand(assembler, { file }) {
     };
 }
 
-// sc61 (until Calc-U-SDK 0.1.0) writes <name>.bin and <name>.lst into the source's folder.
-//
-// sc61's exit status says nothing (2 after a clean run, 0 after some
-// errors), so the run counts as good only when it reports "NO ERRORS
-// FOUND". It stops at the first error and prints it as "LINE:<n> ERROR
-// CODE:<c> <text>", the line of the main source (an error in an INCLUDEd
-// file names the INCLUDE line); the line gets the source's absolute path
-// for the problem matcher. The old .bin goes first, as sc61 writes none
-// after an error.
-function sc61Command(assembler, { base, name }) {
-    const q = shellQuote;
-    const sc61 = q(sdk.tool('sc61', { setting: setting('c1403', 'sc61Path'), env: 'CALCU_SC61' }));
-    return `command -v ${sc61} >/dev/null 2>&1 || { echo ${q('sc61 not found: run the SDK\'s install.sh, or set c1403.sc61Path to your sc61.')}; exit 1; }; ` +
-        `rm -f ${q(name + '.bin')}; ` +
-        `out=$(${sc61} ${q(base)} /b 2>&1); ` +
-        `printf '%s\\n' "$out" | F="$PWD"/${q(base)} awk ` +
-        q('/^LINE:[0-9]+ ERROR CODE:/ { n = substr($0, 6); i = index(n, " "); $0 = ENVIRON["F"] ":" substr(n, 1, i - 1) ":" substr(n, i) } { print }') +
-        `; case "$out" in *"NO ERRORS FOUND"*) ;; *) exit 1 ;; esac`;
-}
-
 const calcu1403 = debuggerExtension({
     type: 'c1403',
     title: 'Calc-U-1403',
@@ -63,8 +45,8 @@ const calcu1403 = debuggerExtension({
         pc1403h: { label: 'PC-1403H', assembler: 'cuasm', listing: '.dbg.json', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
     },
     sources: /\.(asm|s)$/i,
-    assemblers: ['cuasm', 'sc61'],
-    assembleCommand: (assembler, files) => (assembler === 'cuasm' ? cuasmCommand : sc61Command)(assembler, files),
+    assemblers: ['cuasm'],
+    assembleCommand: cuasmCommand,
     commands: { stepInVerbose },
     romMachines: ['pc1403'],
     targets: [
@@ -132,6 +114,7 @@ const calcu1600 = debuggerExtension({
 function activate(context) {
     calcu1403.activate(context);
     calcu1600.activate(context);
+    outdated.activate(context);
 }
 
 module.exports = { activate, deactivate() {} };

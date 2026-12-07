@@ -10,6 +10,11 @@
 # `code --install-extension` is the way. Packaging needs only python3 (see
 # package_vscode_extension.py for why not vsce).
 set -e
+command -v code >/dev/null 2>&1 || {
+    echo "install_vscode_extension.sh: the code command is not on the PATH (VS Code: Command Palette ▸" \
+         "Shell Command: Install 'code' command in PATH)" >&2
+    exit 1
+}
 here=$(cd "$(dirname "$0")" && pwd)
 sdk=$(cd "$here/.." && pwd)
 out=$(mktemp -d)

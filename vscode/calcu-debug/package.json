@@ -18,6 +18,7 @@
   "main": "./extension.js",
   "activationEvents": [
     "onDebug",
+    "workspaceContains:.vscode/launch.json",
     "onDebugDynamicConfigurations:c1403",
     "onDebugResolve:c1403",
     "onCommand:c1403.buildAndLoad",
@@ -198,23 +199,6 @@
         }
       },
       {
-        "name": "c1403-sc61",
-        "owner": "c1403",
-        "source": "sc61",
-        "fileLocation": [
-          "autoDetect",
-          "${workspaceFolder}"
-        ],
-        "severity": "error",
-        "pattern": {
-          "regexp": "^(.*):(\\d+): ERROR CODE:(\\d+) (.*)$",
-          "file": 1,
-          "line": 2,
-          "code": 3,
-          "message": 4
-        }
-      },
-      {
         "name": "c1600-sdas",
         "owner": "c1600",
         "source": "sdas",
@@ -315,7 +299,7 @@
                   },
                   "listing": {
                     "type": "string",
-                    "description": "The listing: the .dbg.json cuasm --debug writes, or the .lst of sc61"
+                    "description": "The listing: the .dbg.json cuasm --debug writes"
                   },
                   "source": {
                     "type": "string",
@@ -426,7 +410,7 @@
               },
               "build": {
                 "type": "object",
-                "description": "Assemble this file with cuasm (or sc61, for projects made before cuasm) before the session and on Build & Load.",
+                "description": "Assemble this file with cuasm before the session and on Build & Load.",
                 "required": [
                   "assembler",
                   "file"
@@ -434,8 +418,7 @@
                 "properties": {
                   "assembler": {
                     "enum": [
-                      "cuasm",
-                      "sc61"
+                      "cuasm"
                     ]
                   },
                   "file": {
@@ -452,6 +435,10 @@
                   "type": "string"
                 },
                 "description": "More folders with ROM sources, beside the Calc-U-SDK disassemblies this extension brings: stepping into the ROM shows the annotated disassembly of the ROM the machine runs, found by its MD5."
+              },
+              "sdkVersion": {
+                "type": "string",
+                "description": "The Calc-U-SDK version whose launch configuration format this is. Written by Create Debug Project and the snippets; a configuration without it, or of an older format, was made by an older SDK, and the extension offers to delete it."
               }
             }
           }
@@ -461,6 +448,7 @@
             "type": "c1403",
             "request": "attach",
             "name": "Calc-U-1403: project",
+            "sdkVersion": "0.1.0",
             "project": "${workspaceFolder}/debug.pc1403h",
             "build": {
               "assembler": "cuasm",
@@ -476,6 +464,7 @@
               "type": "c1403",
               "request": "attach",
               "name": "${1:Debug the project}",
+              "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1403h\"",
               "build": {
                 "assembler": "cuasm",
@@ -490,6 +479,7 @@
               "type": "c1403",
               "request": "attach",
               "name": "Debug current file on PC-1403H",
+              "sdkVersion": "0.1.0",
               "currentFile": "pc1403h"
             }
           },
@@ -500,6 +490,7 @@
               "type": "c1403",
               "request": "attach",
               "name": "Reset and stop",
+              "sdkVersion": "0.1.0",
               "reset": "reset",
               "stopOnEntry": true
             }
@@ -836,6 +827,10 @@
                   "type": "string"
                 },
                 "description": "More folders with ROM sources, beside the Calc-U-SDK disassemblies this extension brings: stepping into the ROM shows the annotated disassembly of the ROM the machine runs, found by its MD5."
+              },
+              "sdkVersion": {
+                "type": "string",
+                "description": "The Calc-U-SDK version whose launch configuration format this is. Written by Create Debug Project and the snippets; a configuration without it, or of an older format, was made by an older SDK, and the extension offers to delete it."
               }
             }
           }
@@ -845,6 +840,7 @@
             "type": "c1600",
             "request": "attach",
             "name": "Calc-U-1600: project",
+            "sdkVersion": "0.1.0",
             "project": "${workspaceFolder}/debug.pc1600",
             "build": {
               "assembler": "zasm",
@@ -860,6 +856,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "${1:Debug the project}",
+              "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1600\"",
               "build": {
                 "assembler": "zasm",
@@ -874,6 +871,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "${1:Debug the project}",
+              "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1500a\"",
               "build": {
                 "assembler": "sdas",
@@ -888,6 +886,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "Debug current file on ${1|PC-1600,PC-1500A|}",
+              "sdkVersion": "0.1.0",
               "currentFile": "${2|pc1600,pc1500a|}"
             }
           },
@@ -898,6 +897,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "Reset and stop",
+              "sdkVersion": "0.1.0",
               "reset": "reset",
               "stopOnEntry": true
             }
@@ -922,11 +922,6 @@
           "type": "string",
           "default": "",
           "description": "Your cuasm executable (Calc-U-Asm), the assembler. Empty: the SDK's toolchain/bin/cuasm (install.sh), else $CALCU_CUASM, else cuasm on the PATH."
-        },
-        "c1403.sc61Path": {
-          "type": "string",
-          "default": "",
-          "description": "Your sc61 executable, the SC61860 assembler of projects made before cuasm. Empty: the SDK's toolchain/bin/sc61 (install.sh), else $CALCU_SC61, else sc61 on the PATH."
         },
         "c1403.romListings": {
           "type": "array",
@@ -1164,10 +1159,9 @@
         "properties": {
           "assembler": {
             "enum": [
-              "cuasm",
-              "sc61"
+              "cuasm"
             ],
-            "description": "cuasm --debug: writes <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source; sc61: <name>.bin and <name>.lst."
+            "description": "cuasm --debug: writes <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source."
           },
           "file": {
             "type": "string",
