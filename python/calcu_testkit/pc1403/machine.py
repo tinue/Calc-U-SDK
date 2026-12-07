@@ -141,14 +141,8 @@ class Machine(Session):
         returns its path, for another machine's cassette()."""
         return self._save("cassette", "cassette.cassette.yaml")
 
-    def _save(self, place: str, name: str) -> Path:
-        path = self.workdir / name
-        path.unlink(missing_ok=True)
-        self.send(f"saveas {{ place: {place}, as: live, file: {path} }}")
-        return path
-
     def setup(self) -> None:
-        lines = ["format-version: 2", f"model: {self.model}"]
+        lines = [f"model: {self.model}"]
         if self.printer:
             lines.append(f"printer: {self.printer}")
         if self.disk_drive:
@@ -157,10 +151,7 @@ class Machine(Session):
             folder = self.path(self.host_drive)
             folder.mkdir(parents=True, exist_ok=True)
             lines.append(f"host-drive: {{ folder: {folder} }}")
-        preset = self.workdir / ("setup." + self.model.lower().replace("-", ""))
-        preset.write_text("\n".join(lines) + "\n")
-        self._send(f"preset {preset}")
-        self._send("wait")
+        self._preset("setup." + self.model.lower().replace("-", ""), lines)
         if self.model in ASK_ALL_CLEAR:
             self._send("key enter")   # MEMORY ALL CLEAR O.K.?: yes
             self._send("wait")

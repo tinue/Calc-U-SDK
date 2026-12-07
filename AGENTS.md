@@ -14,7 +14,10 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
   - PC-1600: `PC1600*.inc` for the Z80 (zasm, `#include`) and `PC1600-LH5803*.inc` for the LH5803 (sdaslh5801).
 - Don't define a ROM or RAM address in a program (`SHOWTEXT = 0x1D58`, `RAM_END_H .equ 0x7864`). If the name you
   need is not in the include, look it up in `disasm/` and say that the include lacks it; don't invent a name.
-- A project made by *Create Debug Project…* has a copy of the include beside its source: it stands alone.
+- A PC-1403 project has no copy of `PC1403.inc`: the extension searches the SDK's `machines/pc1403/include/` (and
+  the folders of the `c1403.includeDirs` setting); in a terminal, `cuasm -I <SDK>/machines/pc1403/include`. A copy
+  beside the source wins. PC-1500 and PC-1600 projects (zasm, sdaslh5801) get a copy of their include until those
+  machines switch to cuasm.
 
 ## Look routines up in the disassembly
 
@@ -34,7 +37,8 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
 ## Build, run and test
 
 - Assemblers: `toolchain/bin/` after `./install.sh` (cuasm, zasm, sdaslh5801, sdld, makebin). `cuasm --debug X.asm`
-  writes `X.bin`, the debugger's `X.dbg.json` and, with `.machine pc1403`, the tape image `X.tap`.
+  writes `X.bin`, the debugger's `X.dbg.json` and, with `.machine pc1403`, the tape image `X.tap`. The extension
+  assembles with the same cuasm in WebAssembly (`toolchain/wasm`), which writes the same files.
 - Run and debug in Calc-U with the VS Code extension (`vscode/calcu-debug`); test from pytest with `calcu-testkit`
   (`python/`, guide in `docs/testing/`).
 - Machine facts (memory maps, I/O, timing) come from the hardware references PC-1403-Ref and PC-1600-Ref; don't

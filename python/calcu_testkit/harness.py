@@ -12,6 +12,9 @@ app, whose `--serve` runs the same harness without a window on the files the app
    `%ProgramFiles%\\<App>\\<App>.exe`, `%LOCALAPPDATA%\\Programs\\<App>\\<App>.exe`; Linux `<App>`
    or `<App>*.AppImage` on PATH, or an AppImage in `~/Applications`.
 
+An app whose version is known (a macOS bundle's) and older than the first with `--serve`
+(MIN_VERSIONS) is passed over: an older one opens its window and never answers.
+
 The bundled files (ROMs, examples, media) are the app's data folder, or for `calcu` the product's
 folder in the source tree it was built from (found by the build tree's CMakeCache.txt).
 Standard library only.
@@ -20,6 +23,8 @@ Standard library only.
 from __future__ import annotations
 
 import os
+import plistlib
+import re
 import shutil
 import sys
 from dataclasses import dataclass
@@ -29,6 +34,8 @@ from typing import Optional, Sequence
 # The products with a test kit, by product word: their app's name.
 APPS = {"c1600": "Calc-U-1600", "c1403": "Calc-U-1403"}
 APP_ENV = {product: "CALCU_APP_" + product[1:] for product in APPS}
+# The first version of each app with --serve (Calc-U's products/*/CHANGELOG.md).
+MIN_VERSIONS = {"c1600": "1.0.0", "c1403": "0.2.0"}
 
 
 class HarnessNotFound(RuntimeError):
@@ -117,6 +124,32 @@ def _app_program(given: Path, app: str) -> Path:
     return given
 
 
+def app_version(program: Path) -> Optional[str]:
+    """An app's version, where it can be read without starting it: a macOS bundle's Info.plist."""
+    plist = program.parent.parent / "Info.plist"
+    if program.parent.name != "MacOS" or not plist.is_file():
+        return None
+    try:
+        with plist.open("rb") as f:
+            return plistlib.load(f).get("CFBundleShortVersionString")
+    except (OSError, plistlib.InvalidFileException):
+        return None
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in re.findall(r"\d+", version)[:3])
+
+
+def _too_old(product: str, program: Path) -> Optional[str]:
+    """Why the app at `program` cannot serve the kit, or None when it can or its version is unknown."""
+    version = app_version(program)
+    minimum = MIN_VERSIONS[product]
+    if version and _version_key(version) < _version_key(minimum):
+        return (f"{APPS[product]} {version} ({program}) is older than {minimum}, the first with --serve: "
+                f"update it, or set CALCU to a calcu program")
+    return None
+
+
 def installed_apps(app: str) -> list[Path]:
     """Where an installed app's program may be, on this platform, in the order they are tried."""
     home = Path.home()
@@ -155,11 +188,19 @@ def find_harness(product: str) -> Harness:
         program = _app_program(Path(given), app)
         if not program.is_file():
             raise HarnessNotFound(f"{APP_ENV[product]}={given}: no {app} program there")
+        old = _too_old(product, program)
+        if old:
+            raise HarnessNotFound(f"{APP_ENV[product]}: {old}")
         return Harness(product, program, app=True)
     tried = installed_apps(app)
+    old = None
     for program in tried:
         if program.is_file():
-            return Harness(product, program, app=True)
+            old = _too_old(product, program)
+            if not old:
+                return Harness(product, program, app=True)
+    if old:
+        raise HarnessNotFound(old)
     raise HarnessNotFound(
         f"no harness for {app}: set CALCU to a calcu program or {APP_ENV[product]} to the app, "
         f"or install {app}" + (" (looked in " + ", ".join(map(str, tried)) + ")" if tried else ""))

@@ -36,7 +36,9 @@ You need:
 | 3 | The installed app: macOS `/Applications/<App>.app`, `~/Applications/<App>.app`; Windows `%ProgramFiles%\<App>\<App>.exe`, `%LOCALAPPDATA%\Programs\<App>\<App>.exe`; Linux `<App>` or `<App>*.AppImage` on `PATH`, or an AppImage in `~/Applications` | `<app> --serve` |
 
 `<App>` is `Calc-U-1600` or `Calc-U-1403`. Without any of them a test fails with `MachineError`
-saying where it looked; an app too old for `--serve` fails within 30 seconds, saying so.
+saying where it looked. An app too old for `--serve` (Calc-U-1600 before 1.0.0, Calc-U-1403 before
+0.2.0) is passed over where its version can be read (a macOS bundle), else its first machine fails
+within 30 seconds and the run's other machines on it at once, saying so.
 
 **Check.** The kit's own tests and the two example projects of this guide:
 

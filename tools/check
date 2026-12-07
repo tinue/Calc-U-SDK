@@ -5,7 +5,8 @@
              debugger binds it by); where the dump the header names is found (the ROM repositories cloned beside
              the SDK, or in the folders of --dumps), that dump has the same MD5
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
-             machine's include/ folder, as "Create Debug Project..." writes them
+             machine's include/ folder as the extension does: cuasm searches it (-I), the others get copies;
+             and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
              (the sources are found by the MD5s in the include's header): a label or equate of that name there;
              a banked routine of the PC-1403, listed at its slot or stub ("; FAR_X -> Bbb:AAAA"), has that slot
@@ -13,12 +14,17 @@
              a name the header marks [TAG] only in that source; in an include whose header says "unmarked
              names are in all of them", every unmarked name in every source it covers, at that value (elsewhere
              a bank may give the same name to another address: one source with it at the value is enough)
+  wasm       the extension's assembler (vscode/calcu-debug/cuasm.js with toolchain/wasm) writes, for every cuasm
+             template and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
+             debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build), both searching the
+             machine's include/ folder; and the extension's cuasm grammar is what tools/cuasm-grammar.js makes from
+             that cuasm-wasm; skipped without node
 
-Usage: tools/check [sources] [templates] [includes] [--dumps DIR ...]    (no part named: all three)
-Exit status 1 on any failure. Needs only python3 and toolchain/bin (./install.sh).
+Usage: tools/check [sources] [templates] [includes] [wasm] [--dumps DIR ...]    (no part named: all four)
+Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm part.
 """
 import hashlib
-import os
+import json
 import re
 import shutil
 import subprocess
@@ -50,14 +56,28 @@ def tool(name):
 # ── Assembling ───────────────────────────────────────────────────────────
 
 
-def assemble(kind, src: Path, workdir: Path, extra_files=()):
+def tail(r):
+    """The last lines a failed run printed."""
+    return [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
+
+
+def cuasm_argv(src_name, include_dirs):
+    """cuasm --debug: <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (.tap)."""
+    return [tool("cuasm"), "--debug", *(a for d in include_dirs for a in ("-I", str(d))), src_name]
+
+
+def filled_template(src: Path, name="main"):
+    """A template's text as Create Debug Project writes it."""
+    return src.read_text(encoding="latin-1").replace("{{name}}", name)
+
+
+def assemble(kind, src: Path, workdir: Path, extra_files=(), include_dirs=()):
     """Assemble src in a copy in workdir; return (image bytes from its lowest to its highest address, error)."""
     for f in [src, *extra_files]:
         shutil.copy(f, workdir / f.name)
     name = src.stem
     if kind == "cuasm":
-        # --debug writes <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (.tap)
-        r = subprocess.run([tool("cuasm"), "--debug", src.name], cwd=workdir, capture_output=True, text=True)
+        r = subprocess.run(cuasm_argv(src.name, include_dirs), cwd=workdir, capture_output=True, text=True)
         if r.returncode != 0:
             return None, [l for l in r.stderr.splitlines() if ": error: " in l][:3] or r.stderr.splitlines()[-1:]
         return (workdir / f"{name}.bin").read_bytes(), None
@@ -65,17 +85,17 @@ def assemble(kind, src: Path, workdir: Path, extra_files=()):
         r = subprocess.run([tool("zasm"), "-uwy", src.name, f"{name}.lst", f"{name}.bin"], cwd=workdir,
                            capture_output=True, text=True, encoding="latin-1")
         if r.returncode != 0:
-            return None, [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
+            return None, tail(r)
         return (workdir / f"{name}.bin").read_bytes(), None
     # sdas: sdaslh5801, then sdld; the image comes from the .ihx
     r = subprocess.run([tool("sdaslh5801"), "-plosgff", src.name], cwd=workdir, capture_output=True, text=True,
                        encoding="latin-1")
     if r.returncode != 0:
-        return None, [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
+        return None, tail(r)
     (workdir / f"{name}.lnk").write_text(f"-muwx\n-i {name}\n{name}.rel\n\n-e\n")
     r = subprocess.run([tool("sdld"), "-nf", name], cwd=workdir, capture_output=True, text=True, encoding="latin-1")
     if r.returncode != 0:
-        return None, [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
+        return None, tail(r)
     mem = {}
     for line in (workdir / f"{name}.ihx").read_text().splitlines():
         if line.startswith(":") and line[7:9] == "00":
@@ -96,8 +116,14 @@ def source_kind(text_head):
     return "sdas"
 
 
-def header_md5(path: Path):
-    m = re.search(r"MD5 ([0-9a-f]{32})", path.read_text(encoding="latin-1")[:3000])
+def header(path: Path):
+    """A source's first 3000 characters, where its header says what it is."""
+    with path.open(encoding="latin-1") as f:
+        return f.read(3000)
+
+
+def header_md5(head):
+    m = re.search(r"MD5 ([0-9a-f]{32})", head)
     return m.group(1) if m else None
 
 
@@ -119,8 +145,8 @@ def check_sources(dumps):
     roots = dump_roots(dumps)
     for src in rom_sources():
         rel = src.relative_to(SDK)
-        head = src.read_text(encoding="latin-1")[:3000]
-        md5 = header_md5(src)
+        head = header(src)
+        md5 = header_md5(head)
         if not md5:
             fail(f"{rel}: no MD5 in its header")
             continue
@@ -157,11 +183,10 @@ def check_templates():
         machine = tdir.parent.parent.name
         rel = tdir.relative_to(SDK)
         for src in sorted(tdir.glob("*.asm")):
-            name = "main"
-            text = src.read_text(encoding="latin-1").replace("{{name}}", name)
+            text = filled_template(src)
             with tempfile.TemporaryDirectory() as td:
                 tdp = Path(td)
-                filled = tdp / "in" / (src.name.replace("NAME", name))
+                filled = tdp / "in" / (src.name.replace("NAME", "main"))
                 filled.parent.mkdir()
                 filled.write_text(text, encoding="latin-1")
                 incs = []
@@ -175,7 +200,10 @@ def check_templates():
                             incs.append(inc)
                 (tdp / "out").mkdir()
                 kind = TEMPLATE_ASSEMBLER[machine]
-                img, err = assemble(kind, filled, tdp / "out", incs)
+                if kind == "cuasm":
+                    img, err = assemble(kind, filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
+                else:
+                    img, err = assemble(kind, filled, tdp / "out", incs)
                 if not err and kind == "cuasm":
                     stem = filled.stem
                     err = [f"no {stem}{x}" for x in (".dbg.json", ".tap") if not (tdp / "out" / f"{stem}{x}").is_file()] or None
@@ -184,6 +212,88 @@ def check_templates():
             else:
                 print(f"ok   {rel}/{src.name}: assembles ({len(img)} bytes"
                       + (f", with {', '.join(i.name for i in incs)})" if incs else ")"))
+    check_snippet_versions()
+
+
+def check_snippet_versions():
+    ext = SDK / "vscode" / "calcu-debug"
+    version = re.search(r"CONFIG_VERSION = '([^']+)'", (ext / "outdated.js").read_text()).group(1)
+
+    def found(v):
+        if isinstance(v, dict):
+            yield from (x for k, x in v.items() if k == "sdkVersion" and isinstance(x, str))
+            yield from (y for x in v.values() for y in found(x))
+        elif isinstance(v, list):
+            yield from (y for x in v for y in found(x))
+
+    versions = list(found(json.loads((ext / "package.json").read_text())))
+    wrong = sorted({v for v in versions if v != version})
+    if wrong:
+        fail(f"vscode/calcu-debug/package.json: sdkVersion {', '.join(wrong)} in its snippets, CONFIG_VERSION is {version}")
+    else:
+        print(f"ok   vscode/calcu-debug/package.json: its {len(versions)} snippets have sdkVersion {version}")
+
+
+# ── wasm ─────────────────────────────────────────────────────────────────
+
+WASM_RUN = """
+const cuasm = require(process.argv[1]);
+const m = cuasm.load([process.argv[2]]);
+const a = cuasm.assemble(m, process.argv[3], { include_dirs: process.argv.slice(4) });
+cuasm.writeFiles(a);
+process.stderr.write(a.rendered);
+process.exit(a.exit);
+"""
+TOOL_LINE = re.compile(rb'^\s*"tool": "cuasm [^"]*",?$', re.M)
+
+
+def check_wasm():
+    node = shutil.which("node")
+    if not node:
+        print("skip wasm: no node")
+        return
+    wasm = SDK / "toolchain" / "wasm"
+    if not (wasm / "cuasm_wasm.js").is_file():
+        fail(f"{wasm} missing: run ./install.sh first")
+        return
+    grammar = subprocess.run([node, str(SDK / "tools" / "cuasm-grammar.js"), "--check"], capture_output=True, text=True)
+    if grammar.returncode != 0:
+        fail(grammar.stderr.strip())
+    else:
+        print(grammar.stdout.strip())
+    core = SDK / "vscode" / "calcu-debug" / "cuasm.js"
+    cases = []
+    for tdir in sorted(MACHINES.glob("*/templates/*")):
+        machine = tdir.parent.parent.name
+        if TEMPLATE_ASSEMBLER[machine] != "cuasm":
+            continue
+        for src in sorted(tdir.glob("*.asm")):
+            text = filled_template(src)
+            cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), [MACHINES / machine / "include"]))
+    for src in rom_sources():
+        if source_kind(header(src)) == "cuasm":
+            cases.append((src.relative_to(SDK), src.name, src.read_bytes(), []))
+    for rel, name, text, inc_dirs in cases:
+        with tempfile.TemporaryDirectory() as td:
+            # Resolved: a debug info's path to an include outside the folder counts its `..` from there.
+            dirs = [Path(td).resolve() / "cli", Path(td).resolve() / "wasm"]
+            for d in dirs:
+                d.mkdir()
+                (d / name).write_bytes(text)
+            cli = subprocess.run(cuasm_argv(name, inc_dirs), cwd=dirs[0], capture_output=True, text=True)
+            ext = subprocess.run([node, "-e", WASM_RUN, str(core), str(wasm), str(dirs[1] / name), *map(str, inc_dirs)],
+                                 capture_output=True, text=True)
+            trees = [{p.relative_to(d): TOOL_LINE.sub(b"", p.read_bytes()) for p in d.rglob("*") if p.is_file()}
+                     for d in dirs]
+            problems = []
+            if cli.returncode != ext.returncode:
+                problems.append(f"exit {cli.returncode} (cuasm), {ext.returncode} (cuasm.js): {ext.stderr.strip()[:200]}")
+            problems += [f"{f}: only {'cuasm' if f in trees[0] else 'cuasm.js'}" for f in trees[0].keys() ^ trees[1].keys()]
+            problems += [f"{f}: differs" for f in trees[0].keys() & trees[1].keys() if trees[0][f] != trees[1][f]]
+            if problems:
+                fail(f"{rel}: cuasm.js and cuasm differ: {'; '.join(map(str, problems))}")
+            else:
+                print(f"ok   {rel}: cuasm.js writes what cuasm writes ({len(trees[0]) - 1} files)")
 
 
 # ── includes ─────────────────────────────────────────────────────────────
@@ -247,9 +357,7 @@ def parse_include(path: Path):
                 section = line
             continue
         if not line.strip():
-            if names:
-                in_header = False
-            elif header:
+            if names or header:
                 in_header = False
             continue
         in_header = False
@@ -266,7 +374,7 @@ def parse_include(path: Path):
 def check_includes():
     by_md5 = {}
     for src in rom_sources():
-        md5 = header_md5(src)
+        md5 = header_md5(header(src))
         if md5:
             by_md5.setdefault(md5, src)
     sym_cache = {}
@@ -325,19 +433,15 @@ def main():
     if "--dumps" in args:
         i = args.index("--dumps")
         dumps, args = args[i + 1:], args[:i]
-    parts = args or ["sources", "templates", "includes"]
-    for p in parts:
-        if p not in ("sources", "templates", "includes"):
-            sys.exit(__doc__)
-    if "sources" in parts:
-        print("== sources")
-        check_sources(dumps)
-    if "templates" in parts:
-        print("== templates")
-        check_templates()
-    if "includes" in parts:
-        print("== includes")
-        check_includes()
+    checks = {"sources": lambda: check_sources(dumps), "templates": check_templates,
+              "includes": check_includes, "wasm": check_wasm}
+    parts = args or list(checks)
+    if any(p not in checks for p in parts):
+        sys.exit(__doc__)
+    for p in checks:
+        if p in parts:
+            print(f"== {p}")
+            checks[p]()
     print(f"{len(failures)} failure(s)")
     return 1 if failures else 0
 

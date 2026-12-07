@@ -13,6 +13,13 @@
 #                to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built
 #                with cargo from the pinned commit; without cargo, that
 #                commit's release binary, checked against its pinned SHA-256
+#    cuasm-wasm  the same cuasm in WebAssembly, which the VS Code extension
+#                assembles with (toolchain/wasm, packed into the .vsix):
+#                always the pinned release's cuasm-wasm.tar.gz, checked
+#                against its pinned SHA-256, never built here. For work on
+#                cuasm and the extension together, CUASM_WASM_DIR names a
+#                local build instead (Calc-U-Asm's tools/build-wasm.sh:
+#                target/cuasm-wasm); never for a release
 #    zasm        Z80 (PC-1600), github.com/Megatokio/zasm (BSD-2-Clause)
 #    sdaslh5801, sdld, makebin
 #                LH5801/LH5803 (PC-1500, PC-1600's LH5803), from
@@ -37,11 +44,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=1e1a7e783f3e7fe53992282eb0fa0ffe5f9a24b28fed81c9dc8bab1f90b91740
-CUASM_RELEASE=v0.1.0                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=677f53919e86c27633b626b1a98afcaadac00158ccb31d3390dd8e8ac70b050d
-CUASM_SHA256_linux_x86_64=69aed2ab0cea71f127bbce396d80f93a9b77901228d9b10776bfaf5d410052b4
-CUASM_SHA256_linux_aarch64=f4de0d06efee8a94ada60b242805985a9712189d04007d807efe1f26110555e5
+CUASM_COMMIT=11c09d572f4d9f69432911e5c75550ec1ad7a861727c7e045dc1b5d80848991b
+CUASM_RELEASE=v0.2.0                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=9a09c7d7683f91c83ab4536a7d91d8ff9cbe0ffe3964dc552a1453b7f3b910ed
+CUASM_SHA256_linux_x86_64=5c46dd524d7110cb1abe1f2c100681fb5b7483e7c59847867a693311bcb062b6
+CUASM_SHA256_linux_aarch64=20e90fc50a5a3e73d10a346d30cc740740e9d26ea33f2e5592349b5c36c1be69
+CUASM_WASM_SHA256=196f20e9235bfb85d7f5995f5572a747aa7b9d960e1d7f722a1a483d395cd82e   # cuasm-wasm.tar.gz of CUASM_RELEASE
 ZASM_REPO=https://github.com/Megatokio/zasm
 ZASM_COMMIT=3580ebbc67f6da0c6cb60b2dde6c4f452c28ca7e         # 4.5.0-3
 SDCC_REPO=https://github.com/pchambre/sdcc-pc1500
@@ -138,9 +146,26 @@ fetch() {
     git -C "$work/$dir" checkout -q "$commit"
 }
 
+# A commit's short form.
+short() { printf '%.7s' "$1"; }
+
+# Downloads the cuasm release's asset into $work/<name>/ and unpacks it there; exits when its SHA-256 is
+# not the pinned one.
+download() {
+    name=$1 asset=$2 want=$3
+    mkdir -p "$work/$name"
+    curl -fsSL -o "$work/$name/$asset" "$CUASM_REPO/releases/download/$CUASM_RELEASE/$asset"
+    got=$(sha256 "$work/$name/$asset")
+    if [ "$got" != "$want" ]; then
+        echo "$name: the download's SHA-256 is $got, expected $want: not installed" >&2
+        exit 1
+    fi
+    (cd "$work/$name" && tar xzf "$asset")
+}
+
 # ── cuasm ─────────────────────────────────────────────────────────────────
 if done_already cuasm "$CUASM_COMMIT"; then
-    echo "cuasm: built (${CUASM_COMMIT%"${CUASM_COMMIT#???????}"})"
+    echo "cuasm: built ($(short "$CUASM_COMMIT"))"
 elif command -v cargo >/dev/null 2>&1; then
     echo "cuasm: building from $CUASM_REPO with cargo"
     fetch cuasm "$CUASM_REPO" "$CUASM_COMMIT"
@@ -157,18 +182,38 @@ else
         *) echo "cuasm: no release binary for $(uname -s) $(uname -m): install Rust (cargo) and run again" >&2; exit 1 ;;
     esac
     echo "cuasm: downloading the $CUASM_RELEASE binary for $plat (no cargo found)"
-    mkdir -p "$work/cuasm"
-    curl -fsSL -o "$work/cuasm/c.tar.gz" "$CUASM_REPO/releases/download/$CUASM_RELEASE/cuasm-$plat.tar.gz"
-    got=$(sha256 "$work/cuasm/c.tar.gz")
-    if [ "$got" != "$want" ]; then
-        echo "cuasm: the download's SHA-256 is $got, expected $want: not installed" >&2
-        exit 1
-    fi
-    (cd "$work/cuasm" && tar xzf c.tar.gz)
+    download cuasm "cuasm-$plat.tar.gz" "$want"
     cp "$work/cuasm/cuasm-$plat/cuasm" "$tc/bin/cuasm"
     cp "$work/cuasm/cuasm-$plat/LICENSE" "$tc/licenses/cuasm.txt"
     echo "$CUASM_COMMIT" > "$tc/cuasm.pin"
     echo "cuasm: installed"
+fi
+
+# ── cuasm-wasm (the extension's assembler) ────────────────────────────────
+# toolchain/wasm holds cuasm_wasm.js, cuasm_wasm_bg.wasm, LICENSE and version.json.
+wasm_install() {
+    rm -rf "$tc/wasm" && mkdir -p "$tc/wasm"
+    for f in cuasm_wasm.js cuasm_wasm_bg.wasm LICENSE version.json; do
+        cp "$1/$f" "$tc/wasm/$f" || { echo "cuasm-wasm: $1 has no $f" >&2; rm -rf "$tc/wasm"; exit 1; }
+    done
+}
+if [ -n "${CUASM_WASM_DIR:-}" ]; then
+    wasm_install "$CUASM_WASM_DIR"
+    echo "local:$CUASM_WASM_DIR" > "$tc/cuasm-wasm.pin"
+    echo "cuasm-wasm: copied from $CUASM_WASM_DIR (CUASM_WASM_DIR: a local build, not for a release)"
+elif [ -z "$CUASM_WASM_SHA256" ]; then
+    echo "cuasm-wasm: no cuasm release has it yet; the extension cannot be packaged without it. Build it in" >&2
+    echo "  Calc-U-Asm (tools/build-wasm.sh) and run: CUASM_WASM_DIR=<Calc-U-Asm>/target/cuasm-wasm ./install.sh" >&2
+    [ -d "$tc/wasm" ] || exit 1
+    echo "  Kept the one in toolchain/wasm ($(cat "$tc/cuasm-wasm.pin" 2>/dev/null))." >&2
+elif done_already cuasm-wasm "$CUASM_RELEASE $CUASM_WASM_SHA256" && [ -f "$tc/wasm/cuasm_wasm_bg.wasm" ]; then
+    echo "cuasm-wasm: installed ($CUASM_RELEASE)"
+else
+    echo "cuasm-wasm: downloading the $CUASM_RELEASE build"
+    download cuasm-wasm cuasm-wasm.tar.gz "$CUASM_WASM_SHA256"
+    wasm_install "$work/cuasm-wasm/cuasm-wasm"
+    echo "$CUASM_RELEASE $CUASM_WASM_SHA256" > "$tc/cuasm-wasm.pin"
+    echo "cuasm-wasm: installed"
 fi
 
 # ── sc61, no longer part of the SDK ───────────────────────────────────────
@@ -179,7 +224,7 @@ fi
 
 # ── zasm ──────────────────────────────────────────────────────────────────
 if done_already zasm "$ZASM_COMMIT"; then
-    echo "zasm: built (${ZASM_COMMIT%"${ZASM_COMMIT#???????}"})"
+    echo "zasm: built ($(short "$ZASM_COMMIT"))"
 else
     echo "zasm: building from $ZASM_REPO"
     fetch zasm "$ZASM_REPO" "$ZASM_COMMIT"
@@ -194,7 +239,7 @@ fi
 
 # ── sdaslh5801, sdld, makebin ─────────────────────────────────────────────
 if done_already sdcc "$SDCC_COMMIT"; then
-    echo "sdaslh5801, sdld, makebin: built (${SDCC_COMMIT%"${SDCC_COMMIT#???????}"})"
+    echo "sdaslh5801, sdld, makebin: built ($(short "$SDCC_COMMIT"))"
 else
     echo "sdaslh5801, sdld, makebin: building from $SDCC_REPO"
     fetch sdcc "$SDCC_REPO" "$SDCC_COMMIT" /sdcc/sdas/asxxsrc/ /sdcc/sdas/aslh5801/ /sdcc/sdas/linksrc/ \
@@ -222,7 +267,7 @@ else
     echo "sdaslh5801, sdld, makebin: built"
 fi
 
-echo "Tools: $tc/bin"
+echo "Tools: $tc/bin, $tc/wasm"
 ls "$tc/bin"
 [ "$tools_only" = yes ] && exit 0
 

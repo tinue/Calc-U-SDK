@@ -18,7 +18,7 @@ const OLD_EXTENSIONS = ['calcu1403.calcu1403-debug', 'calcu1600.calcu1600-debug'
 
 // a < b, for dotted versions.
 function older(a, b) {
-    const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+    const pa = String(a).split(/[.-]/).map(Number), pb = String(b).split(/[.-]/).map(Number);
     for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0);
     return false;
 }
@@ -80,4 +80,4 @@ function activate(context) {
     context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(e => checkFolders(e.added)));
 }
 
-module.exports = { CONFIG_VERSION, isOutdated, offer, activate };
+module.exports = { CONFIG_VERSION, older, isOutdated, offer, activate };

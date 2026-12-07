@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.2.0] - 2026-12-07
+
+- `install.sh` pins cuasm 0.2.0 (binary and WebAssembly build).
+- PC-1403: the extension assembles with cuasm itself, in WebAssembly inside the `.vsix`: it builds what the editors
+  show, saved or not, and checks cuasm sources while typing (`c1403.checkWhileTyping`), errors and warnings in the
+  Problems view, also in includes. The `cuasm` program is no longer called; `c1403.cuasmPath` and `$CALCU_CUASM` are
+  gone. `install.sh` downloads the WebAssembly build from cuasm's release and checks its SHA-256; `tools/check` checks
+  that it writes what the `cuasm` program writes.
+- *Create Debug Project…* asks for the project's name and makes that folder with `main.asm`; no launch configuration
+  (F5 debugs the open source), no preset for a program (the bundled one), a ROM extension's preset in `.calcu/`.
+  *Create Debug Project Here…* is gone. PC-1403 projects get no copy of `PC1403.inc`: the extension searches the SDK's
+  include folder and the new `c1403.includeDirs`.
+- cuasm sources: go to definition (Cmd-click, F12), find all references and hover (value, bank, where defined) on
+  labels, constants and macros across the program's files, `PC1403.inc` included; `.include` lines are links. A ROM
+  routine or variable of `PC1403.inc` goes on to its place in the commented ROM source.
+- A `cuasm` language: highlighting (directives, mnemonics, numbers, labels, strings; the grammar is generated from
+  cuasm itself by `tools/cuasm-grammar.js`), comment toggling and breakpoints without
+  `debug.allowBreakpointsEverywhere`. A file gets it when it names a cuasm `.cpu`/`.machine` or a cuasm assembly
+  reads it (`.asm` stays shared with zasm and sdas until those machines switch to cuasm).
+- PC-1403, edit and continue: F5 sends a cuasm program to the emulator in memory and writes no files (the build task
+  still writes `.bin`, `.dbg.json` and `.tap`); a saved edit goes into the running machine in place, the PC moving with
+  its line, refused when the PC's line is deleted or changed, a warning when labels moved. Settings `c1403.liveApply`
+  (`onSave`, `onEdit`, `manual`) and `c1403.movedLabels` (`apply`, `refuse`), command *Apply Edits*; Build & Load
+  sends the program in memory too. The README says how to change registers and memory while stopped.
+- The extension's README lists known limitations: a keyboard scan cannot be single stepped.
+
+- Test kit: an installed app too old for `--serve` (Calc-U-1600 before 1.0.0, Calc-U-1403 before 0.2.0) is passed
+  over where its version can be read (macOS), and after one machine's probe times out the run's next machines on that
+  harness fail at once: no more windows that never answer, each waited for 30 s.
+
 ## [0.1.0] - 2026-12-07
 
 - The commented ROMs: PC-1403H; PC-1500/1500A A01, A03, A04, CE-150, CE-158; PC-1600 NEW and OLD (Z80 and LH5803),

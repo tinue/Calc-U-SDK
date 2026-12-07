@@ -1,106 +1,70 @@
-// "Create Debug Project…" of the debugger extension: writes a starting
-// point for a new program (or ROM extension) into a workspace folder --
-// the source, the project preset (machine + debug: block) and a .gitignore
-// from the SDK's machines/<machine>/templates/<target>/, the machine's
-// include files (machines/<machine>/include/), so the project stands
-// alone, and one launch configuration. Never overwrites a file; the launch
-// configuration is added to any that exist.
-// "Create Debug Project Here…" (the Explorer's context menu on a folder)
-// writes into that folder instead; the launch configuration stays in the
-// workspace folder's launch.json, with paths into the subfolder.
+// "Create Debug Project…" of the debugger extension: asks what to write and
+// the project's name, and makes the folder <name>/ in the workspace folder
+// with the starting point from the SDK's machines/<machine>/templates/<target>/:
+//
+// - main.asm, the source (the template's NAME.asm, {{name}} filled with
+//   "main"); the user may rename it later.
+// - .gitignore, for the build outputs beside the source.
+// - The template's preset, if it has one, in .calcu/: only targets whose
+//   machine differs from the bundled clean start have one (a ROM extension
+//   plugged into the bus). Its paths are relative to .calcu/ (`../main.bin`).
+//   A program has none: F5 is "Debug current file" with the bundled preset.
+// - The machine's include files a target lists (`includes`), for the
+//   assemblers that have no search path of their own here (zasm, sdas); cuasm
+//   finds the SDK's include folder itself (cuasmCheck.js).
+//
+// No launch configuration is written: "Debug current file" builds and
+// debugs the source in the editor, finding the project's preset in .calcu/.
 const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const sdk = require('./sdk');
-const { CONFIG_VERSION } = require('./outdated');
+
+const SOURCE = 'main';
+const PROJECT_DIR = '.calcu';
 
 async function pickFolder() {
     const folders = vscode.workspace.workspaceFolders || [];
     if (folders.length === 0) {
-        vscode.window.showWarningMessage('Open the folder for the project first (File ▸ Open Folder…).');
+        vscode.window.showWarningMessage('Open a folder first (File ▸ Open Folder…): the project is made in it.');
         return undefined;
     }
     if (folders.length === 1) return folders[0];
-    return vscode.window.showWorkspaceFolderPick({ placeHolder: 'The folder for the project' });
+    return vscode.window.showWorkspaceFolderPick({ placeHolder: 'The folder to make the project in' });
 }
 
-// `product`: its debug type (`type`) and what can be written (`targets`,
-// each {id, machine, label, detail, assembler, preset, name, includes}:
-// `machine` the SDK folder of its template and includes, `name` the
-// source's default name, `includes` the include files it uses).
-async function createProject(product, extensionPath, uri) {
-    // `uri`: the folder clicked in the Explorer; else the workspace folder.
-    const folder = uri ? vscode.workspace.getWorkspaceFolder(uri) : await pickFolder();
-    if (!folder) {
-        if (uri) vscode.window.showWarningMessage('The folder must be inside the workspace.');
-        return;
-    }
-    const dir = uri ? uri.fsPath : folder.uri.fsPath;
-    const sub = path.relative(folder.uri.fsPath, dir).split(path.sep).join('/');
-    const inWorkspace = '${workspaceFolder}/' + (sub ? sub + '/' : '');
+// `product.targets`: each {id, machine, label, detail, assembler, includes},
+// `machine` the SDK folder of its template and includes.
+async function createProject(product) {
+    const folder = await pickFolder();
+    if (!folder) return;
     const target = await vscode.window.showQuickPick(product.targets, { placeHolder: 'What are you going to write?' });
     if (!target) return;
+    const root = folder.uri.fsPath;
     const name = await vscode.window.showInputBox({
-        prompt: 'Name of the source file (without .asm)',
-        value: target.name,
-        validateInput: v => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(v) ? undefined : 'Letters, digits, _ and -',
+        prompt: `Name of the project: its folder in ${folder.name}, with ${SOURCE}.asm in it`,
+        validateInput: v => !/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(v) ? 'Letters, digits, _, . and -'
+            : fs.existsSync(path.join(root, v)) ? `${v} exists already` : undefined,
     });
     if (!name) return;
 
-    const templateDir = sdk.machineDir(target.machine, 'templates');
+    const dir = path.join(root, name);
+    const templateDir = path.join(sdk.machineDir(target.machine, 'templates'), target.id);
     const includeDir = sdk.machineDir(target.machine, 'include');
     const files = [
-        ...fs.readdirSync(path.join(templateDir, target.id)).map(f => [path.join(templateDir, target.id, f),
-                                                                        f === 'gitignore' ? '.gitignore' : f.replace('NAME', name), true]),
-        ...(target.includes || []).map(f => [path.join(includeDir, f), f, false]),
+        ...fs.readdirSync(templateDir).map(f => [path.join(templateDir, f),
+            f === 'gitignore' ? '.gitignore' : f.endsWith('.asm') ? f.replace('NAME', SOURCE) : path.join(PROJECT_DIR, f)]),
+        ...(target.includes || []).map(f => [path.join(includeDir, f), f]),
     ];
-    const written = [], kept = [];
-    for (const [from, outName, fill] of files) {
-        const out = path.join(dir, outName);
-        if (fs.existsSync(out)) {
-            kept.push(outName);
-            continue;
-        }
-        const text = fs.readFileSync(from, 'utf8');
-        fs.writeFileSync(out, fill ? text.split('{{name}}').join(name) : text);
-        written.push(outName);
+    for (const [from, to] of files) {
+        const out = path.join(dir, to);
+        fs.mkdirSync(path.dirname(out), { recursive: true });
+        fs.writeFileSync(out, fs.readFileSync(from, 'utf8').split('{{name}}').join(SOURCE));
     }
 
-    // The launch configuration: the project preset, and the build of this
-    // one source. Added next to any that exist (VS Code edits launch.json).
-    const launch = vscode.workspace.getConfiguration('launch', folder.uri);
-    const configurations = launch.get('configurations') || [];
-    // One of the same name and type that builds the same file is this
-    // project's, written before: it is replaced by this one. Any other of
-    // that name stays as it is.
-    const configName = sub ? `Debug ${sub}/${name}` : `Debug ${name}`;
-    const wanted = {
-        type: product.type,
-        request: 'attach',
-        name: configName,
-        sdkVersion: CONFIG_VERSION,
-        project: inWorkspace + target.preset,
-        build: { assembler: target.assembler, file: inWorkspace + name + '.asm' },
-    };
-    const at = configurations.findIndex(c => c.name === configName);
-    const old = configurations[at];
-    const ours = old && old.type === product.type && old.build && old.build.file === wanted.build.file;
-    const stale = ours && JSON.stringify(old) !== JSON.stringify(wanted);
-    if (at < 0 || stale) {
-        if (at < 0) configurations.push(wanted);
-        else configurations[at] = wanted;
-        await launch.update('configurations', configurations, vscode.ConfigurationTarget.WorkspaceFolder);
-        if (!launch.get('version')) await launch.update('version', '0.2.0', vscode.ConfigurationTarget.WorkspaceFolder);
-        written.push(`.vscode/launch.json ("${configName}"${at < 0 ? '' : ', replaced'})`);
-    } else if (!ours) {
-        kept.push(`launch configuration "${configName}" (not this project's: check its build)`);
-    }
-
-    const source = path.join(dir, name + '.asm');
-    if (fs.existsSync(source)) await vscode.window.showTextDocument(vscode.Uri.file(source));
-    vscode.window.showInformationMessage(
-        `Created ${written.join(', ') || 'nothing new'}` + (kept.length ? `; kept the existing ${kept.join(', ')}` : '') +
-        `. Press F5 with "${configName}" to debug.`);
+    const source = path.join(dir, SOURCE + '.asm');
+    await vscode.window.showTextDocument(vscode.Uri.file(source));
+    vscode.window.showInformationMessage(`Created ${name}/ with ${SOURCE}.asm. Press F5 to debug it.`);
 }
 
 module.exports = { createProject };

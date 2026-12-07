@@ -2,7 +2,7 @@
   "name": "calcu-debug",
   "displayName": "Calc-U Debugger",
   "description": "Debug machine code on the Calc-U emulators over DAP: SC61860 on Calc-U-1403 (PC-1403H, PC-1403, PC-1401, PC-1402), LH5801 / LH5803 / Z80 on Calc-U-1600 (PC-1500, PC-1500A, PC-1600). With the commented ROM disassemblies of Calc-U-SDK.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "calcu",
   "license": "GPL-3.0-only",
   "repository": {
@@ -17,6 +17,7 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
+    "onStartupFinished",
     "onDebug",
     "workspaceContains:.vscode/launch.json",
     "onDebugDynamicConfigurations:c1403",
@@ -25,15 +26,33 @@
     "onCommand:workbench.action.tasks.runTask",
     "onCommand:workbench.action.tasks.build",
     "onCommand:c1403.createProject",
-    "onCommand:c1403.createProjectHere",
     "onDebugDynamicConfigurations:c1600",
     "onDebugResolve:c1600",
     "onCommand:c1600.buildAndLoad",
-    "onCommand:c1600.createProject",
-    "onCommand:c1600.createProjectHere"
+    "onCommand:c1600.createProject"
   ],
   "contributes": {
+    "languages": [
+      {
+        "id": "cuasm",
+        "aliases": [
+          "cuasm",
+          "Calc-U assembler"
+        ],
+        "configuration": "./cuasm-language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "cuasm",
+        "scopeName": "source.cuasm",
+        "path": "./syntaxes/cuasm.tmLanguage.json"
+      }
+    ],
     "breakpoints": [
+      {
+        "language": "cuasm"
+      },
       {
         "language": "sc61860-asm"
       },
@@ -70,6 +89,12 @@
         "category": "Calc-U-1403"
       },
       {
+        "command": "c1403.applyEdits",
+        "title": "Apply Edits",
+        "category": "Calc-U-1403",
+        "enablement": "debugType == 'c1403'"
+      },
+      {
         "command": "c1403.resetAndStop",
         "title": "Reset & Stop",
         "category": "Calc-U-1403"
@@ -83,10 +108,6 @@
         "command": "c1403.createProject",
         "title": "Create Debug Project…",
         "category": "Calc-U-1403"
-      },
-      {
-        "command": "c1403.createProjectHere",
-        "title": "Calc-U-1403: Create Debug Project Here…"
       },
       {
         "command": "c1600.stepInVerbose",
@@ -114,35 +135,9 @@
         "command": "c1600.createProject",
         "title": "Create Debug Project…",
         "category": "Calc-U-1600"
-      },
-      {
-        "command": "c1600.createProjectHere",
-        "title": "Calc-U-1600: Create Debug Project Here…"
       }
     ],
     "menus": {
-      "explorer/context": [
-        {
-          "command": "c1403.createProjectHere",
-          "when": "explorerResourceIsFolder",
-          "group": "navigation@99"
-        },
-        {
-          "command": "c1600.createProjectHere",
-          "when": "explorerResourceIsFolder",
-          "group": "navigation@99"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "c1403.createProjectHere",
-          "when": "false"
-        },
-        {
-          "command": "c1600.createProjectHere",
-          "when": "false"
-        }
-      ],
       "debug/toolBar": [
         {
           "command": "c1403.stepInVerbose",
@@ -181,23 +176,6 @@
       }
     ],
     "problemMatchers": [
-      {
-        "name": "c1403-cuasm",
-        "owner": "c1403",
-        "source": "cuasm",
-        "fileLocation": [
-          "autoDetect",
-          "${workspaceFolder}"
-        ],
-        "pattern": {
-          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning): (.*)$",
-          "file": 1,
-          "line": 2,
-          "column": 3,
-          "severity": 4,
-          "message": 5
-        }
-      },
       {
         "name": "c1600-sdas",
         "owner": "c1600",
@@ -244,6 +222,7 @@
         "type": "c1403",
         "label": "Calc-U-1403",
         "languages": [
+          "cuasm",
           "sc61860-asm",
           "asm"
         ],
@@ -918,10 +897,27 @@
           "default": 32140,
           "description": "The emulator's debug server port (Settings ▸ Debugger in the app). A configuration's own \"port\" wins."
         },
-        "c1403.cuasmPath": {
+        "c1403.checkWhileTyping": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check cuasm sources while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
+        },
+        "c1403.liveApply": {
           "type": "string",
-          "default": "",
-          "description": "Your cuasm executable (Calc-U-Asm), the assembler. Empty: the SDK's toolchain/bin/cuasm (install.sh), else $CALCU_CUASM, else cuasm on the PATH."
+          "enum": ["onSave", "onEdit", "manual"],
+          "enumDescriptions": [
+            "When a file of the program is saved",
+            "Shortly after each edit that assembles without errors",
+            "Only with the command Calc-U-1403: Apply Edits"
+          ],
+          "default": "onSave",
+          "description": "Edit and continue: when an edited program goes into the machine of a running debug session (started with F5 on a cuasm source), in place, the machine keeping its RAM and registers. Stopped, the PC moves with its line; an edit that deletes or changes the PC's line is refused."
+        },
+        "c1403.movedLabels": {
+          "type": "string",
+          "enum": ["apply", "refuse"],
+          "default": "apply",
+          "description": "Edit and continue when an edit moves labels (return addresses on the stack and addresses kept in RAM may then be stale): apply it with a warning, or refuse it."
         },
         "c1403.romListings": {
           "type": "array",
@@ -982,6 +978,14 @@
             "type": "string"
           },
           "markdownDescription": "More folders with ROM sources (`~` for your home folder), beside the Calc-U-SDK disassemblies this extension always adds. Stepping into the ROM shows the annotated disassembly of the ROM the machine runs (matched by the dump's MD5); elsewhere a disassembly made on the fly."
+        },
+        "c1403.includeDirs": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "Folders where `.include` and `.incbin` look for a file (`~` for your home folder), after the including file's own folder and before the Calc-U-SDK's include folder (`PC1403.inc`), which is always searched last. A copy of an include beside the source wins over both. In a terminal, give each with `cuasm -I`."
         },
         "c1600.port": {
           "type": "number",
@@ -1161,7 +1165,7 @@
             "enum": [
               "cuasm"
             ],
-            "description": "cuasm --debug: writes <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source."
+            "description": "cuasm, inside the extension: writes what cuasm --debug writes, <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source."
           },
           "file": {
             "type": "string",

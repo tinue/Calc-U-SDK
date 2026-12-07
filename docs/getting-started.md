@@ -24,18 +24,18 @@ In the app: Settings ▸ Debugger ▸ on. It listens on 127.0.0.1, port 32140 (C
 
 ## 3. A first program
 
-In VS Code, open an empty folder and run *Calc-U-1403: Create Debug Project…* (or *Calc-U-1600: …*) from the command
-palette. Pick a target and a name. It writes:
+In VS Code, open a folder and run *Calc-U-1403: Create Debug Project…* (or *Calc-U-1600: …*) from the command
+palette. Pick a target and give the project a name: it makes the folder of that name with `main.asm` in it, the
+program, using the ROM's names (rename it as you like). Beside it:
 
 | File | What |
 |---|---|
-| `main.asm` | the program, using the ROM's names |
-| `PC1403.inc` (or `PC1500.inc` …) | the include with the ROM's routines, system RAM and I/O |
-| `debug.pc1403h` (or `.pc1500a`, `.pc1600`) | the project preset: the machine, and a `debug:` block saying what to load |
-| `.gitignore`, `.vscode/launch.json` | the build outputs; the launch configuration |
+| `.gitignore` | the build outputs (`main.bin`, its debug info and, on the PC-1403, the tape `main.tap`) |
+| `PC1500.inc` … | PC-1500 and PC-1600 only: a copy of the include with the ROM's routines, system RAM and I/O (the PC-1403's `PC1403.inc` stays in the SDK, where the extension finds it) |
+| `.calcu/debug.pc1500a` (or `.pc1600`) | ROM extensions only: the machine with the ROM plugged in, and what to load |
 
-Press F5: the extension assembles `main.asm`, the app sets up the machine, loads the code and stops at its first
-line. Step with F10/F11; a step into a ROM call opens the ROM's commented source. *Build & Load* (`Cmd+Alt+L` /
+Open `main.asm` and press F5 (*Debug current file*): the extension assembles it, the app sets up the machine, loads
+the code and stops at its first line. Step with F10/F11; a step into a ROM call opens the ROM's commented source. *Build & Load* (`Cmd+Alt+L` /
 `Ctrl+Alt+L`) reloads after an edit without ending the session.
 
 ## 4. Find ROM routines

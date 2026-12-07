@@ -9,6 +9,7 @@ const path = require('path');
 const { debuggerExtension, setting, shellQuote } = require('./calcuDebug');
 const outdated = require('./outdated');
 const sdk = require('./sdk');
+const { cuasmChecker } = require('./cuasmCheck');
 
 // Step Into stops only outside the ROM's bank switching; this one stops in
 // it too (the DAP's stepIn with verbose). Where a product has no such code
@@ -22,18 +23,15 @@ function stepInVerbose(session) {
 
 // ── Calc-U-1403: SC61860, cuasm ─────────────────────────────────────────
 
-// cuasm --debug writes <name>.bin, <name>.dbg.json (the listing) and, with
-// `.machine pc1403` in the source, <name>.tap into the source's folder. It
-// runs as a process, without a shell, so it works on Windows too. Given
-// the source's absolute path it names every file in its diagnostics
-// (file:line:col: error|warning|note: text) by its absolute path; it exits
-// 1 on an error and then writes nothing.
-function cuasmCommand(assembler, { file }) {
-    return {
-        command: sdk.tool(sdk.exe('cuasm'), { setting: setting('c1403', 'cuasmPath'), env: 'CALCU_CUASM' }),
-        args: ['--debug', file],
-    };
-}
+// cuasm runs inside the extension, in WebAssembly (cuasm.js, cuasmCheck.js):
+// F5 sends the program to the emulator in memory and edits go into the
+// running machine (edit and continue), writing nothing; the build task
+// writes what `cuasm --debug` writes, <name>.bin, <name>.dbg.json (the
+// listing) and, with `.machine pc1403` in the source, <name>.tap into the
+// source's folder; nothing on an error. Its diagnostics go to the
+// Problems view, also while typing. PC1403.inc comes from the SDK's
+// machines/pc1403/include/, the project has no copy.
+const cuasm1403 = cuasmChecker('c1403', ['pc1403']);
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
@@ -46,12 +44,12 @@ const calcu1403 = debuggerExtension({
     },
     sources: /\.(asm|s)$/i,
     assemblers: ['cuasm'],
-    assembleCommand: cuasmCommand,
+    inProcess: { cuasm: cuasm1403 },
     commands: { stepInVerbose },
     romMachines: ['pc1403'],
     targets: [
         { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)',
-          assembler: 'cuasm', preset: 'debug.pc1403h', name: 'main', includes: ['PC1403.inc'] },
+          assembler: 'cuasm' },
     ],
 });
 
@@ -101,13 +99,13 @@ const calcu1600 = debuggerExtension({
     romMachines: ['pc1600', 'pc1500'],
     targets: [
         { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (zasm)',
-          assembler: 'zasm', preset: 'debug.pc1600', name: 'main', includes: ['PC1600.inc'] },
+          assembler: 'zasm', includes: ['PC1600.inc'] },
         { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (sdaslh5801)',
-          assembler: 'sdas', preset: 'debug.pc1500a', name: 'main', includes: [] },
+          assembler: 'sdas', includes: [] },
         { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (zasm)',
-          assembler: 'zasm', preset: 'debug.pc1600', name: 'rom', includes: [] },
+          assembler: 'zasm', includes: [] },
         { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (sdaslh5801)',
-          assembler: 'sdas', preset: 'debug.pc1500a', name: 'rom', includes: ['PC1500.inc'] },
+          assembler: 'sdas', includes: ['PC1500.inc'] },
     ],
 });
 

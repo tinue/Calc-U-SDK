@@ -27,12 +27,14 @@ with this project.
 You need a Calc-U app (Calc-U-1403 or Calc-U-1600, from https://calc-u.org), VS Code, `python3`, `git`, `curl`, a C
 and C++ compiler and `make` (macOS: the Xcode command-line tools; Linux: `build-essential`, `zlib1g-dev`). On
 Windows, use WSL. With Rust's `cargo`, cuasm is built from source; without it, `install.sh` downloads its release
-binary (macOS arm64, Linux x86_64 and aarch64) and checks its SHA-256.
+binary (macOS arm64, Linux x86_64 and aarch64) and checks its SHA-256. The extension's own cuasm, in WebAssembly, is
+always that release's `cuasm-wasm.tar.gz`, checked the same way.
 
 ```sh
 git clone https://github.com/tinue/Calc-U-SDK.git
 cd Calc-U-SDK
-./install.sh    # reports the Calc-U apps; builds cuasm, zasm, sdaslh5801, sdld, makebin into toolchain/bin;
+./install.sh    # reports the Calc-U apps; builds cuasm, zasm, sdaslh5801, sdld, makebin into toolchain/bin,
+                # downloads cuasm-wasm into toolchain/wasm;
                 # installs the debugger extension into VS Code (and offers to remove the older ones)
 ```
 
