@@ -35,6 +35,15 @@ load), and a PC-1500 or PC-1600 project a copy of its include. No launch configu
 *Debug current file*, which assembles the program, sets up the machine (the project's `.calcu/` preset, else the
 bundled one), loads the code and stops at its first line.
 
+## Known limitations
+
+- **A keyboard scan cannot be single stepped.** The machines have no key buffer: the ROM reads the key matrix, and a
+  key clicked on the calculator is down only while the mouse holds it, plus at least 60 ms (PC-1403) of running time.
+  While the debugger has the machine stopped, that time passes in real time, so between two single steps the key is
+  up again before the ROM's next scan runs. Step over the call that waits for a key (F10 on `call WAIT_KEY_DISP`),
+  then click the key: the machine runs until the call returns. To follow the scan itself, hold the mouse button on
+  the key while pressing F11.
+
 ## Install
 
 `./install.sh` in the SDK's folder installs it, after building the assemblers; to install it again alone:

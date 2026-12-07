@@ -11,6 +11,7 @@
   (F5 debugs the open source), no preset for a program (the bundled one), a ROM extension's preset in `.calcu/`.
   *Create Debug Project Here…* is gone. PC-1403 projects get no copy of `PC1403.inc`: the extension searches the SDK's
   include folder and the new `c1403.includeDirs`.
+- The extension's README lists known limitations: a keyboard scan cannot be single stepped.
 
 ## [0.1.0] - 2026-12-07
 
