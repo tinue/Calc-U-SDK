@@ -2,7 +2,7 @@
 
 ## [0.3.0] - work in progress
 
-- `install.sh` pins cuasm 0.3.0-pre (binary and WebAssembly build), which adds the LH5801 and LH5803.
+- `install.sh` pins cuasm 0.3.0 (binary and WebAssembly build), which adds the LH5801 and LH5803.
 - PC-1500 and the PC-1600's LH5803: the assembler is cuasm instead of sdaslh5801. The ROM sources (A01, A03, A04,
   CE-150, CE-158, the LH5803 NEW and OLD) and their includes are in its syntax (`.cpu lh5801`/`lh5803`, `NAME = 0x…`,
   `lo()`/`hi()`, `$`); `tools/check` assembles them with cuasm. `cuasm convert --from sdas` converts a source.
