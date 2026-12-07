@@ -57,7 +57,7 @@ machines/pc1600/                Z80 (zasm) and LH5803 (sdas)
   templates/                    pc1600-program, pc1600-bus-rom
 vscode/calcu-debug/             the VS Code extension (debug types c1403, c1600)
 python/                         the test kit, calcu-testkit
-tools/                          check, package_vscode_extension.py, install_vscode_extension.sh, release.py
+tools/                          check, package_vscode_extension.py, install_vscode_extension.sh, release.py, sync_testkit_version.py
 docs/                           getting started, testing guide
 ```
 

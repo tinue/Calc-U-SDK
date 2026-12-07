@@ -8,10 +8,10 @@
   sources, includes and templates (package_vscode_extension.py), without an
   SDK path: set calcu.sdkPath to the folder where install.sh ran.
 
-<version> is the extension's (vscode/calcu-debug/package.json); with --tag
-the tag must be v<version>, so a tag cannot publish another version's files.
+<version> is the extension's (vscode/calcu-debug/package.json). ReleaseIt's
+`release` runs this (release.yaml) and uploads both to the pre-release.
 
-Usage: release.py [--tag vX.Y.Z] [--out DIR]
+Usage: release.py [--out DIR]
 """
 import argparse
 import json
@@ -24,14 +24,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--tag", help="the release tag, checked against the version")
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"), help="output folder (default dist/)")
     args = ap.parse_args()
 
     with open(os.path.join(ROOT, "vscode", "calcu-debug", "package.json"), encoding="utf-8") as f:
         version = json.load(f)["version"]
-    if args.tag and args.tag != f"v{version}":
-        sys.exit(f"release.py: tag {args.tag} is not v{version} (vscode/calcu-debug/package.json)")
     if subprocess.run(["git", "-C", ROOT, "diff", "--quiet", "HEAD"]).returncode != 0:
         print("release.py: note: uncommitted changes are not in the zip (it is HEAD)", file=sys.stderr)
 

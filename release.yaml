@@ -1,0 +1,34 @@
+# Release configuration for ReleaseIt's `release` command
+# (https://github.com/tinue/ReleaseIt).
+#
+#   release                 pre-release vX.Y.Z-pre (repeatable)
+#   release --rc            release candidate (dates the CHANGELOG entry)
+#   release --release       squash-merge dev-X.Y.Z to main, promote to vX.Y.Z in place
+#   release --next          cut the next dev-X.Y.Z branch, bump the version
+#
+# There is no GitHub workflow, neither on push nor on a tag: the checks below
+# run on this Mac before every pre-release, and the assets (the source zip
+# without binaries and the .vsix, both stdlib Python) are built here by
+# tools/release.py and uploaded to the GitHub pre-release.
+
+name: Calc-U-SDK
+
+# The SDK's version is the extension's; the test kit's follows it (after_bump).
+version:
+  preset: regex
+  file: vscode/calcu-debug/package.json
+  regex: '"version":\s*"([0-9]+\.[0-9]+\.[0-9]+)"'
+
+next:
+  bump: minor
+  after_bump: ["python3 tools/sync_testkit_version.py"]
+  extra_files: [python/pyproject.toml, python/uv.lock]
+
+checks:
+  - ./install.sh
+  - tools/check
+
+build:
+  - kind: commands
+    run: ["rm -rf dist", "python3 tools/release.py"]
+    assets: ["dist/*.zip", "dist/*.vsix"]

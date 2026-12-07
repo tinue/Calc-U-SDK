@@ -30,6 +30,7 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   The `release` tool squash-merges it to `main` on release and cuts the next `dev-` branch (`release --next`).
   Short feature branches are optional, to keep parallel features apart, and merge back into the `dev-` branch.
   `CHANGELOG.md` gets one terse line per user-visible change, under the work-in-progress version.
-- The SDK's versions and tags are its own (`v0.1.0`, the extension's `package.json` version); a release asset is a zip
-  without binaries, plus the `.vsix` (`tools/release.py`). A pushed tag makes a draft release
-  (`.github/workflows/release.yml`); publishing it is the user's decision.
+- The SDK's versions and tags are its own (`v0.1.0`, the extension's `package.json` version; the test kit's follows
+  it). Releases are cut with ReleaseIt's `release` (`release.yaml`): its checks (`install.sh`, `tools/check`) run on
+  the Mac, which also builds the assets, a zip without binaries plus the `.vsix` (`tools/release.py`). **No GitHub
+  workflow**, none on push or on a tag: none is added. Running `release` is the user's decision.
