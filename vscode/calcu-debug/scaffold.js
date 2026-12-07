@@ -69,18 +69,29 @@ async function createProject(product, extensionPath, uri) {
     // one source. Added next to any that exist (VS Code edits launch.json).
     const launch = vscode.workspace.getConfiguration('launch', folder.uri);
     const configurations = launch.get('configurations') || [];
+    // One of the same name and type that builds the same file is this
+    // project's, written before (e.g. for sc61 before cuasm): it gets this
+    // template's project and build. Any other of that name stays as it is.
     const configName = sub ? `Debug ${sub}/${name}` : `Debug ${name}`;
-    if (!configurations.some(c => c.name === configName)) {
-        configurations.push({
-            type: product.type,
-            request: 'attach',
-            name: configName,
-            project: inWorkspace + target.preset,
-            build: { assembler: target.assembler, file: inWorkspace + name + '.asm' },
-        });
+    const wanted = {
+        type: product.type,
+        request: 'attach',
+        name: configName,
+        project: inWorkspace + target.preset,
+        build: { assembler: target.assembler, file: inWorkspace + name + '.asm' },
+    };
+    const at = configurations.findIndex(c => c.name === configName);
+    const old = configurations[at];
+    const ours = old && old.type === product.type && old.build && old.build.file === wanted.build.file;
+    const stale = ours && (old.build.assembler !== wanted.build.assembler || old.project !== wanted.project);
+    if (at < 0 || stale) {
+        if (at < 0) configurations.push(wanted);
+        else configurations[at] = { ...old, project: wanted.project, build: wanted.build };
         await launch.update('configurations', configurations, vscode.ConfigurationTarget.WorkspaceFolder);
         if (!launch.get('version')) await launch.update('version', '0.2.0', vscode.ConfigurationTarget.WorkspaceFolder);
-        written.push(`.vscode/launch.json ("${configName}")`);
+        written.push(`.vscode/launch.json ("${configName}"${at < 0 ? '' : `, now built with ${target.assembler}`})`);
+    } else if (!ours) {
+        kept.push(`launch configuration "${configName}" (not this project's: check its build)`);
     }
 
     const source = path.join(dir, name + '.asm');
