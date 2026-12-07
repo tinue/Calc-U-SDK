@@ -11,6 +11,12 @@
 // not a place to click on, the call's names are.
 const fromExpansion = s => s.name.includes('#');
 
+// Appends `value` to the list `map` holds for `key`.
+function pushTo(map, key, value) {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(value);
+}
+
 function buildIndex(answer) {
     const sources = answer.sources || [];
     const symbols = answer.symbols || [];
@@ -20,23 +26,20 @@ function buildIndex(answer) {
         const file = sources[place.source];
         if (!file) return;
         const entry = { file, line: place.line, col: place.col, len: place.len, symbol, def };
-        if (!byFile.has(file)) byFile.set(file, []);
-        byFile.get(file).push(entry);
+        pushTo(byFile, file, entry);
         return entry;
     };
     symbols.forEach((s, i) => { if (!fromExpansion(s)) add(s, i, true); });
     for (const r of answer.references || []) {
         const e = add(r, r.symbol, false);
         if (!e) continue;
-        if (!uses.has(r.symbol)) uses.set(r.symbol, []);
-        uses.get(r.symbol).push(e);
+        pushTo(uses, r.symbol, e);
     }
     const includes = new Map(); // file → [{line, col, len, path, binary}]
     for (const i of answer.includes || []) {
         const file = sources[i.source];
         if (!file) continue;
-        if (!includes.has(file)) includes.set(file, []);
-        includes.get(file).push({ line: i.line, col: i.col, len: i.len, path: i.path, binary: i.binary });
+        pushTo(includes, file, { line: i.line, col: i.col, len: i.len, path: i.path, binary: i.binary });
     }
 
     // The name at a place (`col` a byte column): a use before a definition,
@@ -103,8 +106,7 @@ function romNames(answers) {
     for (const a of answers)
         for (const s of a.symbols || []) {
             if (!['label', 'const'].includes(s.kind) || !a.sources[s.source]) continue;
-            if (!names.has(s.name)) names.set(s.name, []);
-            names.get(s.name).push({ file: a.sources[s.source], line: s.line, col: s.col, len: s.len, kind: s.kind, value: s.value });
+            pushTo(names, s.name, { file: a.sources[s.source], line: s.line, col: s.col, len: s.len, kind: s.kind, value: s.value });
         }
     return names;
 }
@@ -119,4 +121,4 @@ function romPlace(names, name, value) {
     return labels.find(e => e.value === value) || labels[0] || all.find(e => e.value === value);
 }
 
-module.exports = { buildIndex, formatValue, describe, romNames, romPlace };
+module.exports = { buildIndex, describe, romNames, romPlace, pushTo };

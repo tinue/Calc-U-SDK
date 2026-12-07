@@ -133,3 +133,36 @@ def test_installed_apps_on_this_platform(tmp_path, monkeypatch):
         image = program(tmp_path / "Applications" / "Calc-U-1600-1.0.0-x86_64.AppImage")
         monkeypatch.setenv("PATH", "")
         assert installed_apps("Calc-U-1600") == [image]
+
+
+def bundle(folder: Path, app: str, version: str) -> Path:
+    """A macOS bundle of `app` with its version in Info.plist; its program."""
+    import plistlib
+
+    exe = program(folder / f"{app}.app" / "Contents" / "MacOS" / app)
+    with (folder / f"{app}.app" / "Contents" / "Info.plist").open("wb") as f:
+        plistlib.dump({"CFBundleShortVersionString": version}, f)
+    return exe
+
+
+def test_an_app_older_than_serve_is_passed_over(nothing_installed, monkeypatch, tmp_path):
+    old = bundle(tmp_path / "Applications", "Calc-U-1403", "0.1.0")
+    new = bundle(tmp_path / "home" / "Applications", "Calc-U-1403", "0.2.0")
+    monkeypatch.setattr("calcu_testkit.harness.installed_apps", lambda app: [old, new])
+    assert find_harness("c1403") == Harness("c1403", new, app=True)
+    monkeypatch.setattr("calcu_testkit.harness.installed_apps", lambda app: [old])
+    with pytest.raises(HarnessNotFound, match=r"Calc-U-1403 0\.1\.0 .* older than 0\.2\.0"):
+        find_harness("c1403")
+    monkeypatch.setenv("CALCU_APP_1403", str(old.parents[2]))
+    with pytest.raises(HarnessNotFound, match=r"CALCU_APP_1403: Calc-U-1403 0\.1\.0"):
+        find_harness("c1403")
+
+
+def test_a_harness_that_did_not_answer_fails_at_once(nothing_installed, monkeypatch, tmp_path):
+    from calcu_testkit import session
+    from calcu_testkit.pc1403 import Machine
+
+    monkeypatch.setenv("CALCU_APP_1403", str(program(tmp_path / "app" / "Calc-U-1403")))
+    monkeypatch.setitem(session._SILENT, str(find_harness("c1403")), "silent before")
+    with pytest.raises(session.MachineError, match="silent before"):
+        Machine(tmp_path / "m").run()

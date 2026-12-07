@@ -87,13 +87,10 @@ class Machine(Session):
 
     def card(self, slot: int) -> bytes:
         """The byte image of the module in a slot, now; also saved as $work/slot-<n>.module.yaml."""
-        path = self.workdir / f"slot-{slot}.module.yaml"
-        path.unlink(missing_ok=True)
-        self.send(f"saveas {{ place: slot-{slot}, as: live, file: {path} }}")
-        return read_card(path)
+        return read_card(self._save(f"slot-{slot}", f"slot-{slot}.module.yaml"))
 
     def setup(self) -> None:
-        lines = ["format-version: 2", f"model: {self.model}"]
+        lines = [f"model: {self.model}"]
         if self.printer:
             lines.append(f"printer: {self.printer}")
         for slot, name in self.slots.items():
@@ -107,7 +104,4 @@ class Machine(Session):
             for rom in self.bus_rom:
                 lines.append(f"  - file: {rom['file']}")
                 lines += [f"    {key}: {value}" for key, value in rom.items() if key != "file"]
-        preset = self.workdir / "setup.pc1600"
-        preset.write_text("\n".join(lines) + "\n")
-        self._send(f"preset {preset}")
-        self._send("wait")
+        self._preset("setup.pc1600", lines)

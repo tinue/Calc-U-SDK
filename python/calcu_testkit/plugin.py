@@ -13,13 +13,15 @@ pytest's rootdir, the folder of pytest.ini.
 
 from __future__ import annotations
 
+import importlib
 import itertools
 
 import pytest
 
 from . import report, session
+from .harness import APPS
 
-PRODUCTS = ("c1600", "c1403")
+PRODUCTS = tuple(APPS)
 
 
 def pytest_addoption(parser):
@@ -56,7 +58,9 @@ def pytest_runtest_makereport(item, call):
     yield
 
 
-def _path_names(config) -> dict[str, str]:
+def path_names(config) -> dict[str, str]:
+    """The names of pytest.ini's calcu_paths, for a machine made outside make_machine (for example in
+    a session-scoped fixture): Machine(workdir, project=config.rootpath, paths=path_names(config))."""
     names = {}
     for line in config.getini("calcu_paths"):
         name, equals, folder = line.partition("=")
@@ -66,28 +70,19 @@ def _path_names(config) -> dict[str, str]:
     return names
 
 
-def path_names(config) -> dict[str, str]:
-    """The names of pytest.ini's calcu_paths, for a machine made outside make_machine (for example in
-    a session-scoped fixture): Machine(workdir, project=config.rootpath, paths=path_names(config))."""
-    return _path_names(config)
-
-
 @pytest.fixture
 def machine_class(request):
     """The class make_machine makes: the Machine of the product of pytest.ini's calcu_product. A suite
     overrides this fixture in its conftest.py with a subclass that has the suite's own steps."""
-    if request.config.getini("calcu_product").strip() == "c1403":
-        from .pc1403 import Machine
-    else:
-        from .pc1600 import Machine
-    return Machine
+    product = request.config.getini("calcu_product").strip()
+    return importlib.import_module(f".p{product}", __package__).Machine   # c1403: .pc1403
 
 
 @pytest.fixture
 def make_machine(request, tmp_path, machine_class):
     """make_machine(**options) -> a machine_class in a work folder of its own under tmp_path."""
     root = request.config.rootpath
-    names = _path_names(request.config)
+    names = path_names(request.config)
     count = itertools.count()
     made: list = []
 

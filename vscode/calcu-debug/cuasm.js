@@ -20,16 +20,16 @@ const path = require('path');
 
 const FILES = ['cuasm_wasm.js', 'cuasm_wasm_bg.wasm'];
 
-let loaded = null; // {module, dir}
+let loaded = null; // the module
 
 // The first folder of `dirs` that holds the module; throws when none does.
 function load(dirs) {
-    if (loaded) return loaded.module;
+    if (loaded) return loaded;
     const dir = dirs.find(d => d && FILES.every(f => fs.existsSync(path.join(d, f))));
     if (!dir)
         throw new Error(`cuasm-wasm not found (looked in ${dirs.filter(Boolean).join(', ')}): run the SDK's ./install.sh`);
-    loaded = { module: require(path.join(dir, 'cuasm_wasm.js')), dir };
-    return loaded.module;
+    loaded = require(path.join(dir, 'cuasm_wasm.js'));
+    return loaded;
 }
 
 // The folders the module may be in: the extension's own, then the SDK's.
@@ -124,4 +124,4 @@ function sourceChanges(before, after) {
     return changes;
 }
 
-module.exports = { load, folders, assemble, writeFiles, capabilities, inMemoryProgram, lineEdits, sourceChanges };
+module.exports = { load, folders, assemble, writeFiles, capabilities, inMemoryProgram, sourceChanges };

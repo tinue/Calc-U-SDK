@@ -43,13 +43,16 @@ const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const cuasm = require('./cuasm');
-const { buildIndex, describe, romNames, romPlace } = require('./cuasmIndex');
+const { buildIndex, describe, romNames, romPlace, pushTo } = require('./cuasmIndex');
 const sdk = require('./sdk');
 
 const DELAY_MS = 250;
 // Every file: which are cuasm sources only the assemblies know (an include
 // may have any extension).
 const SELECTOR = { scheme: 'file' };
+// What any cuasm main source has (a .cpu or .machine line): tested before
+// the module is loaded for the exact names it has.
+const CPU_OR_MACHINE = /^[ \t]*\.(cpu|machine)[ \t]/im;
 
 // `machines`: the SDK machines whose include folders are searched.
 function cuasmChecker(type, machines = []) {
@@ -61,7 +64,8 @@ function cuasmChecker(type, machines = []) {
     const timers = new Map(); // main source → pending check
     let ownSource = null; // RegExp: a source that names this module's .cpu or .machine
 
-    const module = () => cuasm.load(cuasm.folders(extensionPath, sdk.sdkRoot()));
+    let loadedModule = null;
+    const module = () => loadedModule ??= cuasm.load(cuasm.folders(extensionPath, sdk.sdkRoot()));
 
     function includeDirs() {
         const own = vscode.workspace.getConfiguration(type).get('includeDirs') || [];
@@ -73,9 +77,18 @@ function cuasmChecker(type, machines = []) {
         return doc ? doc.getText() : undefined;
     }
 
+    // Each file's lines, kept until the current task ends: a publish or a
+    // provider places many ranges in the same files.
+    const fileLines = new Map();
     function lineText(file, line) {
-        const text = openText(file) ?? (() => { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } })();
-        return text.split(/\r?\n/)[line - 1] || '';
+        let lines = fileLines.get(file);
+        if (!lines) {
+            if (!fileLines.size) setImmediate(() => fileLines.clear());
+            const text = openText(file) ?? (() => { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } })();
+            lines = text.split(/\r?\n/);
+            fileLines.set(file, lines);
+        }
+        return lines[line - 1] || '';
     }
 
     // cuasm counts columns in bytes, VS Code in UTF-16 units.
@@ -109,8 +122,7 @@ function cuasmChecker(type, machines = []) {
                 new vscode.Location(vscode.Uri.file(n.file), range(n.file, n.line, n.col, n.len)), n.message));
             const unplaced = d.notes.filter(n => !n.file).map(n => n.message);
             if (unplaced.length) diag.message += `\n${unplaced.join('\n')}`;
-            if (!byFile.has(file)) byFile.set(file, []);
-            byFile.get(file).push(diag);
+            pushTo(byFile, file, diag);
         }
         for (const [file, diags] of byFile) collection.set(vscode.Uri.file(file), diags);
         for (const doc of vscode.workspace.textDocuments)
@@ -174,6 +186,8 @@ function cuasmChecker(type, machines = []) {
         const p = doc.uri.fsPath;
         const mains = [...answers].filter(([, a]) => a.sources.includes(p)).map(([m]) => m);
         if (mains.length) return mains;
+        const text = doc.getText();
+        if (!CPU_OR_MACHINE.test(text)) return [];
         if (!ownSource) {
             try {
                 const c = cuasm.capabilities(module());
@@ -181,7 +195,7 @@ function cuasmChecker(type, machines = []) {
                 ownSource = new RegExp(`^[ \\t]*\\.(cpu[ \\t]+(${names(c.cpus)})|machine[ \\t]+(${names(c.machines)}))\\b`, 'im');
             } catch { return []; } // no module: the build reports that
         }
-        return ownSource.test(doc.getText()) ? [p] : [];
+        return ownSource.test(text) ? [p] : [];
     }
 
     // ── Language features ───────────────────────────────────────────────
@@ -219,17 +233,11 @@ function cuasmChecker(type, machines = []) {
     const romCache = new Map(); // machine → its ROM sources' names
     function romNamesOf(machine) {
         if (romCache.has(machine)) return romCache.get(machine);
-        const files = [];
-        const walk = d => {
-            let entries = [];
-            try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
-            for (const e of entries) {
-                const p = path.join(d, e.name);
-                if (e.isDirectory()) walk(p);
-                else if (/\.asm$/i.test(e.name)) files.push(p);
-            }
-        };
-        walk(sdk.machineDir(machine, 'disasm'));
+        const dir = sdk.machineDir(machine, 'disasm');
+        let files = [];
+        try {
+            files = fs.readdirSync(dir, { recursive: true }).filter(f => /\.asm$/i.test(f)).map(f => path.join(dir, f));
+        } catch { /* no ROM sources */ }
         const answers = [];
         for (const f of files) {
             try {

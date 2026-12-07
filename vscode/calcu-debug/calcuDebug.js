@@ -26,12 +26,11 @@
 //                sends the program in memory and edits go into the running
 //                machine (edit and continue, `<type>/apply`, on save by the
 //                setting <type>.liveApply)
-//   assembleCommand(assembler, {file, base, name})
-//                what assembles the source (`file` its absolute path,
-//                `base` its file name; run in its folder) into <name>.bin
-//                plus the listing: a shell command (a string), or
-//                {command, args} for a process run without a shell. Each
-//                may be a ${…} variable that VS Code substitutes first.
+//   assembleCommand(assembler, {file, name})
+//                what assembles the source (`file` its absolute path; run
+//                in its folder) into <name>.bin
+//                plus the listing: a shell command (a string); `file` and
+//                `name` may be ${…} variables that VS Code substitutes first.
 //                (only for the assemblers not inProcess)
 //   commands     the product's own commands: {name: session => …}, run on
 //                the active session of this type
@@ -47,7 +46,7 @@ const path = require('path');
 const scaffold = require('./scaffold');
 const sdk = require('./sdk');
 const outdated = require('./outdated');
-const { sourceChanges: cuasmChanges } = require('./cuasm');
+const { sourceChanges } = require('./cuasm');
 
 // liveApply onEdit: how long after the last keystroke an edit goes in.
 const APPLY_DELAY_MS = 500;
@@ -56,15 +55,11 @@ function setting(type, key) {
     return vscode.workspace.getConfiguration(type).get(key);
 }
 
-const { expandHome } = sdk;
+const { expandHome, isFile } = sdk;
 
 const shellQuote = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 const asQuotedList = values => values.map(v => `"${v}"`).join(' or ');
-
-function exists(p) {
-    try { return fs.statSync(p).isFile(); } catch { return false; }
-}
 
 function expandEntry(e) {
     return typeof e === 'string' ? expandHome(e) : { ...e, path: expandHome(e.path || '') };
@@ -92,20 +87,28 @@ function debuggerExtension(product) {
 
     const builderOf = assembler => (product.inProcess || {})[assembler];
 
-    function editorFile() {
+    // The source file in the editor, or undefined.
+    function editorSource() {
         const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        if (!doc || doc.uri.scheme !== 'file' || !product.sources.test(doc.fileName))
-            throw new Error('Open the .asm file to build in the editor first.');
-        return doc.fileName;
+        return doc && doc.uri.scheme === 'file' && product.sources.test(doc.fileName) ? doc.fileName : undefined;
+    }
+
+    function editorFile(what) {
+        const file = editorSource();
+        if (!file) throw new Error(`Open the .asm file to ${what} in the editor first.`);
+        return file;
+    }
+
+    // The error of a failed assembly of `file`.
+    function failed(file, answer) {
+        const n = answer.diagnostics.filter(d => d.severity === 'error').length;
+        return new Error(`${path.basename(file)}: ${n} error${n === 1 ? '' : 's'}; see the Problems view`);
     }
 
     // Runs an in-process build; throws when it fails.
     function buildInProcess(builder, file) {
         const answer = builder.build(file);
-        if (!answer.ok) {
-            const n = answer.diagnostics.filter(d => d.severity === 'error').length;
-            throw new Error(`${path.basename(file)}: ${n} error${n === 1 ? '' : 's'}; see the Problems view`);
-        }
+        if (!answer.ok) throw failed(file, answer);
         return answer;
     }
 
@@ -120,7 +123,7 @@ function debuggerExtension(product) {
                 open() {
                     let code = 1;
                     try {
-                        const answer = builder.build(file || editorFile());
+                        const answer = builder.build(file || editorFile('build'));
                         out(answer.rendered);
                         if (answer.ok) out(answer.files.map(f => `wrote ${f.path}\n`).join(''));
                         code = answer.ok ? 0 : 1;
@@ -140,26 +143,21 @@ function debuggerExtension(product) {
     function assembleTask(assembler, file, scope) {
         const current = !file;
         const builder = builderOf(assembler);
+        let execution, matchers;
         if (builder) {
-            const definition = current ? { type, assembler } : { type, assembler, file };
-            const task = new vscode.Task(definition, scope || vscode.TaskScope.Workspace,
-                                         current ? `${assembler}: build current file` : `${assembler}: ${path.basename(file)}`,
-                                         type, inProcessExecution(builder, file), []);
-            task.group = vscode.TaskGroup.Build;
-            task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, clear: true };
-            return task;
+            execution = inProcessExecution(builder, file);
+            matchers = [];
+        } else {
+            const cmd = product.assembleCommand(assembler, current
+                ? { file: '${file}', name: '${fileBasenameNoExtension}' }
+                : { file, name: path.basename(file, path.extname(file)) });
+            execution = new vscode.ShellExecution(cmd, { cwd: current ? '${fileDirname}' : path.dirname(file) });
+            matchers = [`$${type}-${assembler}`];
         }
-        const cmd = product.assembleCommand(assembler, current
-            ? { file: '${file}', base: '${fileBasename}', name: '${fileBasenameNoExtension}' }
-            : { file, base: path.basename(file), name: path.basename(file, path.extname(file)) });
-        const options = { cwd: current ? '${fileDirname}' : path.dirname(file) };
-        const execution = typeof cmd === 'string'
-            ? new vscode.ShellExecution(cmd, options)
-            : new vscode.ProcessExecution(cmd.command, cmd.args, options);
         const definition = current ? { type, assembler } : { type, assembler, file };
         const task = new vscode.Task(definition, scope || vscode.TaskScope.Workspace,
                                      current ? `${assembler}: build current file` : `${assembler}: ${path.basename(file)}`,
-                                     type, execution, [`$${type}-${assembler}`]);
+                                     type, execution, matchers);
         task.group = vscode.TaskGroup.Build;
         task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, clear: true };
         return task;
@@ -174,10 +172,7 @@ function debuggerExtension(product) {
     // Assembles `file` in memory for a debug session; throws on errors.
     function inMemory(file, assembler) {
         const result = builderOf(assembler).program(file);
-        if (!result.program) {
-            const n = result.answer.diagnostics.filter(d => d.severity === 'error').length;
-            throw new Error(`${path.basename(file)}: ${n} error${n === 1 ? '' : 's'}; see the Problems view`);
-        }
+        if (!result.program) throw failed(file, result.answer);
         return result;
     }
 
@@ -225,7 +220,7 @@ function debuggerExtension(product) {
             ...machine.presets.map(ext => path.join(path.dirname(file), '.calcu', 'debug' + ext)),
             ...(folder ? machine.presets.map(ext => path.join(folder.uri.fsPath, 'debug' + ext)) : []),
         ];
-        return candidates.find(exists);
+        return candidates.find(isFile);
     }
 
     // The preset for "Debug current file": the project's, else the bundled one.
@@ -236,10 +231,10 @@ function debuggerExtension(product) {
     // The machine F5 debugs the file in the editor on without asking: the one
     // whose preset the project has, else the product's only machine.
     function machineForEditor() {
-        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        if (!doc || doc.uri.scheme !== 'file' || !product.sources.test(doc.fileName)) return undefined;
+        const file = editorSource();
+        if (!file) return undefined;
         const ids = Object.keys(product.machines);
-        const own = ids.filter(id => projectPresetFor(doc.fileName, product.machines[id]));
+        const own = ids.filter(id => projectPresetFor(file, product.machines[id]));
         return own.length === 1 ? own[0] : ids.length === 1 ? ids[0] : undefined;
     }
 
@@ -254,10 +249,7 @@ function debuggerExtension(product) {
         const machine = product.machines[config.currentFile];
         if (!machine)
             throw new Error(`"currentFile" is ${asQuotedList(Object.keys(product.machines))}, not "${config.currentFile}"`);
-        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        if (!doc || doc.uri.scheme !== 'file' || !product.sources.test(doc.fileName))
-            throw new Error('Open the .asm file to debug in the editor first.');
-        const file = doc.fileName;
+        const file = editorFile('debug');
         const stem = file.slice(0, file.length - path.extname(file).length);
         const preset = config.preset || presetFor(file, machine);
         if (hasDebugBlock(preset) && !config.program)
@@ -343,14 +335,9 @@ function debuggerExtension(product) {
     // The app says who it is right after `initialized` (<type>/hello:
     // product, version, presetFormat). An app that says nothing is older
     // than the first that does.
-    const newer = (a, b) => {
-        const pa = String(a).split(/[.-]/).map(Number), pb = String(b).split(/[.-]/).map(Number);
-        for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-        return false;
-    };
     const greeted = new Set();
     function checkHello(hello) {
-        if (newer(product.minVersion, hello.version))
+        if (outdated.older(hello.version, product.minVersion))
             vscode.window.showWarningMessage(`${title} ${hello.version} is older than ${product.minVersion}, which this extension needs: update the app.`);
         else if (product.presetFormat && hello.presetFormat !== product.presetFormat)
             vscode.window.showWarningMessage(`${title} ${hello.version} reads presets of format ${hello.presetFormat}; the extension's presets and templates are format ${product.presetFormat}.`);
@@ -436,7 +423,7 @@ function debuggerExtension(product) {
             tell(`Not applied: ${err.message || err}`, true);
             return;
         }
-        const changes = cuasmChanges(before, built.texts);
+        const changes = sourceChanges(before, built.texts);
         if (!changes.length) {
             if (how === 'command') tell(`${path.basename(main)}: nothing changed since it was loaded`, false);
             return;
@@ -537,7 +524,7 @@ function debuggerExtension(product) {
         );
     }
 
-    return { activate, deactivate() {} };
+    return { activate };
 }
 
-module.exports = { debuggerExtension, setting, expandHome, shellQuote };
+module.exports = { debuggerExtension, setting, shellQuote };

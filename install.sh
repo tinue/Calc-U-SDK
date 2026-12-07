@@ -146,9 +146,26 @@ fetch() {
     git -C "$work/$dir" checkout -q "$commit"
 }
 
+# A commit's short form.
+short() { printf '%.7s' "$1"; }
+
+# Downloads the cuasm release's asset into $work/<name>/ and unpacks it there; exits when its SHA-256 is
+# not the pinned one.
+download() {
+    name=$1 asset=$2 want=$3
+    mkdir -p "$work/$name"
+    curl -fsSL -o "$work/$name/$asset" "$CUASM_REPO/releases/download/$CUASM_RELEASE/$asset"
+    got=$(sha256 "$work/$name/$asset")
+    if [ "$got" != "$want" ]; then
+        echo "$name: the download's SHA-256 is $got, expected $want: not installed" >&2
+        exit 1
+    fi
+    (cd "$work/$name" && tar xzf "$asset")
+}
+
 # ── cuasm ─────────────────────────────────────────────────────────────────
 if done_already cuasm "$CUASM_COMMIT"; then
-    echo "cuasm: built (${CUASM_COMMIT%"${CUASM_COMMIT#???????}"})"
+    echo "cuasm: built ($(short "$CUASM_COMMIT"))"
 elif command -v cargo >/dev/null 2>&1; then
     echo "cuasm: building from $CUASM_REPO with cargo"
     fetch cuasm "$CUASM_REPO" "$CUASM_COMMIT"
@@ -165,14 +182,7 @@ else
         *) echo "cuasm: no release binary for $(uname -s) $(uname -m): install Rust (cargo) and run again" >&2; exit 1 ;;
     esac
     echo "cuasm: downloading the $CUASM_RELEASE binary for $plat (no cargo found)"
-    mkdir -p "$work/cuasm"
-    curl -fsSL -o "$work/cuasm/c.tar.gz" "$CUASM_REPO/releases/download/$CUASM_RELEASE/cuasm-$plat.tar.gz"
-    got=$(sha256 "$work/cuasm/c.tar.gz")
-    if [ "$got" != "$want" ]; then
-        echo "cuasm: the download's SHA-256 is $got, expected $want: not installed" >&2
-        exit 1
-    fi
-    (cd "$work/cuasm" && tar xzf c.tar.gz)
+    download cuasm "cuasm-$plat.tar.gz" "$want"
     cp "$work/cuasm/cuasm-$plat/cuasm" "$tc/bin/cuasm"
     cp "$work/cuasm/cuasm-$plat/LICENSE" "$tc/licenses/cuasm.txt"
     echo "$CUASM_COMMIT" > "$tc/cuasm.pin"
@@ -200,14 +210,7 @@ elif done_already cuasm-wasm "$CUASM_RELEASE $CUASM_WASM_SHA256" && [ -f "$tc/wa
     echo "cuasm-wasm: installed ($CUASM_RELEASE)"
 else
     echo "cuasm-wasm: downloading the $CUASM_RELEASE build"
-    mkdir -p "$work/cuasm-wasm"
-    curl -fsSL -o "$work/cuasm-wasm/w.tar.gz" "$CUASM_REPO/releases/download/$CUASM_RELEASE/cuasm-wasm.tar.gz"
-    got=$(sha256 "$work/cuasm-wasm/w.tar.gz")
-    if [ "$got" != "$CUASM_WASM_SHA256" ]; then
-        echo "cuasm-wasm: the download's SHA-256 is $got, expected $CUASM_WASM_SHA256: not installed" >&2
-        exit 1
-    fi
-    (cd "$work/cuasm-wasm" && tar xzf w.tar.gz)
+    download cuasm-wasm cuasm-wasm.tar.gz "$CUASM_WASM_SHA256"
     wasm_install "$work/cuasm-wasm/cuasm-wasm"
     echo "$CUASM_RELEASE $CUASM_WASM_SHA256" > "$tc/cuasm-wasm.pin"
     echo "cuasm-wasm: installed"
@@ -221,7 +224,7 @@ fi
 
 # ── zasm ──────────────────────────────────────────────────────────────────
 if done_already zasm "$ZASM_COMMIT"; then
-    echo "zasm: built (${ZASM_COMMIT%"${ZASM_COMMIT#???????}"})"
+    echo "zasm: built ($(short "$ZASM_COMMIT"))"
 else
     echo "zasm: building from $ZASM_REPO"
     fetch zasm "$ZASM_REPO" "$ZASM_COMMIT"
@@ -236,7 +239,7 @@ fi
 
 # ── sdaslh5801, sdld, makebin ─────────────────────────────────────────────
 if done_already sdcc "$SDCC_COMMIT"; then
-    echo "sdaslh5801, sdld, makebin: built (${SDCC_COMMIT%"${SDCC_COMMIT#???????}"})"
+    echo "sdaslh5801, sdld, makebin: built ($(short "$SDCC_COMMIT"))"
 else
     echo "sdaslh5801, sdld, makebin: building from $SDCC_REPO"
     fetch sdcc "$SDCC_REPO" "$SDCC_COMMIT" /sdcc/sdas/asxxsrc/ /sdcc/sdas/aslh5801/ /sdcc/sdas/linksrc/ \

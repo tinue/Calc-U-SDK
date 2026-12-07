@@ -64,5 +64,4 @@ function tool(name, { setting, env, envIsDir } = {}) {
     return name;
 }
 
-
-module.exports = { init, machineDir, sdkRoot, tool, expandHome };
+module.exports = { init, machineDir, sdkRoot, tool, expandHome, isFile };

@@ -33,12 +33,18 @@ from .harness import APPS, Harness, HarnessNotFound, Layout, find_harness
 from .serve import Calcu, Refused
 
 TIMEOUT_SECONDS = 300
+PRESET_FORMAT = 2   # the preset format setup() writes (Calc-U docs/formats/preset.md)
 PROBE_SECONDS = 30   # wall clock for the first reply: the harness's start
 
 # What each machine started in this process ran on (its `about`, with the harness), for the run's
 # report: the plugin hands them on with each test's report, so they reach the controller of an
 # xdist run too.
 STARTED: list[dict[str, Any]] = []
+
+
+# The harnesses that did not answer the first probe of this process, with why: the machines after
+# fail at once instead of waiting PROBE_SECONDS each.
+_SILENT: dict[str, str] = {}
 
 
 class MachineError(RuntimeError):
@@ -318,10 +324,27 @@ class Session:
 
     def setup(self) -> None:
         """Called once, before the first step is sent. The product layer fits
-        modules and media here, for example with self._send("preset ...")."""
+        modules and media here, for example with self._preset(...)."""
+
+    def _preset(self, name: str, lines: list[str]) -> None:
+        """Sets the machine up from a preset of these lines (`model: ...` first), written as
+        $work/<name>."""
+        preset = self.workdir / name
+        preset.write_text("\n".join([f"format-version: {PRESET_FORMAT}", *lines]) + "\n")
+        self._send(f"preset {preset}")
+        self._send("wait")
+
+    def _save(self, place: str, name: str) -> Path:
+        """Saves a place (a slot, a disk, the cassette) as it is now as $work/<name>."""
+        path = self.workdir / name
+        path.unlink(missing_ok=True)
+        self.send(f"saveas {{ place: {place}, as: live, file: {path} }}")
+        return path
 
     def _start(self) -> None:
         harness = self.harness
+        if str(harness) in _SILENT:
+            raise MachineError(_SILENT[str(harness)])
         self.workdir.mkdir(parents=True, exist_ok=True)
         for sub in ("save", "out"):
             (self.workdir / sub).mkdir(exist_ok=True)
@@ -346,9 +369,9 @@ class Session:
         try:
             self._calcu.send("about", timeout=PROBE_SECONDS)
         except TimeoutError:
-            raise MachineError(f"{harness} did not answer within {PROBE_SECONDS} s: an app without "
-                               "--serve? Install a newer one, or set CALCU or "
-                               "CALCU_APP_<1600|1403>") from None
+            _SILENT[str(harness)] = (f"{harness} did not answer within {PROBE_SECONDS} s: an app without "
+                                     "--serve? Install a newer one, or set CALCU or CALCU_APP_<1600|1403>")
+            raise MachineError(_SILENT[str(harness)]) from None
         except Refused as e:
             raise MachineError(f"{harness} has no `about` ({e}): too old for the test kit") from None
         except RuntimeError as e:
@@ -359,9 +382,7 @@ class Session:
             raise MachineError(f"{line}: the machine is not started")
         try:
             reply = self._calcu.send(line)
-        except Refused as e:
-            raise MachineError(f"{line}: {e}") from None
-        except (TimeoutError, RuntimeError) as e:
+        except (Refused, TimeoutError, RuntimeError) as e:
             raise MachineError(f"{line}: {e}") from None
         self._replies.append(reply)
         return reply
