@@ -122,6 +122,12 @@
         "category": "Calc-U-1600"
       },
       {
+        "command": "c1600.applyEdits",
+        "title": "Apply Edits",
+        "category": "Calc-U-1600",
+        "enablement": "debugType == 'c1600'"
+      },
+      {
         "command": "c1600.resetAndStop",
         "title": "Reset & Stop",
         "category": "Calc-U-1600"
@@ -480,6 +486,7 @@
         "type": "c1600",
         "label": "Calc-U-1600",
         "languages": [
+          "cuasm",
           "lh5801-asm",
           "asm",
           "z80-asm",
@@ -533,7 +540,7 @@
                   },
                   "listing": {
                     "type": "string",
-                    "description": ".rst / .lst (sdas) or .lst (zasm)"
+                    "description": ".dbg.json (cuasm), .rst / .lst (sdas) or .lst (zasm)"
                   },
                   "source": {
                     "type": "string",
@@ -789,6 +796,7 @@
                   "assembler": {
                     "enum": [
                       "zasm",
+                      "cuasm",
                       "sdas"
                     ]
                   },
@@ -844,7 +852,7 @@
             }
           },
           {
-            "label": "Calc-U-1600: project (PC-1500, sdas)",
+            "label": "Calc-U-1600: project (PC-1500, cuasm)",
             "description": "A project preset with a debug: block; builds one source file.",
             "body": {
               "type": "c1600",
@@ -853,7 +861,7 @@
               "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1500a\"",
               "build": {
-                "assembler": "sdas",
+                "assembler": "cuasm",
                 "file": "^\"\\${workspaceFolder}/${2:main}.asm\""
               }
             }
@@ -992,6 +1000,36 @@
           "default": 32168,
           "description": "The emulator's debug server port (Settings ▸ Debugger in the app). A configuration's own \"port\" wins."
         },
+        "c1600.checkWhileTyping": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check cuasm sources (LH5801, LH5803) while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
+        },
+        "c1600.liveApply": {
+          "type": "string",
+          "enum": ["onSave", "onEdit", "manual"],
+          "enumDescriptions": [
+            "When a file of the program is saved",
+            "Shortly after each edit that assembles without errors",
+            "Only with the command Calc-U-1600: Apply Edits"
+          ],
+          "default": "onSave",
+          "description": "Edit and continue: when an edited program goes into the machine of a running debug session (started with F5 on a cuasm source), in place, the machine keeping its RAM and registers. Stopped, the PC moves with its line; an edit that deletes or changes the PC's line is refused."
+        },
+        "c1600.movedLabels": {
+          "type": "string",
+          "enum": ["apply", "refuse"],
+          "default": "apply",
+          "description": "Edit and continue when an edit moves labels (return addresses on the stack and addresses kept in RAM may then be stale): apply it with a warning, or refuse it."
+        },
+        "c1600.includeDirs": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "Folders where cuasm's `.include` and `.incbin` look for a file (`~` for your home folder), after the including file's own folder and before the Calc-U-SDK's include folders (`PC1500.inc`, `PC1600-LH5803.inc`), which are always searched last. A copy of an include beside the source wins over both. In a terminal, give each with `cuasm -I`."
+        },
         "c1600.zasmPath": {
           "type": "string",
           "default": "",
@@ -1000,7 +1038,7 @@
         "c1600.sdccBinPath": {
           "type": "string",
           "default": "",
-          "description": "The folder with sdaslh5801, sdld and makebin (PC-1500 builds). Empty: the SDK's toolchain/bin (install.sh), else $CALCU_SDCC_BIN, else the PATH."
+          "description": "The folder with sdaslh5801, sdld and makebin (PC-1500 projects that build with sdas). Empty: the SDK's toolchain/bin (install.sh), else $CALCU_SDCC_BIN, else the PATH."
         },
         "c1600.romListings": {
           "type": "array",
@@ -1182,9 +1220,10 @@
           "assembler": {
             "enum": [
               "zasm",
+              "cuasm",
               "sdas"
             ],
-            "description": "zasm (PC-1600, Z80) or sdas (PC-1500, sdaslh5801 → sdld → makebin)."
+            "description": "zasm (PC-1600, Z80); cuasm (LH5801, LH5803), inside the extension: writes what cuasm --debug writes, <name>.bin, <name>.dbg.json and (with .machine pc1500) <name>.ce158.bin beside the source; or sdas (projects from before cuasm: sdaslh5801 → sdld → makebin)."
           },
           "file": {
             "type": "string",

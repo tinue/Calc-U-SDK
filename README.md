@@ -6,8 +6,8 @@ Everything for writing machine code for the Sharp pocket computers that the
 | Machine family | CPU | Assembler | Emulator |
 |---|---|---|---|
 | PC-1403H, PC-1403 (PC-1401, PC-1402 to follow) | SC61860 | [cuasm](https://github.com/tinue/Calc-U-Asm) | Calc-U-1403 |
-| PC-1500, PC-1500A | LH5801 | sdaslh5801 | Calc-U-1600 |
-| PC-1600 | Z80 (SC7852) and LH5803 | zasm, sdaslh5801 | Calc-U-1600 |
+| PC-1500, PC-1500A | LH5801 | [cuasm](https://github.com/tinue/Calc-U-Asm) | Calc-U-1600 |
+| PC-1600 | Z80 (SC7852) and LH5803 | zasm, cuasm | Calc-U-1600 |
 
 - **The ROMs, commented** (`machines/*/disasm/`): annotated disassemblies of every ROM, each reassembling
   byte-identical to its dump. Every routine has a name and a header with its interface.
@@ -49,11 +49,11 @@ machines/pc1403/                SC61860, cuasm syntax
   disasm/pc1403h/               the PC-1403H ROM: internal ROM and banks 08-0B
   include/PC1403.inc            .include "PC1403.inc"
   templates/                    pc1403h-program
-machines/pc1500/                LH5801, sdas syntax
+machines/pc1500/                LH5801, cuasm syntax
   disasm/{a01,a03,a04,ce150,ce158}/
   include/                      PC1500.inc (all revisions) or PC1500-A0x.inc, CE150.inc, CE158.inc
   templates/                    pc1500a-program, pc1500-bus-rom
-machines/pc1600/                Z80 (zasm) and LH5803 (sdas)
+machines/pc1600/                Z80 (zasm) and LH5803 (cuasm)
   disasm/{new,old,ce1600p}/
   include/                      PC1600*.inc
   templates/                    pc1600-program, pc1600-bus-rom
