@@ -26,6 +26,9 @@ extension connects to it and provides:
   toolbar's ⇩ in a circle, `Shift+Alt+F11`) stops in the switching too. On the PC-1600 it is *Step Into* for now.
 - **Commands:** *Build & Load* (`Cmd+Alt+L` / `Ctrl+Alt+L`), *Reset & Stop*, *All Reset & Stop* and *Create Debug
   Project…*. Each exists for both products (Calc-U-1403: …, Calc-U-1600: …).
+- **Navigation** in cuasm sources: go to definition (Cmd-click, F12), find all references and hover (value, bank,
+  where it is defined) on labels, local labels, constants, macros and their parameters, across the program's files
+  and its includes; the file of an `.include` is a link.
 - **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/`, after the source's own folder and
   the folders of `c1403.includeDirs`.
 

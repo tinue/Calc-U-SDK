@@ -17,20 +17,32 @@
 //   the setting <type>.includeDirs, then in the SDK's include folder of each
 //   of the product's machines (machines/<m>/include/): a project needs no
 //   copy of PC1403.inc, and a copy beside the source wins.
+// - Language features from the last assembly that read the file (the check
+//   while typing's, or a build's; one now when there is none): go to
+//   definition (Cmd-click, F12), find all references and hover on a label,
+//   local label, constant, macro, macro parameter or macro body's label,
+//   across the program's files; the file of each .include/.incbin is a link.
+//   cuasmIndex.js reads the answer.
 'use strict';
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const cuasm = require('./cuasm');
+const { buildIndex, describe } = require('./cuasmIndex');
 const sdk = require('./sdk');
 
 const DELAY_MS = 250;
+// Every file: which are cuasm sources only the assemblies know (an include
+// may have any extension).
+const SELECTOR = { scheme: 'file' };
 
 // `machines`: the SDK machines whose include folders are searched.
 function cuasmChecker(type, machines = []) {
     let extensionPath = '';
     let collection;
-    const sourcesOf = new Map(); // main source → the files its last assembly read
+    // main source → {sources: the files its last assembly read, index}; the
+    // most recent assembly last.
+    const answers = new Map();
     const timers = new Map(); // main source → pending check
     let ownSource = null; // RegExp: a source that names this module's .cpu or .machine
 
@@ -67,8 +79,12 @@ function cuasmChecker(type, machines = []) {
     // Replaces the diagnostics of every file the assembly of `main` read (and
     // of those its previous assembly read) with the answer's.
     function publish(main, answer) {
-        const files = new Set([main, ...(sourcesOf.get(main) || []), ...(answer.sources || [])]);
-        if (answer.sources && answer.sources.length) sourcesOf.set(main, answer.sources);
+        const before = answers.get(main);
+        const files = new Set([main, ...(before ? before.sources : []), ...(answer.sources || [])]);
+        if (answer.sources && answer.sources.length) {
+            answers.delete(main);
+            answers.set(main, { sources: answer.sources, index: buildIndex(answer) });
+        }
         const byFile = new Map([...files].map(f => [f, []]));
         for (const d of answer.diagnostics) {
             const file = d.file || main;
@@ -113,7 +129,7 @@ function cuasmChecker(type, machines = []) {
     function mainsOf(doc) {
         if (doc.uri.scheme !== 'file') return [];
         const p = doc.uri.fsPath;
-        const mains = [...sourcesOf].filter(([, srcs]) => srcs.includes(p)).map(([m]) => m);
+        const mains = [...answers].filter(([, a]) => a.sources.includes(p)).map(([m]) => m);
         if (mains.length) return mains;
         if (!ownSource) {
             try {
@@ -124,6 +140,71 @@ function cuasmChecker(type, machines = []) {
         }
         return ownSource.test(doc.getText()) ? [p] : [];
     }
+
+    // ── Language features ───────────────────────────────────────────────
+
+    // The index of the last assembly that read `doc`; for a source of this
+    // module that none has read yet, of an assembly made now.
+    function indexFor(doc) {
+        if (doc.uri.scheme !== 'file') return undefined;
+        const p = doc.uri.fsPath;
+        let found;
+        for (const a of answers.values()) if (a.sources.includes(p)) found = a.index;
+        if (found) return found;
+        if (!mainsOf(doc).includes(p)) return undefined;
+        clearTimeout(timers.get(p));
+        check(p);
+        return answers.has(p) ? answers.get(p).index : undefined;
+    }
+
+    // The name under the cursor: {index, entry}.
+    function nameAt(doc, pos) {
+        const index = indexFor(doc);
+        if (!index) return undefined;
+        const col = Buffer.byteLength(doc.lineAt(pos.line).text.slice(0, pos.character), 'utf8') + 1;
+        const entry = index.at(doc.uri.fsPath, pos.line + 1, col);
+        return entry && { index, entry };
+    }
+
+    const location = p => new vscode.Location(vscode.Uri.file(p.file), range(p.file, p.line, p.col, p.len));
+
+    const providers = {
+        definition: {
+            provideDefinition(doc, pos) {
+                const n = nameAt(doc, pos);
+                const def = n && n.index.definition(n.entry.symbol);
+                return def ? location(def) : undefined;
+            },
+        },
+        references: {
+            provideReferences(doc, pos, context) {
+                const n = nameAt(doc, pos);
+                if (!n) return undefined;
+                const def = n.index.definition(n.entry.symbol);
+                const uses = n.index.uses(n.entry.symbol).map(location);
+                return context.includeDeclaration && def ? [location(def), ...uses] : uses;
+            },
+        },
+        hover: {
+            provideHover(doc, pos) {
+                const n = nameAt(doc, pos);
+                if (!n) return undefined;
+                const def = n.index.definition(n.entry.symbol);
+                const where = def && `${vscode.workspace.asRelativePath(def.file)}:${def.line}`;
+                const e = n.entry;
+                return new vscode.Hover(new vscode.MarkdownString(describe(n.index.symbol(e.symbol), where)),
+                    range(doc.uri.fsPath, e.line, e.col, e.len));
+            },
+        },
+        links: {
+            provideDocumentLinks(doc) {
+                const index = indexFor(doc);
+                if (!index) return [];
+                return index.includes(doc.uri.fsPath).map(i =>
+                    new vscode.DocumentLink(range(doc.uri.fsPath, i.line, i.col, i.len), vscode.Uri.file(i.path)));
+            },
+        },
+    };
 
     function onDocument(doc) {
         if (!vscode.workspace.getConfiguration(type).get('checkWhileTyping', true)) return;
@@ -137,6 +218,10 @@ function cuasmChecker(type, machines = []) {
             collection,
             vscode.workspace.onDidOpenTextDocument(onDocument),
             vscode.workspace.onDidChangeTextDocument(e => e.contentChanges.length && onDocument(e.document)),
+            vscode.languages.registerDefinitionProvider(SELECTOR, providers.definition),
+            vscode.languages.registerReferenceProvider(SELECTOR, providers.references),
+            vscode.languages.registerHoverProvider(SELECTOR, providers.hover),
+            vscode.languages.registerDocumentLinkProvider(SELECTOR, providers.links),
             { dispose: () => timers.forEach(t => clearTimeout(t)) });
         vscode.workspace.textDocuments.forEach(onDocument);
     }
