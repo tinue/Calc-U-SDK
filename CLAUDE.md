@@ -28,7 +28,7 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   assembles every template with its includes and checks every include's names against the sources.
 - **The assemblers are built, never committed.** `install.sh` pins each upstream (commit or SHA-256); `toolchain/`
   is git-ignored. A new pin is checked with `tools/check`.
-- Working language English. One branch per release: work goes on `dev-X.Y.Z` (now `dev-0.1.0`), never on `main`.
+- Working language English. One branch per release: work goes on `dev-X.Y.Z` (now `dev-0.2.0`), never on `main`.
   The `release` tool squash-merges it to `main` on release and cuts the next `dev-` branch (`release --next`).
   Short feature branches are optional, to keep parallel features apart, and merge back into the `dev-` branch.
   `CHANGELOG.md` gets one terse line per user-visible change, under the work-in-progress version.
