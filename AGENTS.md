@@ -14,7 +14,10 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
   - PC-1600: `PC1600*.inc` for the Z80 (zasm, `#include`) and `PC1600-LH5803*.inc` for the LH5803 (sdaslh5801).
 - Don't define a ROM or RAM address in a program (`SHOWTEXT = 0x1D58`, `RAM_END_H .equ 0x7864`). If the name you
   need is not in the include, look it up in `disasm/` and say that the include lacks it; don't invent a name.
-- A project made by *Create Debug Project…* has a copy of the include beside its source: it stands alone.
+- A PC-1403 project has no copy of `PC1403.inc`: the extension searches the SDK's `machines/pc1403/include/` (and
+  the folders of the `c1403.includeDirs` setting); in a terminal, `cuasm -I <SDK>/machines/pc1403/include`. A copy
+  beside the source wins. PC-1500 and PC-1600 projects (zasm, sdaslh5801) get a copy of their include until those
+  machines switch to cuasm.
 
 ## Look routines up in the disassembly
 

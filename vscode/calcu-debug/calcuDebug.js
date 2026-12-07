@@ -185,19 +185,40 @@ function debuggerExtension(product) {
         ];
     }
 
-    // The preset for "Debug current file": <name> with one of the machine's
-    // preset extensions next to the file, else debug.<that extension> in
-    // the workspace folder, else the bundled one.
-    function presetFor(file, machine) {
+    // The project's own preset for "Debug current file", if it has one:
+    // <name> with one of the machine's preset extensions next to the file,
+    // else debug.<that extension> in the file's .calcu/ (Create Debug
+    // Project writes it there), else in the workspace folder.
+    function projectPresetFor(file, machine) {
         const stem = file.slice(0, file.length - path.extname(file).length);
-        for (const ext of machine.presets) if (exists(stem + ext)) return stem + ext;
         const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file));
-        if (folder)
-            for (const ext of machine.presets) {
-                const p = path.join(folder.uri.fsPath, 'debug' + ext);
-                if (exists(p)) return p;
-            }
-        return path.join(extensionPath, 'presets', machine.preset);
+        const candidates = [
+            ...machine.presets.map(ext => stem + ext),
+            ...machine.presets.map(ext => path.join(path.dirname(file), '.calcu', 'debug' + ext)),
+            ...(folder ? machine.presets.map(ext => path.join(folder.uri.fsPath, 'debug' + ext)) : []),
+        ];
+        return candidates.find(exists);
+    }
+
+    // The preset for "Debug current file": the project's, else the bundled one.
+    function presetFor(file, machine) {
+        return projectPresetFor(file, machine) || path.join(extensionPath, 'presets', machine.preset);
+    }
+
+    // The machine F5 debugs the file in the editor on without asking: the one
+    // whose preset the project has, else the product's only machine.
+    function machineForEditor() {
+        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
+        if (!doc || doc.uri.scheme !== 'file' || !product.sources.test(doc.fileName)) return undefined;
+        const ids = Object.keys(product.machines);
+        const own = ids.filter(id => projectPresetFor(doc.fileName, product.machines[id]));
+        return own.length === 1 ? own[0] : ids.length === 1 ? ids[0] : undefined;
+    }
+
+    // A preset's own debug: block decides what is loaded (a ROM extension
+    // plugged into the bus): the configuration then names no program.
+    function hasDebugBlock(preset) {
+        try { return /^debug:/m.test(fs.readFileSync(preset, 'utf8')); } catch { return false; }
     }
 
     // Fills in a "Debug current file" configuration from the file in the editor.
@@ -210,11 +231,13 @@ function debuggerExtension(product) {
             throw new Error('Open the .asm file to debug in the editor first.');
         const file = doc.fileName;
         const stem = file.slice(0, file.length - path.extname(file).length);
+        const preset = config.preset || presetFor(file, machine);
+        const program = { bin: stem + '.bin', listing: stem + machine.listing, after: 'stopOnEntry', ...(config.program || {}) };
         return {
             ...config,
             build: { assembler: machine.assembler, file },
-            preset: config.preset || presetFor(file, machine),
-            program: { bin: stem + '.bin', listing: stem + machine.listing, after: 'stopOnEntry', ...(config.program || {}) },
+            preset,
+            ...(hasDebugBlock(preset) && !config.program ? {} : { program }),
         };
     }
 
@@ -240,8 +263,11 @@ function debuggerExtension(product) {
 
     const resolver = {
         async resolveDebugConfiguration(folder, config) {
-            // F5 without a launch.json: offer the ready-made configurations.
-            if (!config.type && !config.request && !config.name) {
+            // F5 without a launch.json: debug the file in the editor when its
+            // machine is clear, else offer the ready-made configurations.
+            const machine = !config.type && !config.request && !config.name && machineForEditor();
+            if (machine) config = dynamicConfigurations().find(c => c.currentFile === machine);
+            else if (!config.type && !config.request && !config.name) {
                 const pick = await vscode.window.showQuickPick(
                     dynamicConfigurations().map(c => ({ label: c.name.replace(`${title}: `, ''), config: c })),
                     { placeHolder: `${title}: what to debug` });
@@ -375,8 +401,7 @@ function debuggerExtension(product) {
                 })),
             vscode.commands.registerCommand(`${type}.resetAndStop`, () => reset('reset')),
             vscode.commands.registerCommand(`${type}.allResetAndStop`, () => reset('allReset')),
-            vscode.commands.registerCommand(`${type}.createProject`, () => scaffold.createProject(product, extensionPath)),
-            vscode.commands.registerCommand(`${type}.createProjectHere`, uri => scaffold.createProject(product, extensionPath, uri))
+            vscode.commands.registerCommand(`${type}.createProject`, () => scaffold.createProject(product))
         );
     }
 

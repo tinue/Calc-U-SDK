@@ -27,8 +27,9 @@ function stepInVerbose(session) {
 // a build writes what `cuasm --debug` writes, <name>.bin, <name>.dbg.json
 // (the listing) and, with `.machine pc1403` in the source, <name>.tap into
 // the source's folder; nothing on an error. Its diagnostics go to the
-// Problems view, also while typing.
-const cuasm1403 = cuasmChecker('c1403');
+// Problems view, also while typing. PC1403.inc comes from the SDK's
+// machines/pc1403/include/, the project has no copy.
+const cuasm1403 = cuasmChecker('c1403', ['pc1403']);
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
@@ -46,7 +47,7 @@ const calcu1403 = debuggerExtension({
     romMachines: ['pc1403'],
     targets: [
         { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)',
-          assembler: 'cuasm', preset: 'debug.pc1403h', name: 'main', includes: ['PC1403.inc'] },
+          assembler: 'cuasm' },
     ],
 });
 
@@ -96,13 +97,13 @@ const calcu1600 = debuggerExtension({
     romMachines: ['pc1600', 'pc1500'],
     targets: [
         { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (zasm)',
-          assembler: 'zasm', preset: 'debug.pc1600', name: 'main', includes: ['PC1600.inc'] },
+          assembler: 'zasm', includes: ['PC1600.inc'] },
         { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (sdaslh5801)',
-          assembler: 'sdas', preset: 'debug.pc1500a', name: 'main', includes: [] },
+          assembler: 'sdas', includes: [] },
         { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (zasm)',
-          assembler: 'zasm', preset: 'debug.pc1600', name: 'rom', includes: [] },
+          assembler: 'zasm', includes: [] },
         { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (sdaslh5801)',
-          assembler: 'sdas', preset: 'debug.pc1500a', name: 'rom', includes: ['PC1500.inc'] },
+          assembler: 'sdas', includes: ['PC1500.inc'] },
     ],
 });
 

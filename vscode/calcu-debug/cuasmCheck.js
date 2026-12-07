@@ -13,6 +13,10 @@
 //   checked as a main source of its own when it names a .cpu or .machine
 //   the module has, so sources of other assemblers (zasm, sdas) are left
 //   alone.
+// - Includes are found beside the including file, then in the folders of
+//   the setting <type>.includeDirs, then in the SDK's include folder of each
+//   of the product's machines (machines/<m>/include/): a project needs no
+//   copy of PC1403.inc, and a copy beside the source wins.
 'use strict';
 const vscode = require('vscode');
 const path = require('path');
@@ -22,7 +26,8 @@ const sdk = require('./sdk');
 
 const DELAY_MS = 250;
 
-function cuasmChecker(type) {
+// `machines`: the SDK machines whose include folders are searched.
+function cuasmChecker(type, machines = []) {
     let extensionPath = '';
     let collection;
     const sourcesOf = new Map(); // main source → the files its last assembly read
@@ -30,6 +35,11 @@ function cuasmChecker(type) {
     let ownSource = null; // RegExp: a source that names this module's .cpu or .machine
 
     const module = () => cuasm.load(cuasm.folders(extensionPath, sdk.sdkRoot()));
+
+    function includeDirs() {
+        const own = vscode.workspace.getConfiguration(type).get('includeDirs') || [];
+        return [...own.map(sdk.expandHome), ...machines.map(m => sdk.machineDir(m, 'include'))];
+    }
 
     function openText(p) {
         const doc = vscode.workspace.textDocuments.find(d => d.uri.scheme === 'file' && d.uri.fsPath === p);
@@ -77,7 +87,7 @@ function cuasmChecker(type) {
     // Assembles `file`, shows the diagnostics and writes the files; resolves
     // to the answer (ok false: nothing written).
     function build(file) {
-        const answer = cuasm.assemble(module(), file, { read: openText });
+        const answer = cuasm.assemble(module(), file, { read: openText, include_dirs: includeDirs() });
         publish(file, answer);
         if (answer.exit === 2) throw new Error(answer.error);
         if (answer.ok) cuasm.writeFiles(answer);
@@ -87,7 +97,8 @@ function cuasmChecker(type) {
     function check(main) {
         timers.delete(main);
         try {
-            publish(main, cuasm.assemble(module(), main, { read: openText, files: false, debug: false }));
+            const request = { read: openText, files: false, debug: false, include_dirs: includeDirs() };
+            publish(main, cuasm.assemble(module(), main, request));
         } catch (err) {
             console.error(`cuasm check of ${main}: ${err.message || err}`);
         }

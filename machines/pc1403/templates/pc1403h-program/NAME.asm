@@ -1,9 +1,8 @@
 ; {{name}}.asm -- a PC-1403H machine-code program (SC61860, cuasm).
 ;
-; F5 assembles it, sets up a PC-1403H with &8030-&882F kept free of BASIC
-; (debug.pc1403h), loads it at &8030 and stops at START. After an edit,
-; Build & Load (Cmd+Alt+L / Ctrl+Alt+L) does it again without leaving the
-; session.
+; F5 assembles it, sets up a PC-1403H with &8030-&882F kept free of BASIC,
+; loads it at &8030 and stops at START. After an edit, Build & Load
+; (Cmd+Alt+L / Ctrl+Alt+L) does it again without leaving the session.
 ;
 ; It shows COUNT 1 and counts up to 9, one step per key pressed on the
 ; calculator, then returns to BASIC.
@@ -12,9 +11,11 @@
 ; the routines, the system RAM and the CPU's internal RAM. Take every ROM or
 ; RAM name from there rather than defining it here.
 ;
-; cuasm --debug {{name}}.asm writes {{name}}.bin and its debug info
-; {{name}}.dbg.json for the debugger, and {{name}}.tap: CLOAD M loads it on a
-; real PC-1403H from tape (sde convert -f wav), then CALL &8030 runs it.
+; The extension finds PC1403.inc in the SDK. In a terminal,
+;   cuasm --debug -I <SDK>/machines/pc1403/include {{name}}.asm
+; writes {{name}}.bin and its debug info {{name}}.dbg.json for the debugger,
+; and {{name}}.tap: CLOAD M loads it on a real PC-1403H from tape
+; (sde convert -f wav), then CALL &8030 runs it.
 
           .cpu     sc61860
           .machine pc1403

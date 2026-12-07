@@ -26,12 +26,10 @@
     "onCommand:workbench.action.tasks.runTask",
     "onCommand:workbench.action.tasks.build",
     "onCommand:c1403.createProject",
-    "onCommand:c1403.createProjectHere",
     "onDebugDynamicConfigurations:c1600",
     "onDebugResolve:c1600",
     "onCommand:c1600.buildAndLoad",
-    "onCommand:c1600.createProject",
-    "onCommand:c1600.createProjectHere"
+    "onCommand:c1600.createProject"
   ],
   "contributes": {
     "breakpoints": [
@@ -86,10 +84,6 @@
         "category": "Calc-U-1403"
       },
       {
-        "command": "c1403.createProjectHere",
-        "title": "Calc-U-1403: Create Debug Project Here…"
-      },
-      {
         "command": "c1600.stepInVerbose",
         "title": "Step Into (Verbose)",
         "category": "Calc-U-1600",
@@ -115,35 +109,9 @@
         "command": "c1600.createProject",
         "title": "Create Debug Project…",
         "category": "Calc-U-1600"
-      },
-      {
-        "command": "c1600.createProjectHere",
-        "title": "Calc-U-1600: Create Debug Project Here…"
       }
     ],
     "menus": {
-      "explorer/context": [
-        {
-          "command": "c1403.createProjectHere",
-          "when": "explorerResourceIsFolder",
-          "group": "navigation@99"
-        },
-        {
-          "command": "c1600.createProjectHere",
-          "when": "explorerResourceIsFolder",
-          "group": "navigation@99"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "c1403.createProjectHere",
-          "when": "false"
-        },
-        {
-          "command": "c1600.createProjectHere",
-          "when": "false"
-        }
-      ],
       "debug/toolBar": [
         {
           "command": "c1403.stepInVerbose",
@@ -966,6 +934,14 @@
             "type": "string"
           },
           "markdownDescription": "More folders with ROM sources (`~` for your home folder), beside the Calc-U-SDK disassemblies this extension always adds. Stepping into the ROM shows the annotated disassembly of the ROM the machine runs (matched by the dump's MD5); elsewhere a disassembly made on the fly."
+        },
+        "c1403.includeDirs": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "Folders where `.include` and `.incbin` look for a file (`~` for your home folder), after the including file's own folder and before the Calc-U-SDK's include folder (`PC1403.inc`), which is always searched last. A copy of an include beside the source wins over both. In a terminal, give each with `cuasm -I`."
         },
         "c1600.port": {
           "type": "number",

@@ -2,12 +2,13 @@
 # the 60-pin bus, answering while PV is low (the code E1xxH in its keyword
 # table says so). Every clean start (F5, Build & Load) reads the file
 # again, so the machine always runs the latest build. A bus ROM also
-# shadows a bundled ROM at the same place.
+# shadows a bundled ROM at the same place. Paths are relative to this
+# file, in .calcu/.
 format-version: 2
 model: PC-1500A
 
 bus-rom:
-  - file: {{name}}.bin
+  - file: ../{{name}}.bin
     address: 0x8800
     pv: 0
 
@@ -37,4 +38,4 @@ keys:
 debug:
   command: RENUM 100,,10    # typed once the machine is up; MODE, then LIST shows the result
   listings:
-    - {{name}}.rst
+    - ../{{name}}.rst

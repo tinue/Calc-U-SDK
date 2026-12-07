@@ -7,6 +7,10 @@
   Problems view, also in includes. The `cuasm` program is no longer called; `c1403.cuasmPath` and `$CALCU_CUASM` are
   gone. `install.sh` downloads the WebAssembly build from cuasm's release and checks its SHA-256; `tools/check` checks
   that it writes what the `cuasm` program writes.
+- *Create Debug Project…* asks for the project's name and makes that folder with `main.asm`; no launch configuration
+  (F5 debugs the open source), no preset for a program (the bundled one), a ROM extension's preset in `.calcu/`.
+  *Create Debug Project Here…* is gone. PC-1403 projects get no copy of `PC1403.inc`: the extension searches the SDK's
+  include folder and the new `c1403.includeDirs`.
 
 ## [0.1.0] - 2026-12-07
 

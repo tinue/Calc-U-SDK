@@ -5,7 +5,7 @@
              debugger binds it by); where the dump the header names is found (the ROM repositories cloned beside
              the SDK, or in the folders of --dumps), that dump has the same MD5
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
-             machine's include/ folder, as "Create Debug Project..." writes them
+             machine's include/ folder as the extension does: cuasm searches it (-I), the others get copies
   includes   every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
              (the sources are found by the MD5s in the include's header): a label or equate of that name there;
              a banked routine of the PC-1403, listed at its slot or stub ("; FAR_X -> Bbb:AAAA"), has that slot
@@ -15,7 +15,8 @@
              a bank may give the same name to another address: one source with it at the value is enough)
   wasm       the extension's assembler (vscode/calcu-debug/cuasm.js with toolchain/wasm) writes, for every cuasm
              template and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
-             debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build); skipped without node
+             debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build), both searching the
+             machine's include/ folder; skipped without node
 
 Usage: tools/check [sources] [templates] [includes] [wasm] [--dumps DIR ...]    (no part named: all four)
 Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm part.
@@ -53,14 +54,15 @@ def tool(name):
 # ── Assembling ───────────────────────────────────────────────────────────
 
 
-def assemble(kind, src: Path, workdir: Path, extra_files=()):
+def assemble(kind, src: Path, workdir: Path, extra_files=(), include_dirs=()):
     """Assemble src in a copy in workdir; return (image bytes from its lowest to its highest address, error)."""
     for f in [src, *extra_files]:
         shutil.copy(f, workdir / f.name)
     name = src.stem
     if kind == "cuasm":
         # --debug writes <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (.tap)
-        r = subprocess.run([tool("cuasm"), "--debug", src.name], cwd=workdir, capture_output=True, text=True)
+        inc = [a for d in include_dirs for a in ("-I", str(d))]
+        r = subprocess.run([tool("cuasm"), "--debug", *inc, src.name], cwd=workdir, capture_output=True, text=True)
         if r.returncode != 0:
             return None, [l for l in r.stderr.splitlines() if ": error: " in l][:3] or r.stderr.splitlines()[-1:]
         return (workdir / f"{name}.bin").read_bytes(), None
@@ -178,7 +180,10 @@ def check_templates():
                             incs.append(inc)
                 (tdp / "out").mkdir()
                 kind = TEMPLATE_ASSEMBLER[machine]
-                img, err = assemble(kind, filled, tdp / "out", incs)
+                if kind == "cuasm":
+                    img, err = assemble(kind, filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
+                else:
+                    img, err = assemble(kind, filled, tdp / "out", incs)
                 if not err and kind == "cuasm":
                     stem = filled.stem
                     err = [f"no {stem}{x}" for x in (".dbg.json", ".tap") if not (tdp / "out" / f"{stem}{x}").is_file()] or None
@@ -194,7 +199,7 @@ def check_templates():
 WASM_RUN = """
 const cuasm = require(process.argv[1]);
 const m = cuasm.load([process.argv[2]]);
-const a = cuasm.assemble(m, process.argv[3]);
+const a = cuasm.assemble(m, process.argv[3], { include_dirs: process.argv.slice(4) });
 cuasm.writeFiles(a);
 process.stderr.write(a.rendered);
 process.exit(a.exit);
@@ -219,22 +224,20 @@ def check_wasm():
             continue
         for src in sorted(tdir.glob("*.asm")):
             text = src.read_text(encoding="latin-1").replace("{{name}}", "main")
-            incs = [MACHINES / machine / "include" / next(g for g in m.groups() if g)
-                    for m in map(INCLUDE_RE.match, text.splitlines()) if m]
-            cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), incs))
+            cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), [MACHINES / machine / "include"]))
     for src in rom_sources():
         if source_kind(src.read_text(encoding="latin-1")[:3000]) == "cuasm":
             cases.append((src.relative_to(SDK), src.name, src.read_bytes(), []))
-    for rel, name, text, incs in cases:
+    for rel, name, text, inc_dirs in cases:
         with tempfile.TemporaryDirectory() as td:
-            dirs = [Path(td) / "cli", Path(td) / "wasm"]
+            # Resolved: a debug info's path to an include outside the folder counts its `..` from there.
+            dirs = [Path(td).resolve() / "cli", Path(td).resolve() / "wasm"]
             for d in dirs:
                 d.mkdir()
                 (d / name).write_bytes(text)
-                for inc in incs:
-                    shutil.copy(inc, d / inc.name)
-            cli = subprocess.run([tool("cuasm"), "--debug", name], cwd=dirs[0], capture_output=True, text=True)
-            ext = subprocess.run([node, "-e", WASM_RUN, str(core), str(wasm), str(dirs[1] / name)],
+            inc = [a for d in inc_dirs for a in ("-I", str(d))]
+            cli = subprocess.run([tool("cuasm"), "--debug", *inc, name], cwd=dirs[0], capture_output=True, text=True)
+            ext = subprocess.run([node, "-e", WASM_RUN, str(core), str(wasm), str(dirs[1] / name), *map(str, inc_dirs)],
                                  capture_output=True, text=True)
             trees = [{p.relative_to(d): TOOL_LINE.sub(b"", p.read_bytes()) for p in d.rglob("*") if p.is_file()}
                      for d in dirs]
@@ -246,7 +249,7 @@ def check_wasm():
             if problems:
                 fail(f"{rel}: cuasm.js and cuasm differ: {'; '.join(map(str, problems))}")
             else:
-                print(f"ok   {rel}: cuasm.js writes what cuasm writes ({len(trees[0]) - 1 - len(incs)} files)")
+                print(f"ok   {rel}: cuasm.js writes what cuasm writes ({len(trees[0]) - 1} files)")
 
 
 # ── includes ─────────────────────────────────────────────────────────────

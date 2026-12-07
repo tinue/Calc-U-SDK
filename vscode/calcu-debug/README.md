@@ -25,13 +25,15 @@ extension connects to it and provides:
   the routine called, and *Step Out* of that routine stops right after the far call. *Step Into (Verbose)* (the
   toolbar's ⇩ in a circle, `Shift+Alt+F11`) stops in the switching too. On the PC-1600 it is *Step Into* for now.
 - **Commands:** *Build & Load* (`Cmd+Alt+L` / `Ctrl+Alt+L`), *Reset & Stop*, *All Reset & Stop* and *Create Debug
-  Project…*; *Create Debug Project Here…* in the Explorer's context menu of a folder. Each exists for both products
-  (Calc-U-1403: …, Calc-U-1600: …).
+  Project…*. Each exists for both products (Calc-U-1403: …, Calc-U-1600: …).
+- **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/`, after the source's own folder and
+  the folders of `c1403.includeDirs`.
 
-*Create Debug Project…* writes a starting point from the SDK's templates: the source, the project preset
-(`debug.<model>`, the machine plus a `debug:` block), a `.gitignore`, the machine's include file with the ROM's names
-(e.g. `PC1403.inc`), and a launch configuration. F5 assembles the program, sets up the machine, loads the code and
-stops at its first line.
+*Create Debug Project…* asks for the project's name and makes that folder with `main.asm` from the SDK's templates
+and a `.gitignore`; a ROM extension also gets its machine in `.calcu/debug.<model>` (the ROM plugged in, and what to
+load), and a PC-1500 or PC-1600 project a copy of its include. No launch configuration: with `main.asm` open, F5 is
+*Debug current file*, which assembles the program, sets up the machine (the project's `.calcu/` preset, else the
+bundled one), loads the code and stops at its first line.
 
 ## Install
 
