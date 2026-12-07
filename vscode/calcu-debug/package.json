@@ -181,6 +181,23 @@
     ],
     "problemMatchers": [
       {
+        "name": "c1403-cuasm",
+        "owner": "c1403",
+        "source": "cuasm",
+        "fileLocation": [
+          "autoDetect",
+          "${workspaceFolder}"
+        ],
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning): (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      },
+      {
         "name": "c1403-sc61",
         "owner": "c1403",
         "source": "sc61",
@@ -298,7 +315,7 @@
                   },
                   "listing": {
                     "type": "string",
-                    "description": "The .lst sc61 writes"
+                    "description": "The listing: the .dbg.json cuasm --debug writes, or the .lst of sc61"
                   },
                   "source": {
                     "type": "string",
@@ -409,7 +426,7 @@
               },
               "build": {
                 "type": "object",
-                "description": "Assemble this file with sc61 before the session and on Build & Load.",
+                "description": "Assemble this file with cuasm (or sc61, for projects made before cuasm) before the session and on Build & Load.",
                 "required": [
                   "assembler",
                   "file"
@@ -417,6 +434,7 @@
                 "properties": {
                   "assembler": {
                     "enum": [
+                      "cuasm",
                       "sc61"
                     ]
                   },
@@ -445,14 +463,14 @@
             "name": "Calc-U-1403: project",
             "project": "${workspaceFolder}/debug.pc1403h",
             "build": {
-              "assembler": "sc61",
+              "assembler": "cuasm",
               "file": "${workspaceFolder}/main.asm"
             }
           }
         ],
         "configurationSnippets": [
           {
-            "label": "Calc-U-1403: project (PC-1403H, sc61)",
+            "label": "Calc-U-1403: project (PC-1403H, cuasm)",
             "description": "A project preset with a debug: block; builds one source file.",
             "body": {
               "type": "c1403",
@@ -460,7 +478,7 @@
               "name": "${1:Debug the project}",
               "project": "^\"\\${workspaceFolder}/debug.pc1403h\"",
               "build": {
-                "assembler": "sc61",
+                "assembler": "cuasm",
                 "file": "^\"\\${workspaceFolder}/${2:main}.asm\""
               }
             }
@@ -900,10 +918,15 @@
           "default": 32140,
           "description": "The emulator's debug server port (Settings ▸ Debugger in the app). A configuration's own \"port\" wins."
         },
+        "c1403.cuasmPath": {
+          "type": "string",
+          "default": "",
+          "description": "Your cuasm executable (Calc-U-Asm), the assembler. Empty: the SDK's toolchain/bin/cuasm (install.sh), else $CALCU_CUASM, else cuasm on the PATH."
+        },
         "c1403.sc61Path": {
           "type": "string",
           "default": "",
-          "description": "Your sc61 executable, the SC61860 assembler. Empty: the SDK's toolchain/bin/sc61 (install.sh), else $CALCU_SC61, else sc61 on the PATH."
+          "description": "Your sc61 executable, the SC61860 assembler of projects made before cuasm. Empty: the SDK's toolchain/bin/sc61 (install.sh), else $CALCU_SC61, else sc61 on the PATH."
         },
         "c1403.romListings": {
           "type": "array",
@@ -1141,9 +1164,10 @@
         "properties": {
           "assembler": {
             "enum": [
+              "cuasm",
               "sc61"
             ],
-            "description": "sc61 (SC61860): writes <name>.bin and <name>.lst beside the source."
+            "description": "cuasm --debug: writes <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source; sc61: <name>.bin and <name>.lst."
           },
           "file": {
             "type": "string",

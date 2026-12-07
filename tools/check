@@ -30,7 +30,7 @@ SDK = Path(__file__).resolve().parent.parent
 BIN = SDK / "toolchain" / "bin"
 MACHINES = SDK / "machines"
 # The assembler of each machine's templates (its ROM sources say theirs in their header).
-TEMPLATE_ASSEMBLER = {"pc1403": "sc61", "pc1500": "sdas", "pc1600": "zasm"}
+TEMPLATE_ASSEMBLER = {"pc1403": "cuasm", "pc1500": "sdas", "pc1600": "zasm"}
 
 failures = []
 
@@ -55,6 +55,12 @@ def assemble(kind, src: Path, workdir: Path, extra_files=()):
     for f in [src, *extra_files]:
         shutil.copy(f, workdir / f.name)
     name = src.stem
+    if kind == "cuasm":
+        # --debug writes <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (.tap)
+        r = subprocess.run([tool("cuasm"), "--debug", src.name], cwd=workdir, capture_output=True, text=True)
+        if r.returncode != 0:
+            return None, [l for l in r.stderr.splitlines() if ": error: " in l][:3] or r.stderr.splitlines()[-1:]
+        return (workdir / f"{name}.bin").read_bytes(), None
     if kind == "sc61":
         r = subprocess.run([tool("sc61"), src.name, "/b"], cwd=workdir, capture_output=True, text=True,
                            encoding="latin-1")
@@ -89,6 +95,8 @@ def assemble(kind, src: Path, workdir: Path, extra_files=()):
 
 
 def source_kind(text_head):
+    if "cuasm" in text_head:
+        return "cuasm"
     if "SC61" in text_head:
         return "sc61"
     if "zasm" in text_head:
@@ -174,7 +182,11 @@ def check_templates():
                         else:
                             incs.append(inc)
                 (tdp / "out").mkdir()
-                img, err = assemble(TEMPLATE_ASSEMBLER[machine], filled, tdp / "out", incs)
+                kind = TEMPLATE_ASSEMBLER[machine]
+                img, err = assemble(kind, filled, tdp / "out", incs)
+                if not err and kind == "cuasm":
+                    stem = filled.stem
+                    err = [f"no {stem}{x}" for x in (".dbg.json", ".tap") if not (tdp / "out" / f"{stem}{x}").is_file()] or None
             if err:
                 fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
             else:

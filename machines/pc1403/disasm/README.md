@@ -45,28 +45,24 @@ far calls that switch the latch at 3C00 and keep a small bank stack in RAM.
 
 ## Assembling back into .bin
 
-Assembler: the **SC61** cross assembler, Rev 0.04, by BLUE (hd61700.yukimizake.net). The SDK's `install.sh`
-builds it into `toolchain/bin/sc61`; by hand, it comes as C source (`SC61860.c`) and builds with any C compiler:
+Assembler: **cuasm** ([Calc-U-Asm](https://github.com/tinue/Calc-U-Asm)). The SDK's `install.sh` puts it into
+`toolchain/bin/cuasm` (built with cargo, or its release binary).
 
-```sh
-cc -O2 -w -o sc61 SC61860.c
-```
-
-Each listing starts with an `ORG`. SC61 writes the bytes from there to the last byte into `<name>.bin` next to the
+Each listing starts with an `.org`. cuasm writes the bytes from there to the last byte into `<name>.bin` next to the
 source, so the output is exactly the 8 KB or 16 KB image:
 
 ```sh
 cd pc1403h
-sc61 PC1403-INTROM.asm /b            # -> PC1403-INTROM.bin (and a .lst)
+cuasm PC1403-INTROM.asm              # -> PC1403-INTROM.bin (--list: a .lst, --debug: a .dbg.json)
 cmp PC1403-INTROM.bin <PC-1403-ROM>/dumps/pc1403h/introm.bin
 ```
 
-The same works for the four banks (`PC1403-BANK08.asm` → `extrom08.bin`, …). If an assembler adds an end-of-file
-byte, keep only the first 8192 or 16384 bytes (`head -c 16384`).
+The same works for the four banks (`PC1403-BANK08.asm` → `extrom08.bin`, …).
 
-The SC61 does not know a few opcodes: `STH` (33), the alternative NOPs, and `CPID`, which it encodes as D6
-(= `TSID`). The listings would emit those as `DB` with the mnemonic in a comment; none of them occurs in this ROM.
-Opcode 35 (`DATA`, SC61 name `MVWP`), which the ROM uses to read its own constants, assembles normally.
+The mnemonics are PC-1403-Ref's. Opcodes it has no name for, and its alternative encodings (the second NOPs), would
+be written as `.db` with the mnemonic in a comment; none of them occurs in this ROM. Opcode 35 (`data`), which the
+ROM uses to read its own constants, assembles normally. Until Calc-U-SDK 0.1.0 these sources were in the syntax of
+the SC61 cross assembler (Rev 0.04, BLUE); `cuasm convert --from sc61` converts a source of that kind.
 
 ### Check
 

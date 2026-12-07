@@ -18,9 +18,22 @@ function stepInVerbose(session) {
         .then(undefined, err => vscode.window.showErrorMessage(`Step Into (Verbose): ${err.message || err}`));
 }
 
-// ── Calc-U-1403: SC61860, sc61 ──────────────────────────────────────────
+// ── Calc-U-1403: SC61860, cuasm (sc61 for older projects) ───────────────
 
-// sc61 writes <name>.bin and <name>.lst into the source's folder.
+// cuasm --debug writes <name>.bin, <name>.dbg.json (the listing) and, with
+// `.machine pc1403` in the source, <name>.tap into the source's folder. It
+// runs as a process, without a shell, so it works on Windows too. Given
+// the source's absolute path it names every file in its diagnostics
+// (file:line:col: error|warning|note: text) by its absolute path; it exits
+// 1 on an error and then writes nothing.
+function cuasmCommand(assembler, { file }) {
+    return {
+        command: sdk.tool(sdk.exe('cuasm'), { setting: setting('c1403', 'cuasmPath'), env: 'CALCU_CUASM' }),
+        args: ['--debug', file],
+    };
+}
+
+// sc61 (until Calc-U-SDK 0.1.0) writes <name>.bin and <name>.lst into the source's folder.
 //
 // sc61's exit status says nothing (2 after a clean run, 0 after some
 // errors), so the run counts as good only when it reports "NO ERRORS
@@ -47,16 +60,16 @@ const calcu1403 = debuggerExtension({
     minVersion: '0.2.0',
     presetFormat: 2,
     machines: {
-        pc1403h: { label: 'PC-1403H', assembler: 'sc61', listing: '.lst', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
+        pc1403h: { label: 'PC-1403H', assembler: 'cuasm', listing: '.dbg.json', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
     },
     sources: /\.(asm|s)$/i,
-    assemblers: ['sc61'],
-    assembleCommand: sc61Command,
+    assemblers: ['cuasm', 'sc61'],
+    assembleCommand: (assembler, files) => (assembler === 'cuasm' ? cuasmCommand : sc61Command)(assembler, files),
     commands: { stepInVerbose },
     romMachines: ['pc1403'],
     targets: [
-        { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (sc61)',
-          assembler: 'sc61', preset: 'debug.pc1403h', name: 'main', includes: ['PC1403.inc'] },
+        { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)',
+          assembler: 'cuasm', preset: 'debug.pc1403h', name: 'main', includes: ['PC1403.inc'] },
     ],
 });
 

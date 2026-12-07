@@ -5,7 +5,7 @@ Everything for writing machine code for the Sharp pocket computers that the
 
 | Machine family | CPU | Assembler | Emulator |
 |---|---|---|---|
-| PC-1403H, PC-1403 (PC-1401, PC-1402 to follow) | SC61860 | sc61 | Calc-U-1403 |
+| PC-1403H, PC-1403 (PC-1401, PC-1402 to follow) | SC61860 | [cuasm](https://github.com/tinue/Calc-U-Asm) | Calc-U-1403 |
 | PC-1500, PC-1500A | LH5801 | sdaslh5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | zasm, sdaslh5801 | Calc-U-1600 |
 
@@ -26,12 +26,13 @@ with this project.
 
 You need a Calc-U app (Calc-U-1403 or Calc-U-1600, from https://calc-u.org), VS Code, `python3`, `git`, `curl`, a C
 and C++ compiler and `make` (macOS: the Xcode command-line tools; Linux: `build-essential`, `zlib1g-dev`). On
-Windows, use WSL.
+Windows, use WSL. With Rust's `cargo`, cuasm is built from source; without it, `install.sh` downloads its release
+binary (macOS arm64, Linux x86_64 and aarch64) and checks its SHA-256.
 
 ```sh
 git clone https://github.com/tinue/Calc-U-SDK.git
 cd Calc-U-SDK
-./install.sh                         # sc61, zasm, sdaslh5801, sdld, makebin into toolchain/bin
+./install.sh                         # cuasm, zasm, sdaslh5801, sdld, makebin (and sc61) into toolchain/bin
 tools/install_vscode_extension.sh    # the debugger extension, into VS Code
 ```
 
@@ -42,9 +43,9 @@ Project…* (or *Calc-U-1600: …*), and press F5. More in [docs/getting-started
 
 ```
 install.sh                      builds the assemblers into toolchain/ (git-ignored)
-machines/pc1403/                SC61860, sc61 syntax
+machines/pc1403/                SC61860, cuasm syntax
   disasm/pc1403h/               the PC-1403H ROM: internal ROM and banks 08-0B
-  include/PC1403.inc            INCLUDE (PC1403.inc)
+  include/PC1403.inc            .include "PC1403.inc"
   templates/                    pc1403h-program
 machines/pc1500/                LH5801, sdas syntax
   disasm/{a01,a03,a04,ce150,ce158}/

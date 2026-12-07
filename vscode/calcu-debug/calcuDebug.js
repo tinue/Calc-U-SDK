@@ -18,10 +18,11 @@
 //   sources      the source files "Debug current file" takes (a RegExp)
 //   assemblers   the assemblers assembleCommand() knows
 //   assembleCommand(assembler, {file, base, name})
-//                the shell command that assembles the source (`file` its
-//                absolute path, `base` its file name; run in its folder)
-//                into <name>.bin plus the listing. Each may be a ${…}
-//                variable that VS Code substitutes before the shell runs.
+//                what assembles the source (`file` its absolute path,
+//                `base` its file name; run in its folder) into <name>.bin
+//                plus the listing: a shell command (a string), or
+//                {command, args} for a process run without a shell. Each
+//                may be a ${…} variable that VS Code substitutes first.
 //   commands     the product's own commands: {name: session => …}, run on
 //                the active session of this type
 //   romMachines  the SDK machines whose disasm/ folders are this product's
@@ -79,11 +80,13 @@ function debuggerExtension(product) {
     // writes its output.
     function assembleTask(assembler, file, scope) {
         const current = !file;
-        const execution = new vscode.ShellExecution(
-            product.assembleCommand(assembler, current
-                ? { file: '${file}', base: '${fileBasename}', name: '${fileBasenameNoExtension}' }
-                : { file, base: path.basename(file), name: path.basename(file, path.extname(file)) }),
-            { cwd: current ? '${fileDirname}' : path.dirname(file) });
+        const cmd = product.assembleCommand(assembler, current
+            ? { file: '${file}', base: '${fileBasename}', name: '${fileBasenameNoExtension}' }
+            : { file, base: path.basename(file), name: path.basename(file, path.extname(file)) });
+        const options = { cwd: current ? '${fileDirname}' : path.dirname(file) };
+        const execution = typeof cmd === 'string'
+            ? new vscode.ShellExecution(cmd, options)
+            : new vscode.ProcessExecution(cmd.command, cmd.args, options);
         const definition = current ? { type, assembler } : { type, assembler, file };
         const task = new vscode.Task(definition, scope || vscode.TaskScope.Workspace,
                                      current ? `${assembler}: build current file` : `${assembler}: ${path.basename(file)}`,

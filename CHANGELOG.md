@@ -10,3 +10,8 @@
   (Verbose) for both products, the assemblers from `install.sh`, a warning when the app is too old.
 - The Python test kit as a package, `calcu-testkit`, which runs the released apps (`--serve`), with a PC-1403 part.
 - `install.sh` builds sc61, zasm and sdaslh5801/sdld/makebin.
+- PC-1403: the assembler is cuasm (Calc-U-Asm) instead of sc61: the ROM sources, `PC1403.inc` and the template are
+  in its syntax (`.include "PC1403.inc"`, lower-case mnemonics, `0x` numbers); `install.sh` builds it with cargo or
+  downloads its checked release binary; the template writes `main.tap` for `CLOAD M` beside `main.bin`, and the
+  debugger reads `main.dbg.json`. Older projects keep `"assembler": "sc61"`; `cuasm convert --from sc61` converts
+  their sources.

@@ -18,5 +18,5 @@ keys:
 debug:
   program:
     bin: {{name}}.bin
-    listing: {{name}}.lst
+    listing: {{name}}.dbg.json
     after: stopOnEntry      # type its CALL and stop at the first line

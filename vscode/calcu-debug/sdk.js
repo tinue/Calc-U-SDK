@@ -63,4 +63,9 @@ function tool(name, { setting, env, envIsDir } = {}) {
     return name;
 }
 
-module.exports = { init, machineDir, sdkRoot, tool, expandHome };
+// A program's file name on this platform (cuasm.exe on Windows).
+function exe(name) {
+    return process.platform === 'win32' ? name + '.exe' : name;
+}
+
+module.exports = { init, machineDir, sdkRoot, tool, exe, expandHome };

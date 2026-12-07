@@ -1,4 +1,4 @@
-; {{name}}.asm -- a PC-1403H machine-code program (SC61860, sc61).
+; {{name}}.asm -- a PC-1403H machine-code program (SC61860, cuasm).
 ;
 ; F5 assembles it, sets up a PC-1403H with &8030-&882F kept free of BASIC
 ; (debug.pc1403h), loads it at &8030 and stops at START. After an edit,
@@ -11,32 +11,38 @@
 ; The ROM's names come from PC1403.inc (Calc-U-SDK, machines/pc1403/include):
 ; the routines, the system RAM and the CPU's internal RAM. Take every ROM or
 ; RAM name from there rather than defining it here.
+;
+; cuasm --debug {{name}}.asm writes {{name}}.bin and its debug info
+; {{name}}.dbg.json for the debugger, and {{name}}.tap: CLOAD M loads it on a
+; real PC-1403H from tape (sde convert -f wav), then CALL &8030 runs it.
 
-          INCLUDE (PC1403.inc)
+          .cpu     sc61860
+          .machine pc1403
+          .include "PC1403.inc"
 
-          ORG  $8030
+          .org 0x8030
 
-START:    LP   XREG          ; the text buffer, internal RAM 10-27: 24 spaces
-          LII  23
-          LIA  $20
-          FILM
-          LIDP TEXT          ; the text at its left end
-          LP   XREG
-          LII  TEXTEND-TEXT-1
-          MVWD
-          LIA  $31           ; the count, '1', in the last character
-          LP   XREG+23
-          EXAM
-COUNT:    CALL PROMPT_LCD    ; show internal RAM 10-27 on the LCD
-          CALL WAIT_KEY_DISP ; wait for a key, the display on
-          LP   XREG+23       ; the next digit, up to '9'
-          LDM
-          INCA
-          EXAM
-          LDM
-          CPIA $3A
-          JRCM COUNT
-          RTN                ; BASIC's CALL selected ROM bank 0B; the far calls keep it
+START:    lp   XREG          ; the text buffer, internal RAM 10-27: 24 spaces
+          lii  23
+          lia  0x20
+          film
+          lidp TEXT          ; the text at its left end
+          lp   XREG
+          lii  TEXTEND-TEXT-1
+          mvwd
+          lia  0x31          ; the count, '1', in the last character
+          lp   XREG+23
+          exam
+COUNT:    call PROMPT_LCD    ; show internal RAM 10-27 on the LCD
+          call WAIT_KEY_DISP ; wait for a key, the display on
+          lp   XREG+23       ; the next digit, up to '9'
+          ldm
+          inca
+          exam
+          ldm
+          cpia 0x3A
+          jrcm COUNT
+          rtn                ; BASIC's CALL selected ROM bank 0B; the far calls keep it
 
-TEXT:     DB   "COUNT"
+TEXT:     .db  "COUNT"
 TEXTEND:

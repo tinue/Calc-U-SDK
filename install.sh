@@ -3,9 +3,14 @@
 # toolchain/bin (git-ignored), from pinned upstream versions, and copies each
 # tool's licence to toolchain/licenses/:
 #
-#   sc61        SC61860 (PC-1403/1401), SC61 Rev 0.04 by "BLUE"/Ao, downloaded
-#               from its origin, hd61700.yukimizake.net (no licence is stated,
-#               so the SDK does not redistribute it)
+#   cuasm       Calc-U-Asm, the SDK's assembler (SC61860 now; LH5801 and Z80
+#               to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built with
+#               cargo from the pinned commit; without cargo, that commit's
+#               release binary, checked against its pinned SHA-256
+#   sc61        SC61860 (PC-1403/1401), SC61 Rev 0.04 by "BLUE"/Ao, for
+#               projects made before cuasm; downloaded from its origin,
+#               hd61700.yukimizake.net (no licence is stated, so the SDK does
+#               not redistribute it)
 #   zasm        Z80 (PC-1600), github.com/Megatokio/zasm (BSD-2-Clause)
 #   sdaslh5801, sdld, makebin
 #               LH5801/LH5803 (PC-1500, PC-1600's LH5803), from
@@ -13,10 +18,17 @@
 #               sdld GPL-3.0, makebin zlib)
 #
 # Usage: ./install.sh [--force]     (--force rebuilds what is already built)
-# Needs: sh, curl, git, a C and a C++ compiler (cc, c++), make, zlib (for zasm).
+# Needs: sh, curl, git, a C and a C++ compiler (cc, c++), make, zlib (for zasm);
+# cargo (Rust) for cuasm, or else macOS arm64 or Linux x86_64/aarch64.
 # macOS and Linux. On Windows use WSL.
 set -eu
 
+CUASM_REPO=https://github.com/tinue/Calc-U-Asm
+CUASM_COMMIT=8aa539e647554b3b9b564599f4127b55127e072737b756051ed5e9f7cac1fdf5
+CUASM_RELEASE=v0.1.0-pre                                          # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=29fdd8ddff3069f474bcc03de0251f1d0952b282091e0ef993c7013fb6bb0611
+CUASM_SHA256_linux_x86_64=3b1e7a8588244ba5e867dd5479c797029746c8421a9a1b8612c66aa7ed0fa31a
+CUASM_SHA256_linux_aarch64=997c9372013d1ca1eab660af68965097e6fac3b041f8a87e976f834173d5241e
 SC61_URL=http://hd61700.yukimizake.net/SC61860/SC61SRC004.zip
 SC61_SHA256=561f7d2c453e6bf343859ec7deff26c227693fb7ae31e34555ef852248f93b6c
 ZASM_REPO=https://github.com/Megatokio/zasm
@@ -53,6 +65,39 @@ fetch() {
     fi
     git -C "$work/$dir" checkout -q "$commit"
 }
+
+# ── cuasm ─────────────────────────────────────────────────────────────────
+if done_already cuasm "$CUASM_COMMIT"; then
+    echo "cuasm: built (${CUASM_COMMIT%"${CUASM_COMMIT#???????}"})"
+elif command -v cargo >/dev/null 2>&1; then
+    echo "cuasm: building from $CUASM_REPO with cargo"
+    fetch cuasm "$CUASM_REPO" "$CUASM_COMMIT"
+    (cd "$work/cuasm" && cargo build -q --release --locked --bin cuasm) || exit 1
+    cp "$work/cuasm/target/release/cuasm" "$tc/bin/cuasm"
+    cp "$work/cuasm/LICENSE" "$tc/licenses/cuasm.txt"
+    echo "$CUASM_COMMIT" > "$tc/cuasm.pin"
+    echo "cuasm: built"
+else
+    case "$(uname -s)-$(uname -m)" in
+        Darwin-arm64) plat=macos-arm64 want=$CUASM_SHA256_macos_arm64 ;;
+        Linux-x86_64) plat=linux-x86_64 want=$CUASM_SHA256_linux_x86_64 ;;
+        Linux-aarch64 | Linux-arm64) plat=linux-aarch64 want=$CUASM_SHA256_linux_aarch64 ;;
+        *) echo "cuasm: no release binary for $(uname -s) $(uname -m): install Rust (cargo) and run again" >&2; exit 1 ;;
+    esac
+    echo "cuasm: downloading the $CUASM_RELEASE binary for $plat (no cargo found)"
+    mkdir -p "$work/cuasm"
+    curl -fsSL -o "$work/cuasm/c.tar.gz" "$CUASM_REPO/releases/download/$CUASM_RELEASE/cuasm-$plat.tar.gz"
+    got=$(sha256 "$work/cuasm/c.tar.gz")
+    if [ "$got" != "$want" ]; then
+        echo "cuasm: the download's SHA-256 is $got, expected $want: not installed" >&2
+        exit 1
+    fi
+    (cd "$work/cuasm" && tar xzf c.tar.gz)
+    cp "$work/cuasm/cuasm-$plat/cuasm" "$tc/bin/cuasm"
+    cp "$work/cuasm/cuasm-$plat/LICENSE" "$tc/licenses/cuasm.txt"
+    echo "$CUASM_COMMIT" > "$tc/cuasm.pin"
+    echo "cuasm: installed"
+fi
 
 # ── sc61 ──────────────────────────────────────────────────────────────────
 if done_already sc61 "$SC61_SHA256"; then

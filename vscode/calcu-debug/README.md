@@ -14,10 +14,11 @@ extension connects to it and provides:
   PC-1403H, PC-1500/1500A A01/A03/A04, CE-150, CE-158, PC-1600 NEW and OLD, CE-1600P) and adds them to every session's
   `romSources`: stepping into the ROM shows the commented source of the ROM the machine runs, found by its MD5. A
   step into ROM code that no listing or ROM source covers (e.g. the PC-1401's) shows a disassembly made on the fly.
-- **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (sc61)*, *on
+- **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (cuasm)*, *on
   PC-1600 (zasm)*, *on PC-1500A (sdas)*, and *Reset and stop*.
-- **Builds** with sc61 (SC61860), zasm (Z80) and sdaslh5801 (LH5801/LH5803), with problem matchers. No `tasks.json`
-  is needed. The assemblers come from the SDK's `install.sh`.
+- **Builds** with cuasm (SC61860), zasm (Z80) and sdaslh5801 (LH5801/LH5803), with problem matchers, and with sc61
+  for PC-1403 projects made before cuasm. No `tasks.json` is needed. The assemblers come from the SDK's
+  `install.sh`.
 - **Stepping:** on the PC-1403, *Step Into* goes through the switching between ROM banks: into a far call, it stops in
   the routine called, and *Step Out* of that routine stops right after the far call. *Step Into (Verbose)* (the
   toolbar's ⇩ in a circle, `Shift+Alt+F11`) stops in the switching too. On the PC-1600 it is *Step Into* for now.
@@ -50,6 +51,7 @@ never loads such extensions.
 |---|---|
 | `calcu.sdkPath` | the SDK folder the `.vsix` was packaged from; its `toolchain/bin` holds the assemblers |
 | `c1403.port` | `32140`, as in the app's Settings ▸ Debugger |
+| `c1403.cuasmPath` | the SDK's `toolchain/bin/cuasm`, else `$CALCU_CUASM`, else `cuasm` on the PATH |
 | `c1403.sc61Path` | the SDK's `toolchain/bin/sc61`, else `$CALCU_SC61`, else `sc61` on the PATH |
 | `c1403.romListings` | listings added to every session: a path, or `{path, source, bank}` (`bank` 08–0B: the PC-1403's ROM bank at 4000–7FFF) |
 | `c1403.romSymbols` | symbol tables added to every session: a path, or `{path, bank}` |
@@ -72,12 +74,13 @@ On top of the app's attach keys (`preset`, `model`, `reset`, `stopOnEntry`, `pro
 | Key | Meaning |
 |---|---|
 | `currentFile` | `pc1403h`, `pc1600` or `pc1500a`: debug the `.asm` in the editor |
-| `build` | `{assembler: sc61 \| zasm \| sdas, file}`: assembled before the session and on Build & Load |
+| `build` | `{assembler: cuasm \| sc61 \| zasm \| sdas, file}`: assembled before the session and on Build & Load |
 | `buildTask` | a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if it isn't the product's `port` setting |
 
-sc61 stops at the first error; the Problems view shows it at its line. An error in an `INCLUDE`d file is shown at the
-`INCLUDE` line.
+cuasm (`cuasm --debug`, run without a shell) reports every error, each at its file and line, also in an included
+file; the program's listing is its `X.dbg.json`. sc61 stops at the first error; the Problems view shows it at its
+line, an error in an `INCLUDE`d file at the `INCLUDE` line.
 
 If breakpoints can't be set in `.asm` files, set `"debug.allowBreakpointsEverywhere": true`, or install a language
 extension for the assembly language.
