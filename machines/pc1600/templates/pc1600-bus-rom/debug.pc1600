@@ -17,6 +17,6 @@ debug:
   #   command: FILES "S3:"
   boot: debug
   listings:
-    - path: ../{{name}}.lst
+    - path: ../{{name}}.dbg.json
       cpu: z80
       bank: 6

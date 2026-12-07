@@ -2,6 +2,18 @@
 
 ## [0.4.0] - work in progress
 
+- `install.sh` pins cuasm 0.4.0-pre (binary and WebAssembly build), which adds the Z80.
+- The PC-1600's Z80: the assembler is cuasm instead of zasm. The ROM sources (NEW, OLD, CE-1600P) and
+  `PC1600*.inc` are in its syntax (`.cpu z80`, `NAME = 0x…`); a banked routine is a constant with its bank
+  (`B3RDSK = 0x4008 @ 3`), called with `farcall NAME`, the include's one far-call macro (was a macro per routine).
+  `tools/check` assembles them with cuasm. `cuasm convert --from zasm` converts a source.
+- The PC-1600 templates are cuasm sources, byte-identical to before: `pc1600-program` has `.machine pc1600` and
+  `.entry` and writes `main.pc1600.bin` for a real PC-1600; the bus ROM's preset reads `.dbg.json`. Projects get no
+  copy of `PC1600.inc`: the extension searches the SDK's include folders.
+- Calc-U-1600 assembles Z80 sources with cuasm in WebAssembly too: check while typing, navigation (also into the
+  PC-1600 ROM sources), edit and continue. *Debug current file on PC-1600* assembles with cuasm;
+  `"assembler": "zasm"` still builds an older project.
+
 ## [0.3.0] - 2026-12-07
 
 - `install.sh` pins cuasm 0.3.0 (binary and WebAssembly build), which adds the LH5801 and LH5803.

@@ -830,14 +830,14 @@
             "sdkVersion": "0.1.0",
             "project": "${workspaceFolder}/debug.pc1600",
             "build": {
-              "assembler": "zasm",
+              "assembler": "cuasm",
               "file": "${workspaceFolder}/main.asm"
             }
           }
         ],
         "configurationSnippets": [
           {
-            "label": "Calc-U-1600: project (PC-1600, zasm)",
+            "label": "Calc-U-1600: project (PC-1600, cuasm)",
             "description": "A project preset with a debug: block; builds one source file.",
             "body": {
               "type": "c1600",
@@ -846,7 +846,7 @@
               "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1600\"",
               "build": {
-                "assembler": "zasm",
+                "assembler": "cuasm",
                 "file": "^\"\\${workspaceFolder}/${2:main}.asm\""
               }
             }
@@ -1003,7 +1003,7 @@
         "c1600.checkWhileTyping": {
           "type": "boolean",
           "default": true,
-          "description": "Check cuasm sources (LH5801, LH5803) while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
+          "description": "Check cuasm sources (Z80, LH5801, LH5803) while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
         },
         "c1600.liveApply": {
           "type": "string",
@@ -1028,12 +1028,12 @@
           "items": {
             "type": "string"
           },
-          "markdownDescription": "Folders where cuasm's `.include` and `.incbin` look for a file (`~` for your home folder), after the including file's own folder and before the Calc-U-SDK's include folders (`PC1500.inc`, `PC1600-LH5803.inc`), which are always searched last. A copy of an include beside the source wins over both. In a terminal, give each with `cuasm -I`."
+          "markdownDescription": "Folders where cuasm's `.include` and `.incbin` look for a file (`~` for your home folder), after the including file's own folder and before the Calc-U-SDK's include folders (`PC1600.inc`, `PC1500.inc`, `PC1600-LH5803.inc`), which are always searched last. A copy of an include beside the source wins over both. In a terminal, give each with `cuasm -I`."
         },
         "c1600.zasmPath": {
           "type": "string",
           "default": "",
-          "description": "The zasm executable (PC-1600 builds). Empty: the SDK's toolchain/bin/zasm (install.sh), else $CALCU_ZASM, else zasm on the PATH."
+          "description": "The zasm executable (PC-1600 projects that build with zasm). Empty: the SDK's toolchain/bin/zasm (install.sh), else $CALCU_ZASM, else zasm on the PATH."
         },
         "c1600.sdccBinPath": {
           "type": "string",
@@ -1223,7 +1223,7 @@
               "cuasm",
               "sdas"
             ],
-            "description": "zasm (PC-1600, Z80); cuasm (LH5801, LH5803), inside the extension: writes what cuasm --debug writes, <name>.bin, <name>.dbg.json and (with .machine pc1500) <name>.ce158.bin beside the source; or sdas (projects from before cuasm: sdaslh5801 → sdld → makebin)."
+            "description": "cuasm (Z80, LH5801, LH5803), inside the extension: writes what cuasm --debug writes, <name>.bin, <name>.dbg.json and (with .machine pc1600) <name>.pc1600.bin or (with .machine pc1500) <name>.ce158.bin beside the source; zasm or sdas for projects from before cuasm (Z80: zasm; LH5801: sdaslh5801 → sdld → makebin)."
           },
           "file": {
             "type": "string",

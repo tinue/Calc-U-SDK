@@ -7,7 +7,7 @@ Everything for writing machine code for the Sharp pocket computers that the
 |---|---|---|---|
 | PC-1403H, PC-1403 (PC-1401, PC-1402 to follow) | SC61860 | [cuasm](https://github.com/tinue/Calc-U-Asm) | Calc-U-1403 |
 | PC-1500, PC-1500A | LH5801 | [cuasm](https://github.com/tinue/Calc-U-Asm) | Calc-U-1600 |
-| PC-1600 | Z80 (SC7852) and LH5803 | zasm, cuasm | Calc-U-1600 |
+| PC-1600 | Z80 (SC7852) and LH5803 | [cuasm](https://github.com/tinue/Calc-U-Asm) | Calc-U-1600 |
 
 - **The ROMs, commented** (`machines/*/disasm/`): annotated disassemblies of every ROM, each reassembling
   byte-identical to its dump. Every routine has a name and a header with its interface.
@@ -33,7 +33,8 @@ always that release's `cuasm-wasm.tar.gz`, checked the same way.
 ```sh
 git clone https://github.com/tinue/Calc-U-SDK.git
 cd Calc-U-SDK
-./install.sh    # reports the Calc-U apps; builds cuasm, zasm, sdaslh5801, sdld, makebin into toolchain/bin,
+./install.sh    # reports the Calc-U apps; builds cuasm (and zasm, sdaslh5801, sdld, makebin for older projects)
+                # into toolchain/bin,
                 # downloads cuasm-wasm into toolchain/wasm;
                 # installs the debugger extension into VS Code (and offers to remove the older ones)
 ```
@@ -53,7 +54,7 @@ machines/pc1500/                LH5801, cuasm syntax
   disasm/{a01,a03,a04,ce150,ce158}/
   include/                      PC1500.inc (all revisions) or PC1500-A0x.inc, CE150.inc, CE158.inc
   templates/                    pc1500a-program, pc1500-bus-rom
-machines/pc1600/                Z80 (zasm) and LH5803 (cuasm)
+machines/pc1600/                Z80 and LH5803, cuasm syntax
   disasm/{new,old,ce1600p}/
   include/                      PC1600*.inc
   templates/                    pc1600-program, pc1600-bus-rom

@@ -4,9 +4,9 @@
 // not.
 //
 // - build(file): assembles `file` and writes what `cuasm --debug file`
-//   writes (<name>.bin, <name>.dbg.json and, with .machine, <name>.tap);
-//   the diagnostics go to the Problems view (source "cuasm"). The Build
-//   task's way.
+//   writes (<name>.bin, <name>.dbg.json and, with .machine, the loadable
+//   file: <name>.tap, .ce158.bin or .pc1600.bin); the diagnostics go to the
+//   Problems view (source "cuasm"). The Build task's way.
 // - program(file): assembles `file` for a debug session, writing nothing:
 //   {answer, program: {debugInfo, debugInfoDir} (the record with its bytes,
 //   cuasm.js inMemoryProgram; undefined after an error), texts: Map of each
@@ -33,12 +33,12 @@
 //   (PC1403.inc) goes on to where the machine's commented ROM sources
 //   (machines/<m>/disasm/, cuasm sources) define it: they are assembled
 //   once, the first time (those that name one of the checker's CPUs or
-//   machines: a machine's folder may also hold zasm sources).
+//   machines).
 // - The language `cuasm` (highlighting, breakpoints): given to a file when
 //   it is opened, if it names a .cpu or .machine of the module or an
 //   assembly read it, and to the open files an assembly reads. `.asm` is
-//   shared with zasm and sdas until those machines switch to cuasm, so the
-//   language does not go by file extension yet.
+//   shared with zasm and sdas (projects made before cuasm), so the language
+//   does not go by file extension yet.
 'use strict';
 const vscode = require('vscode');
 const path = require('path');

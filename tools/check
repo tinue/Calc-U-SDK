@@ -36,10 +36,21 @@ SDK = Path(__file__).resolve().parent.parent
 BIN = SDK / "toolchain" / "bin"
 MACHINES = SDK / "machines"
 # The assembler of each machine's templates (its ROM sources say theirs in their header).
-TEMPLATE_ASSEMBLER = {"pc1403": "cuasm", "pc1500": "cuasm", "pc1600": "zasm"}
-# The loadable file cuasm writes beside <name>.bin for a source with `.machine <m>`.
-LOADABLE = {"pc1403": ".tap", "pc1500": ".ce158.bin"}
+TEMPLATE_ASSEMBLER = {"pc1403": "cuasm", "pc1500": "cuasm", "pc1600": "cuasm"}
+# The loadable file cuasm writes beside <name>.bin for a source with `.machine <m>` (and `.cpu <c>`: the
+# PC-1600's LH5803 loads through the CE-158).
+LOADABLE = {"pc1403": ".tap", "pc1500": ".ce158.bin", "pc1600": ".pc1600.bin", ("pc1600", "lh5803"): ".ce158.bin"}
 MACHINE_RE = re.compile(r"^[ \t]*\.machine[ \t]+(\w+)", re.M | re.I)
+CPU_RE = re.compile(r"^[ \t]*\.cpu[ \t]+(\w+)", re.M | re.I)
+
+
+def loadable(text):
+    """The loadable file's extension for a cuasm source's text, None without `.machine`."""
+    m = MACHINE_RE.search(text)
+    if not m:
+        return None
+    machine, c = m.group(1).lower(), CPU_RE.search(text)
+    return LOADABLE.get((machine, c and c.group(1).lower()), LOADABLE[machine])
 
 failures = []
 
@@ -209,8 +220,7 @@ def check_templates():
                     img, err = assemble(kind, filled, tdp / "out", incs)
                 if not err and kind == "cuasm":
                     stem = filled.stem
-                    m = MACHINE_RE.search(text)
-                    want = [".dbg.json"] + ([LOADABLE[m.group(1).lower()]] if m else [])
+                    want = [".dbg.json"] + [x for x in [loadable(text)] if x]
                     err = [f"no {stem}{x}" for x in want if not (tdp / "out" / f"{stem}{x}").is_file()] or None
             if err:
                 fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
