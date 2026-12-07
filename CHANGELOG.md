@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0] - 2026-12-07
+
+- `install.sh` pins cuasm 0.3.0 (binary and WebAssembly build), which adds the LH5801 and LH5803.
+- PC-1500 and the PC-1600's LH5803: the assembler is cuasm instead of sdaslh5801. The ROM sources (A01, A03, A04,
+  CE-150, CE-158, the LH5803 NEW and OLD) and their includes are in its syntax (`.cpu lh5801`/`lh5803`, `NAME = 0x…`,
+  `lo()`/`hi()`, `$`); `tools/check` assembles them with cuasm. `cuasm convert --from sdas` converts a source.
+- The PC-1500 templates are cuasm sources, byte-identical to before: `pc1500a-program` has `.machine pc1500` and
+  `.entry` and writes `main.ce158.bin` for a real PC-1500; the debugger reads `.dbg.json`. Projects get no copy of
+  `PC1500.inc`: the extension searches the SDK's include folders and the new `c1600.includeDirs`.
+- Calc-U-1600 gets what Calc-U-1403 has for cuasm: the assembler in WebAssembly, the check while typing
+  (`c1600.checkWhileTyping`), go to definition, references and hover, edit and continue (`c1600.liveApply`,
+  `c1600.movedLabels`, *Apply Edits*). *Debug current file on PC-1500A* assembles with cuasm; `"assembler": "sdas"`
+  still builds an older project.
+- Each product's cuasm checker takes only its own sources (SC61860 for Calc-U-1403; LH5801/LH5803 for Calc-U-1600).
+
 ## [0.2.0] - 2026-12-07
 
 - `install.sh` pins cuasm 0.2.0 (binary and WebAssembly build).

@@ -31,7 +31,7 @@ function stepInVerbose(session) {
 // source's folder; nothing on an error. Its diagnostics go to the
 // Problems view, also while typing. PC1403.inc comes from the SDK's
 // machines/pc1403/include/, the project has no copy.
-const cuasm1403 = cuasmChecker('c1403', ['pc1403']);
+const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1403'], cpus: ['sc61860'] });
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
@@ -53,9 +53,17 @@ const calcu1403 = debuggerExtension({
     ],
 });
 
-// ── Calc-U-1600: Z80 (zasm), LH5801/LH5803 (sdaslh5801) ─────────────────
+// ── Calc-U-1600: Z80 (zasm), LH5801/LH5803 (cuasm) ──────────────────────
 
-// sdaslh5801, sdld and makebin; the setting names their folder.
+// cuasm as for Calc-U-1403: LH5801 sources (`.cpu lh5801`, `.machine
+// pc1500`) and the PC-1600's LH5803 (`.cpu lh5803`); with `.machine pc1500`
+// the build also writes <name>.ce158.bin. PC1500.inc and the LH5803
+// includes come from the SDK's machines/pc1500/include/ and
+// machines/pc1600/include/.
+const cuasm1600 = cuasmChecker('c1600', { machines: ['pc1500', 'pc1600'], cpus: ['lh5801', 'lh5803'] });
+
+// sdaslh5801, sdld and makebin, for LH5801 projects made before cuasm
+// (assembler "sdas"); the setting names their folder.
 function sdccTool(name) {
     const dir = setting('c1600', 'sdccBinPath');
     return sdk.tool(name, { setting: dir && path.join(dir, name), env: 'CALCU_SDCC_BIN', envIsDir: true });
@@ -90,22 +98,23 @@ const calcu1600 = debuggerExtension({
     presetFormat: 2,
     machines: {
         pc1600: { label: 'PC-1600', assembler: 'zasm', listing: '.lst', presets: ['.pc1600'], preset: 'debug-pc1600.pc1600' },
-        pc1500a: { label: 'PC-1500A', assembler: 'sdas', listing: '.rst', presets: ['.pc1500a', '.pc1500'], preset: 'debug-pc1500a.pc1500a' },
+        pc1500a: { label: 'PC-1500A', assembler: 'cuasm', listing: '.dbg.json', presets: ['.pc1500a', '.pc1500'], preset: 'debug-pc1500a.pc1500a' },
     },
     sources: /\.(asm|s|z80|a80)$/i,
-    assemblers: ['zasm', 'sdas'],
+    assemblers: ['zasm', 'cuasm', 'sdas'],
+    inProcess: { cuasm: cuasm1600 },
     assembleCommand: c1600Command,
     commands: { stepInVerbose },
     romMachines: ['pc1600', 'pc1500'],
     targets: [
         { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (zasm)',
           assembler: 'zasm', includes: ['PC1600.inc'] },
-        { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (sdaslh5801)',
-          assembler: 'sdas', includes: [] },
+        { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (cuasm)',
+          assembler: 'cuasm' },
         { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (zasm)',
           assembler: 'zasm', includes: [] },
-        { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (sdaslh5801)',
-          assembler: 'sdas', includes: ['PC1500.inc'] },
+        { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (cuasm)',
+          assembler: 'cuasm' },
     ],
 });
 

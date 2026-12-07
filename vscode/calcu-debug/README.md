@@ -16,17 +16,18 @@ extension connects to it and provides:
   `romSources`: stepping into the ROM shows the commented source of the ROM the machine runs, found by its MD5. A
   step into ROM code that no listing or ROM source covers (e.g. the PC-1401's) shows a disassembly made on the fly.
 - **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (cuasm)*, *on
-  PC-1600 (zasm)*, *on PC-1500A (sdas)*, and *Reset and stop*.
-- **Builds** with cuasm (SC61860), zasm (Z80) and sdaslh5801 (LH5801/LH5803). No `tasks.json` is needed. cuasm runs
+  PC-1600 (zasm)*, *on PC-1500A (cuasm)*, and *Reset and stop*.
+- **Builds** with cuasm (SC61860, LH5801/LH5803) and zasm (Z80); sdaslh5801 for LH5801 projects made before cuasm. No `tasks.json` is needed. cuasm runs
   inside the extension, in WebAssembly (the `.vsix` brings it): it assembles what the editors show, saved or not, and
   **checks cuasm sources while typing**, with each error and warning in the Problems view, also in an included file.
-  zasm and sdaslh5801 come from the SDK's `install.sh` and report through problem matchers.
-- **Edit and continue** (PC-1403, cuasm): F5 sends the program to the emulator in memory, so a debug session writes
+  zasm and sdaslh5801 come from the SDK's `install.sh` and report through problem matchers. With `.machine pc1500`
+  the build also writes `<name>.ce158.bin`, the CE-158 file for a real PC-1500.
+- **Edit and continue** (cuasm: PC-1403, PC-1500, the PC-1600's LH5803): F5 sends the program to the emulator in memory, so a debug session writes
   no files. With the session running, a saved edit goes into the machine at once, in place: RAM, registers and the
   stack stay. Stopped, the PC moves with its line (an instruction added above it moves it on), and an edit that
   deletes or changes the line under the PC is refused, the old code staying. When an edit moves labels, the Debug
   Console says from which one on: return addresses on the stack and addresses the program kept in RAM still point to
-  the old places (`c1403.movedLabels: refuse` refuses such an edit). `c1403.liveApply` chooses when edits go in: on
+  the old places (`<type>.movedLabels: refuse` refuses such an edit). `<type>.liveApply` chooses when edits go in: on
   save (default), shortly after each edit that assembles, or only with *Apply Edits*. *Build & Load* starts the
   program again from a clean machine.
 - **Registers and memory while stopped:** in the Variables view, *Set Value* on a register (or a double-click)
@@ -36,18 +37,21 @@ extension connects to it and provides:
 - **Stepping:** on the PC-1403, *Step Into* goes through the switching between ROM banks: into a far call, it stops in
   the routine called, and *Step Out* of that routine stops right after the far call. *Step Into (Verbose)* (the
   toolbar's ⇩ in a circle, `Shift+Alt+F11`) stops in the switching too. On the PC-1600 it is *Step Into* for now.
-- **Commands:** *Build & Load* (`Cmd+Alt+L` / `Ctrl+Alt+L`), *Apply Edits* (PC-1403), *Reset & Stop*, *All Reset & Stop* and *Create Debug
+- **Commands:** *Build & Load* (`Cmd+Alt+L` / `Ctrl+Alt+L`), *Apply Edits*, *Reset & Stop*, *All Reset & Stop* and *Create Debug
   Project…*. Each exists for both products (Calc-U-1403: …, Calc-U-1600: …).
 - **Navigation** in cuasm sources: go to definition (Cmd-click, F12), find all references and hover (value, bank,
   where it is defined) on labels, local labels, constants, macros and their parameters, across the program's files
-  and its includes; the file of an `.include` is a link. A name of `PC1403.inc` that is a ROM routine or variable
+  and its includes; the file of an `.include` is a link. A name of an SDK include (`PC1403.inc`, `PC1500.inc`, …) that is a ROM routine or variable
   goes on to its place in the commented ROM source (a banked routine: the routine in its bank, not the far-call
   slot); the hover shows both places.
 - **The `cuasm` language:** highlighting, comment toggling (`Cmd+/`) and breakpoints for cuasm sources. A file
   gets it when it names a cuasm `.cpu` or `.machine`, or when an assembly reads it (an include); other `.asm` files
   (zasm, sdas) keep theirs. The grammar is generated from cuasm (`tools/cuasm-grammar.js`).
-- **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/`, after the source's own folder and
-  the folders of `c1403.includeDirs`.
+- **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/` (Calc-U-1403), `PC1500.inc` and
+  the others in `machines/pc1500/include/` and `machines/pc1600/include/` (Calc-U-1600), after the source's own
+  folder and the folders of `c1403.includeDirs` / `c1600.includeDirs`. Each product checks only its own cuasm
+  sources: `.cpu sc61860`/`.machine pc1403` for Calc-U-1403, `.cpu lh5801`/`lh5803`, `.machine pc1500`/`pc1600` for
+  Calc-U-1600.
 
 *Create Debug Project…* asks for the project's name and makes that folder with `main.asm` from the SDK's templates
 and a `.gitignore`; a ROM extension also gets its machine in `.calcu/debug.<model>` (the ROM plugged in, and what to
@@ -91,8 +95,10 @@ never loads such extensions.
 | `c1403.romSymbols` | symbol tables added to every session: a path, or `{path, bank}` |
 | `c1403.romSources` | more folders with ROM sources, beside the SDK's |
 | `c1600.port` | `32168`, as in the app's Settings ▸ Debugger |
+| `c1600.liveApply`, `c1600.movedLabels`, `c1600.checkWhileTyping` | as for `c1403.*`, for LH5801/LH5803 cuasm sources |
+| `c1600.includeDirs` | more folders for cuasm's `.include`, before the SDK's `PC1500.inc` and LH5803 includes |
 | `c1600.zasmPath` | the SDK's `toolchain/bin/zasm`, else `$CALCU_ZASM`, else `zasm` on the PATH |
-| `c1600.sdccBinPath` | the SDK's `toolchain/bin`, else `$CALCU_SDCC_BIN`, else the PATH |
+| `c1600.sdccBinPath` | (`"assembler": "sdas"` only) the SDK's `toolchain/bin`, else `$CALCU_SDCC_BIN`, else the PATH |
 | `c1600.romListings` | listings added to every session: a path, or `{path, source, cpu, bank, me, pu, pv}` |
 | `c1600.romSymbols` | `.SYMBOLS:` tables added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSources` | more folders with ROM sources, beside the SDK's |

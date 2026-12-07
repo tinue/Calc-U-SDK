@@ -9,8 +9,8 @@
 # 2. Builds the assemblers into toolchain/bin (git-ignored), from pinned
 #    upstream versions, and copies each tool's licence to toolchain/licenses/:
 #
-#    cuasm       Calc-U-Asm, the SDK's assembler (SC61860 now; LH5801 and Z80
-#                to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built
+#    cuasm       Calc-U-Asm, the SDK's assembler (SC61860 and LH5801/LH5803 now;
+#                Z80 to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built
 #                with cargo from the pinned commit; without cargo, that
 #                commit's release binary, checked against its pinned SHA-256
 #    cuasm-wasm  the same cuasm in WebAssembly, which the VS Code extension
@@ -26,8 +26,9 @@
 #                github.com/pchambre/sdcc-pc1500, only those parts (sdas and
 #                sdld GPL-3.0, makebin zlib)
 #
-#    zasm and the sdcc tools serve the PC-1500/1600 until cuasm covers LH5801
-#    and Z80; a later release drops them. An sc61 an earlier install.sh built
+#    zasm serves the PC-1600's Z80 until cuasm covers it; the sdcc tools only
+#    build LH5801 projects made before cuasm took the LH5801 over. A later
+#    release drops both. An sc61 an earlier install.sh built
 #    is removed.
 # 3. VS Code: offers to uninstall the extensions the SDK's replaced
 #    (Calc-U-1403 Debugger, Calc-U-1600 Debugger: the same debug types), then
@@ -44,12 +45,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=11c09d572f4d9f69432911e5c75550ec1ad7a861727c7e045dc1b5d80848991b
-CUASM_RELEASE=v0.2.0                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=9a09c7d7683f91c83ab4536a7d91d8ff9cbe0ffe3964dc552a1453b7f3b910ed
-CUASM_SHA256_linux_x86_64=5c46dd524d7110cb1abe1f2c100681fb5b7483e7c59847867a693311bcb062b6
-CUASM_SHA256_linux_aarch64=20e90fc50a5a3e73d10a346d30cc740740e9d26ea33f2e5592349b5c36c1be69
-CUASM_WASM_SHA256=196f20e9235bfb85d7f5995f5572a747aa7b9d960e1d7f722a1a483d395cd82e   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_COMMIT=69cfb29b4f1df1d03f337a643e4567f405f54cee33e2bae70e0ef9b191c62fdd
+CUASM_RELEASE=v0.3.0                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=5211933327bf3e442db2c0d59ea33cd95d85e6329c241eef89a729b01918eb2a
+CUASM_SHA256_linux_x86_64=23e446ef927e298854eda5232d4630698c11b02fdc2cb4a33c82c1a2bc8c29a9
+CUASM_SHA256_linux_aarch64=f1dac124dc375801f9e5c74c6bf88f625fefcb5e3348d0fb7a8db9b13b9d3257
+CUASM_WASM_SHA256=01054cfb183b31d5ef848fd781d925e2ec7e8320696764073e677e62a4e288d5   # cuasm-wasm.tar.gz of CUASM_RELEASE
 ZASM_REPO=https://github.com/Megatokio/zasm
 ZASM_COMMIT=3580ebbc67f6da0c6cb60b2dde6c4f452c28ca7e         # 4.5.0-3
 SDCC_REPO=https://github.com/pchambre/sdcc-pc1500

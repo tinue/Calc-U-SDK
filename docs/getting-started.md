@@ -31,7 +31,7 @@ program, using the ROM's names (rename it as you like). Beside it:
 | File | What |
 |---|---|
 | `.gitignore` | the build outputs (`main.bin`, its debug info and, on the PC-1403, the tape `main.tap`) |
-| `PC1500.inc` … | PC-1500 and PC-1600 only: a copy of the include with the ROM's routines, system RAM and I/O (the PC-1403's `PC1403.inc` stays in the SDK, where the extension finds it) |
+| `PC1600.inc` | PC-1600 (Z80) only: a copy of the include with the ROM's routines, system RAM and I/O (the cuasm includes, `PC1403.inc` and `PC1500.inc`, stay in the SDK, where the extension finds them) |
 | `.calcu/debug.pc1500a` (or `.pc1600`) | ROM extensions only: the machine with the ROM plugged in, and what to load |
 
 Open `main.asm` and press F5 (*Debug current file*): the extension assembles it, the app sets up the machine, loads

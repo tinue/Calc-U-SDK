@@ -16,9 +16,9 @@
 //   after an edit, each main source the edited file belongs to is assembled
 //   again, nothing written. A file belongs to the main sources whose last
 //   assembly read it (an include); a source no assembly has read yet is
-//   checked as a main source of its own when it names a .cpu or .machine
-//   the module has, so sources of other assemblers (zasm, sdas) are left
-//   alone.
+//   checked as a main source of its own when it names one of the checker's
+//   CPUs or machines (and the module has it), so sources of other
+//   assemblers (zasm, sdas) and of the other product are left alone.
 // - Includes are found beside the including file, then in the folders of
 //   the setting <type>.includeDirs, then in the SDK's include folder of each
 //   of the product's machines (machines/<m>/include/): a project needs no
@@ -32,7 +32,8 @@
 //   cuasmIndex.js reads the answer. A name of the SDK's machine include
 //   (PC1403.inc) goes on to where the machine's commented ROM sources
 //   (machines/<m>/disasm/, cuasm sources) define it: they are assembled
-//   once, the first time.
+//   once, the first time (those that name one of the checker's CPUs or
+//   machines: a machine's folder may also hold zasm sources).
 // - The language `cuasm` (highlighting, breakpoints): given to a file when
 //   it is opened, if it names a .cpu or .machine of the module or an
 //   assembly read it, and to the open files an assembly reads. `.asm` is
@@ -54,15 +55,17 @@ const SELECTOR = { scheme: 'file' };
 // the module is loaded for the exact names it has.
 const CPU_OR_MACHINE = /^[ \t]*\.(cpu|machine)[ \t]/im;
 
-// `machines`: the SDK machines whose include folders are searched.
-function cuasmChecker(type, machines = []) {
+// `machines`: the SDK machines whose include folders are searched, and the
+// `.machine` names a source of this checker has; `cpus`: the `.cpu` names.
+// Each product has its own checker: the two never claim the same source.
+function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
     let extensionPath = '';
     let collection;
     // main source → {sources: the files its last assembly read, index}; the
     // most recent assembly last.
     const answers = new Map();
     const timers = new Map(); // main source → pending check
-    let ownSource = null; // RegExp: a source that names this module's .cpu or .machine
+    let ownSource = null; // RegExp: a source that names one of this checker's CPUs or machines the module has
 
     let loadedModule = null;
     const module = () => loadedModule ??= cuasm.load(cuasm.folders(extensionPath, sdk.sdkRoot()));
@@ -186,16 +189,21 @@ function cuasmChecker(type, machines = []) {
         const p = doc.uri.fsPath;
         const mains = [...answers].filter(([, a]) => a.sources.includes(p)).map(([m]) => m);
         if (mains.length) return mains;
-        const text = doc.getText();
-        if (!CPU_OR_MACHINE.test(text)) return [];
+        return isOwnSource(doc.getText()) ? [p] : [];
+    }
+
+    // Whether `text` names one of this checker's CPUs or machines (false
+    // without the module: the build reports that).
+    function isOwnSource(text) {
+        if (!CPU_OR_MACHINE.test(text)) return false;
         if (!ownSource) {
             try {
                 const c = cuasm.capabilities(module());
-                const names = list => list.filter(n => n !== 'none').map(n => n.replace(/[^\w]/g, '')).join('|');
-                ownSource = new RegExp(`^[ \\t]*\\.(cpu[ \\t]+(${names(c.cpus)})|machine[ \\t]+(${names(c.machines)}))\\b`, 'im');
-            } catch { return []; } // no module: the build reports that
+                const names = (list, own) => list.filter(n => own.includes(n)).map(n => n.replace(/[^\w]/g, '')).join('|') || '(?!)';
+                ownSource = new RegExp(`^[ \\t]*\\.(cpu[ \\t]+(${names(c.cpus, cpus)})|machine[ \\t]+(${names(c.machines, machines)}))\\b`, 'im');
+            } catch { return false; }
         }
-        return ownSource.test(text) ? [p] : [];
+        return ownSource.test(text);
     }
 
     // ── Language features ───────────────────────────────────────────────
@@ -241,6 +249,7 @@ function cuasmChecker(type, machines = []) {
         const answers = [];
         for (const f of files) {
             try {
+                if (!isOwnSource(fs.readFileSync(f, 'latin1'))) continue;
                 answers.push(cuasm.assemble(module(), f, { files: false, debug: false }));
             } catch (err) {
                 console.error(`cuasm: ROM source ${f}: ${err.message || err}`);

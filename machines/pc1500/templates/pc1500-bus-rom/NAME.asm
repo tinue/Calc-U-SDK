@@ -1,5 +1,5 @@
 ; {{name}}.asm -- RENUM for the PC-1500: a ROM extension (LH5801,
-; sdaslh5801) that adds a BASIC command, plugged in at &8800 by
+; cuasm) that adds a BASIC command, plugged in at &8800 by
 ; debug.pc1500a's bus-rom:.
 ;
 ; Debugging it: F5 assembles the ROM, starts the machine with it, enters
@@ -72,43 +72,47 @@
 ;    those with the same address in A01, A03 and A04. Take every ROM or
 ;    RAM name from there rather than defining it here.
 
+; The extension finds PC1500.inc in the SDK. In a terminal,
+;   cuasm --debug -I <SDK>/machines/pc1500/include {{name}}.asm
+; writes {{name}}.bin and its debug info {{name}}.dbg.json for the
+; debugger.
+
+            .cpu     lh5801
             .include "PC1500.inc"
 
-TOK_GOTO    .equ    0x92        ; F1xxH tokens that take line numbers
-TOK_GOSUB   .equ    0x94
-TOK_RESTORE .equ    0xA7
-TOK_REM     .equ    0xAB
-TOK_THEN    .equ    0xAE
+TOK_GOTO    =       0x92        ; F1xxH tokens that take line numbers
+TOK_GOSUB   =       0x94
+TOK_RESTORE =       0xA7
+TOK_REM     =       0xAB
+TOK_THEN    =       0xAE
 
 ; ── Work variables: the string buffer (7B10H-7B5FH), free while RENUM
 ;    runs; 16-bit values high byte first, like the ROM's ───────────────
 
-W           .equ    0x7B10
-R_NEW       .equ    W+0         ; first new line number
-R_OLD       .equ    W+2         ; first line to renumber (0: the first)
-R_STEP      .equ    W+4         ; increment
-R_OADR      .equ    W+6         ; address of line `old`
-R_PREV      .equ    W+8         ; number of the line before it (0: none)
-R_VAL       .equ    W+10        ; running new number
-R_LINE      .equ    W+12        ; line being scanned
-R_PTR       .equ    W+14        ; start of the reference's digits
-R_END       .equ    W+16        ; just past them
-R_GROW      .equ    W+18        ; how much the program grows (signed)
-R_T         .equ    W+20        ; scratch word
-R_Y         .equ    W+22        ; the statement pointer to return with
-R_PASS      .equ    W+24        ; 0 dry run, 1 fix
-R_INR       .equ    W+25        ; NEWNUM: in the renumbered range
-R_OVF       .equ    W+26        ; reference too big to be a line number
-R_OLEN      .equ    W+27        ; digits in the reference now
-R_NLEN      .equ    W+28        ; digits it will have
-R_DLT       .equ    W+29        ; R_NLEN - R_OLEN
-R_DGT       .equ    W+30        ; TODEC: current digit
-R_LEAD      .equ    W+31        ; TODEC: a digit has been written
-R_CNT       .equ    W+32        ; TODEC: powers left
-R_DIGIT     .equ    W+33        ; parse: digit being added
-R_DIG       .equ    W+34        ; the new digits (5)
-
-            .area   CODE (ABS)
+W           =       0x7B10
+R_NEW       =       W+0         ; first new line number
+R_OLD       =       W+2         ; first line to renumber (0: the first)
+R_STEP      =       W+4         ; increment
+R_OADR      =       W+6         ; address of line `old`
+R_PREV      =       W+8         ; number of the line before it (0: none)
+R_VAL       =       W+10        ; running new number
+R_LINE      =       W+12        ; line being scanned
+R_PTR       =       W+14        ; start of the reference's digits
+R_END       =       W+16        ; just past them
+R_GROW      =       W+18        ; how much the program grows (signed)
+R_T         =       W+20        ; scratch word
+R_Y         =       W+22        ; the statement pointer to return with
+R_PASS      =       W+24        ; 0 dry run, 1 fix
+R_INR       =       W+25        ; NEWNUM: in the renumbered range
+R_OVF       =       W+26        ; reference too big to be a line number
+R_OLEN      =       W+27        ; digits in the reference now
+R_NLEN      =       W+28        ; digits it will have
+R_DLT       =       W+29        ; R_NLEN - R_OLEN
+R_DGT       =       W+30        ; TODEC: current digit
+R_LEAD      =       W+31        ; TODEC: a digit has been written
+R_CNT       =       W+32        ; TODEC: powers left
+R_DIGIT     =       W+33        ; parse: digit being added
+R_DIG       =       W+34        ; the new digits (5)
 
 ; ── The module header ─────────────────────────────────────────────────
 
@@ -126,7 +130,7 @@ INIT:       rtn                 ; nothing to set up at power-on
 
             .org    0x8854      ; the keyword table
 KW_RENUM:   .db     0xC5        ; length 5 (high nibble: no keyword before)
-            .ascii  "RENUM"
+            .db     "RENUM"
             .dw     0xE180      ; code: page 8800H (E1), PV low; a statement
             .dw     RENUM_MODES ; address
             .db     0x90        ; end of table; for RENUM: last R keyword,
@@ -330,10 +334,10 @@ GETNUM:     lda     (y)
             cpi     a,0x0D
             bzs     GN_RET
             vej     0xDE        ; evaluate the expression at Y
-            .db     GN_ERR-.-1
+            .db     GN_ERR-$-1
             vej     0xD0        ; to a 16-bit integer in U
             .db     0x00
-            .db     GN_ERR-.-1
+            .db     GN_ERR-$-1
 GN_RET:     rtn
 GN_ERR:     vej     0xE0
 
@@ -507,8 +511,8 @@ DR_GOT:     lda     xh
             sta     (R_DLT)
             lda     (R_PASS)
             bzr     DR_FIX
-            ldi     xh,>R_GROW  ; dry run: R_GROW += delta
-            ldi     xl,<R_GROW
+            ldi     xh,hi(R_GROW) ; dry run: R_GROW += delta
+            ldi     xl,lo(R_GROW)
             lda     (R_DLT)
             sjp     ADDS16
             lda     (R_END)
@@ -525,8 +529,8 @@ DR_WRITE:   lda     (R_PTR)     ; the new digits over the old
             sta     yh
             lda     (R_PTR+1)
             sta     yl
-            ldi     xh,>R_DIG
-            ldi     xl,<R_DIG
+            ldi     xh,hi(R_DIG)
+            ldi     xl,lo(R_DIG)
             lda     (R_NLEN)
             dec     a
             sta     ul
@@ -614,10 +618,10 @@ NN_MISS:    rec
             rtn
 
 ; TODEC: U (1..65279) to decimal digits at R_DIG, R_NLEN of them.
-TODEC:      ldi     yh,>R_DIG
-            ldi     yl,<R_DIG
-            ldi     xh,>POWERS
-            ldi     xl,<POWERS
+TODEC:      ldi     yh,hi(R_DIG)
+            ldi     yl,lo(R_DIG)
+            ldi     xh,hi(POWERS)
+            ldi     xl,lo(POWERS)
             ldi     a,0
             sta     (R_LEAD)
             ldi     a,4
@@ -660,14 +664,14 @@ TD_NEXT:    inc     x
             sin     y
             lda     yl
             sec
-            sbi     a,<R_DIG
+            sbi     a,lo(R_DIG)
             sta     (R_NLEN)
             rtn
 
-POWERS:     .db     <10000, >10000
-            .db     <1000, >1000
-            .db     <100, >100
-            .db     <10, >10
+POWERS:     .db     lo(10000), hi(10000)
+            .db     lo(1000), hi(1000)
+            .db     lo(100), hi(100)
+            .db     lo(10), hi(10)
 
 ; MOVE: make room for (R_DLT > 0) or close the gap of (R_DLT < 0) the
 ; new digits: everything from R_END to the program's end moves by R_DLT.
@@ -719,8 +723,8 @@ MV_FIX:     lda     (R_LINE)    ; the line's length byte
             lda     (x)
             adc     (R_DLT)
             sta     (x)
-            ldi     xh,>BASPRG_END_H
-            ldi     xl,<BASPRG_END_H
+            ldi     xh,hi(BASPRG_END_H)
+            ldi     xl,lo(BASPRG_END_H)
             lda     (R_DLT)
             sjp     ADDS16
             sec                 ; line `old` moves if it is further on
@@ -729,8 +733,8 @@ MV_FIX:     lda     (R_LINE)    ; the line's length byte
             lda     (R_PTR)
             sbc     (R_OADR)
             bcs     MV_RET
-            ldi     xh,>R_OADR
-            ldi     xl,<R_OADR
+            ldi     xh,hi(R_OADR)
+            ldi     xl,lo(R_OADR)
             lda     (R_DLT)
             sjp     ADDS16
 MV_RET:     rtn

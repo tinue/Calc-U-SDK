@@ -48,11 +48,15 @@
     },
     {
       "name": "keyword.control.directive.cuasm",
-      "match": "(?i)(?<![\\w.])\\.(?:dephase|include|machine|assert|ifndef|incbin|endif|ifdef|macro|phase|bank|byte|case|elif|else|endm|word|cpu|org|db|ds|dw|if)\\b"
+      "match": "(?i)(?<![\\w.])\\.(?:dephase|include|machine|assert|ifndef|incbin|endif|entry|ifdef|macro|phase|bank|byte|case|elif|else|endm|word|cpu|org|db|ds|dw|if)\\b"
     },
     {
       "name": "keyword.other.mnemonic.cuasm",
-      "match": "(?i)(?<![\\w.#])(?:jrncm|jrncp|jrnzm|jrnzp|leave|adcm|adia|adim|ania|anid|anim|anma|call|clra|cpia|cpid|cpim|cpma|data|deca|decb|deci|decj|deck|decl|decm|decn|decp|exab|exam|exbd|exwd|fild|film|halt|inca|incb|inci|incj|inck|incl|incm|incn|incp|jpnc|jpnz|jrcm|jrcp|jrnc|jrnz|jrzm|jrzp|ldpc|lidl|lidp|liih|loop|mvbd|mvdm|mvmd|mvmp|mvwd|nopt|nopw|oria|orid|orim|orma|outa|outb|outc|outf|push|sbcm|sbia|sbim|test|tsia|tsid|tsim|tsma|wait|adb|adm|adn|adw|cal|cdn|cup|dtc|dxl|dys|exb|exw|ina|inb|ixl|iys|jpc|jpz|jrc|jrm|jrp|jrz|ldd|ldm|ldp|ldq|ldr|lia|lib|lii|lij|lip|liq|mvb|mvw|pop|ptc|rtn|sbb|sbm|sbn|sbw|slw|srw|std|sth|stp|stq|str|swp|dx|dy|ix|iy|jp|jr|lp|rc|sc|sl|sr)(?![\\w.#])"
+      "match": "(?i)(?<![\\w.#])(?:jrncm|jrncp|jrnzm|jrnzp|leave|adcm|adia|adim|ania|anid|anim|anma|call|clra|cpia|cpid|cpim|cpma|data|deca|decb|deci|decj|deck|decl|decm|decn|decp|exab|exam|exbd|exwd|fild|film|halt|inca|incb|inci|incj|inck|incl|incm|incn|incp|jpnc|jpnz|jrcm|jrcp|jrnc|jrnz|jrzm|jrzp|ldpc|lidl|lidp|liih|loop|mvbd|mvdm|mvmd|mvmp|mvwd|nopt|nopw|oria|orid|orim|orma|outa|outb|outc|outf|push|sbcm|sbia|sbim|test|tsia|tsid|tsim|tsma|wait|adb|adc|adi|adm|adn|adr|adw|aex|am0|am1|and|ani|atp|att|bch|bcr|bcs|bhr|bhs|bii|bit|bvr|bvs|bzr|bzs|cal|cdn|cdv|cin|cpa|cpi|cup|dca|dcs|dec|drl|drr|dtc|dxl|dys|eai|eor|exb|exw|hlt|ina|inb|inc|ita|ixl|iys|jmp|jpc|jpz|jrc|jrm|jrp|jrz|lda|ldd|lde|ldi|ldm|ldp|ldq|ldr|ldx|lia|lib|lii|lij|lin|lip|liq|lop|mvb|mvw|nop|off|ora|ori|pop|psh|ptc|rdp|rec|rie|rol|ror|rpu|rpv|rti|rtn|sbb|sbc|sbi|sbm|sbn|sbw|sde|sdp|sec|shl|shr|sie|sin|sjp|slw|spu|spv|srw|sta|std|sth|stp|stq|str|stx|swp|tin|tta|vcr|vcs|vej|vhr|vhs|vmj|vvs|vzr|vzs|dx|dy|ix|iy|jp|jr|lp|rc|sc|sl|sr)(?![\\w.#])"
+    },
+    {
+      "name": "variable.language.register.cuasm",
+      "match": "(?i)(?<![\\w.#])(?:uh|ul|vh|vl|xh|xl|yh|yl|a|p|s|u|v|x|y)(?![\\w.#])"
     },
     {
       "name": "support.function.cuasm",
