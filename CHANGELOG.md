@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.4.0] - work in progress
+
 ## [0.3.0] - 2026-12-07
 
 - `install.sh` pins cuasm 0.3.0 (binary and WebAssembly build), which adds the LH5801 and LH5803.
