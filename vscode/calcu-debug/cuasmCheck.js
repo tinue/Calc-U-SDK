@@ -20,7 +20,8 @@
 // - Language features from the last assembly that read the file (the check
 //   while typing's, or a build's; one now when there is none): go to
 //   definition (Cmd-click, F12), find all references and hover on a label,
-//   local label, constant, macro, macro parameter or macro body's label,
+//   local label, constant, macro, macro parameter or macro body's label
+//   (and the editor's highlighting of the name's places in the file),
 //   across the program's files; the file of each .include/.incbin is a link.
 //   cuasmIndex.js reads the answer. A name of the SDK's machine include
 //   (PC1403.inc) goes on to where the machine's commented ROM sources
@@ -247,6 +248,21 @@ function cuasmChecker(type, machines = []) {
                 return context.includeDeclaration && def ? [location(def), ...uses] : uses;
             },
         },
+        // The name's places in this file, its definition marked as the write:
+        // in place of VS Code's textual highlighting, which also marks words
+        // in comments and strings.
+        highlights: {
+            provideDocumentHighlights(doc, pos) {
+                const n = nameAt(doc, pos);
+                if (!n) return undefined;
+                const file = doc.uri.fsPath;
+                const mark = (p, kind) => new vscode.DocumentHighlight(range(file, p.line, p.col, p.len), kind);
+                const def = n.index.definition(n.entry.symbol);
+                const uses = n.index.uses(n.entry.symbol).filter(u => u.file === file)
+                    .map(u => mark(u, vscode.DocumentHighlightKind.Read));
+                return def && def.file === file ? [mark(def, vscode.DocumentHighlightKind.Write), ...uses] : uses;
+            },
+        },
         hover: {
             provideHover(doc, pos) {
                 const n = nameAt(doc, pos);
@@ -286,6 +302,7 @@ function cuasmChecker(type, machines = []) {
             vscode.languages.registerDefinitionProvider(SELECTOR, providers.definition),
             vscode.languages.registerReferenceProvider(SELECTOR, providers.references),
             vscode.languages.registerHoverProvider(SELECTOR, providers.hover),
+            vscode.languages.registerDocumentHighlightProvider(SELECTOR, providers.highlights),
             vscode.languages.registerDocumentLinkProvider(SELECTOR, providers.links),
             { dispose: () => timers.forEach(t => clearTimeout(t)) });
         vscode.workspace.textDocuments.forEach(onOpen);
