@@ -24,11 +24,11 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=8aa539e647554b3b9b564599f4127b55127e072737b756051ed5e9f7cac1fdf5
-CUASM_RELEASE=v0.1.0-pre                                          # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=29fdd8ddff3069f474bcc03de0251f1d0952b282091e0ef993c7013fb6bb0611
-CUASM_SHA256_linux_x86_64=3b1e7a8588244ba5e867dd5479c797029746c8421a9a1b8612c66aa7ed0fa31a
-CUASM_SHA256_linux_aarch64=997c9372013d1ca1eab660af68965097e6fac3b041f8a87e976f834173d5241e
+CUASM_COMMIT=1e1a7e783f3e7fe53992282eb0fa0ffe5f9a24b28fed81c9dc8bab1f90b91740
+CUASM_RELEASE=v0.1.0                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=677f53919e86c27633b626b1a98afcaadac00158ccb31d3390dd8e8ac70b050d
+CUASM_SHA256_linux_x86_64=69aed2ab0cea71f127bbce396d80f93a9b77901228d9b10776bfaf5d410052b4
+CUASM_SHA256_linux_aarch64=f4de0d06efee8a94ada60b242805985a9712189d04007d807efe1f26110555e5
 SC61_URL=http://hd61700.yukimizake.net/SC61860/SC61SRC004.zip
 SC61_SHA256=561f7d2c453e6bf343859ec7deff26c227693fb7ae31e34555ef852248f93b6c
 ZASM_REPO=https://github.com/Megatokio/zasm
