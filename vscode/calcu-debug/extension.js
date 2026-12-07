@@ -9,6 +9,7 @@ const path = require('path');
 const { debuggerExtension, setting, shellQuote } = require('./calcuDebug');
 const outdated = require('./outdated');
 const sdk = require('./sdk');
+const { cuasmChecker } = require('./cuasmCheck');
 
 // Step Into stops only outside the ROM's bank switching; this one stops in
 // it too (the DAP's stepIn with verbose). Where a product has no such code
@@ -22,18 +23,12 @@ function stepInVerbose(session) {
 
 // ── Calc-U-1403: SC61860, cuasm ─────────────────────────────────────────
 
-// cuasm --debug writes <name>.bin, <name>.dbg.json (the listing) and, with
-// `.machine pc1403` in the source, <name>.tap into the source's folder. It
-// runs as a process, without a shell, so it works on Windows too. Given
-// the source's absolute path it names every file in its diagnostics
-// (file:line:col: error|warning|note: text) by its absolute path; it exits
-// 1 on an error and then writes nothing.
-function cuasmCommand(assembler, { file }) {
-    return {
-        command: sdk.tool(sdk.exe('cuasm'), { setting: setting('c1403', 'cuasmPath'), env: 'CALCU_CUASM' }),
-        args: ['--debug', file],
-    };
-}
+// cuasm runs inside the extension, in WebAssembly (cuasm.js, cuasmCheck.js):
+// a build writes what `cuasm --debug` writes, <name>.bin, <name>.dbg.json
+// (the listing) and, with `.machine pc1403` in the source, <name>.tap into
+// the source's folder; nothing on an error. Its diagnostics go to the
+// Problems view, also while typing.
+const cuasm1403 = cuasmChecker('c1403');
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
@@ -46,7 +41,7 @@ const calcu1403 = debuggerExtension({
     },
     sources: /\.(asm|s)$/i,
     assemblers: ['cuasm'],
-    assembleCommand: cuasmCommand,
+    inProcess: { cuasm: cuasm1403 },
     commands: { stepInVerbose },
     romMachines: ['pc1403'],
     targets: [

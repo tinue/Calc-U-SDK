@@ -16,13 +16,18 @@
 //                assembler, the listing's extension that assembler writes,
 //                the presets that fit and the bundled default preset
 //   sources      the source files "Debug current file" takes (a RegExp)
-//   assemblers   the assemblers assembleCommand() knows
+//   assemblers   the assemblers the product builds with
+//   inProcess    {assembler: builder} for the assemblers that run inside the
+//                extension (cuasm, cuasmCheck.js): builder.build(file)
+//                assembles, writes the files and shows the diagnostics,
+//                returning {ok, rendered, files}
 //   assembleCommand(assembler, {file, base, name})
 //                what assembles the source (`file` its absolute path,
 //                `base` its file name; run in its folder) into <name>.bin
 //                plus the listing: a shell command (a string), or
 //                {command, args} for a process run without a shell. Each
 //                may be a ${…} variable that VS Code substitutes first.
+//                (only for the assemblers not inProcess)
 //   commands     the product's own commands: {name: session => …}, run on
 //                the active session of this type
 //   romMachines  the SDK machines whose disasm/ folders are this product's
@@ -76,11 +81,65 @@ function debuggerExtension(product) {
 
     // ── Building ────────────────────────────────────────────────────────
 
+    const builderOf = assembler => (product.inProcess || {})[assembler];
+
+    function editorFile() {
+        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
+        if (!doc || doc.uri.scheme !== 'file' || !product.sources.test(doc.fileName))
+            throw new Error('Open the .asm file to build in the editor first.');
+        return doc.fileName;
+    }
+
+    // Runs an in-process build; throws when it fails.
+    function buildInProcess(builder, file) {
+        const answer = builder.build(file);
+        if (!answer.ok) {
+            const n = answer.diagnostics.filter(d => d.severity === 'error').length;
+            throw new Error(`${path.basename(file)}: ${n} error${n === 1 ? '' : 's'}; see the Problems view`);
+        }
+        return answer;
+    }
+
+    // An in-process build as a task: its terminal shows what `cuasm` prints.
+    function inProcessExecution(builder, file) {
+        return new vscode.CustomExecution(async () => {
+            const write = new vscode.EventEmitter(), close = new vscode.EventEmitter();
+            const out = text => write.fire(text.replace(/\r?\n/g, '\r\n'));
+            return {
+                onDidWrite: write.event,
+                onDidClose: close.event,
+                open() {
+                    let code = 1;
+                    try {
+                        const answer = builder.build(file || editorFile());
+                        out(answer.rendered);
+                        if (answer.ok) out(answer.files.map(f => `wrote ${f.path}\n`).join(''));
+                        code = answer.ok ? 0 : 1;
+                    } catch (err) {
+                        out(`${err.message || err}\n`);
+                    }
+                    close.fire(code);
+                },
+                close() {},
+            };
+        });
+    }
+
     // A build task for one source file, or (file undefined) for the file in
     // the editor. The assembler runs in the source's folder, where it
     // writes its output.
     function assembleTask(assembler, file, scope) {
         const current = !file;
+        const builder = builderOf(assembler);
+        if (builder) {
+            const definition = current ? { type, assembler } : { type, assembler, file };
+            const task = new vscode.Task(definition, scope || vscode.TaskScope.Workspace,
+                                         current ? `${assembler}: build current file` : `${assembler}: ${path.basename(file)}`,
+                                         type, inProcessExecution(builder, file), []);
+            task.group = vscode.TaskGroup.Build;
+            task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, clear: true };
+            return task;
+        }
         const cmd = product.assembleCommand(assembler, current
             ? { file: '${file}', base: '${fileBasename}', name: '${fileBasenameNoExtension}' }
             : { file, base: path.basename(file), name: path.basename(file, path.extname(file)) });
@@ -104,6 +163,7 @@ function debuggerExtension(product) {
             const { assembler, file } = config.build;
             if (!product.assemblers.includes(assembler))
                 throw new Error(`"build.assembler" is ${asQuotedList(product.assemblers)}, not "${assembler}"`);
+            if (builderOf(assembler)) return buildInProcess(builderOf(assembler), file);
             const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file));
             return runTask(assembleTask(assembler, file, folder));
         }
@@ -286,6 +346,7 @@ function debuggerExtension(product) {
     function activate(context) {
         extensionPath = context.extensionPath;
         sdk.init(extensionPath);
+        for (const builder of new Set(Object.values(product.inProcess || {}))) builder.activate(context);
         if (product.minVersion) watchHello(context);
         context.subscriptions.push(
             vscode.debug.registerDebugAdapterDescriptorFactory(type, {

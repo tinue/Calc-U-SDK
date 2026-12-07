@@ -17,6 +17,7 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
+    "onStartupFinished",
     "onDebug",
     "workspaceContains:.vscode/launch.json",
     "onDebugDynamicConfigurations:c1403",
@@ -181,23 +182,6 @@
       }
     ],
     "problemMatchers": [
-      {
-        "name": "c1403-cuasm",
-        "owner": "c1403",
-        "source": "cuasm",
-        "fileLocation": [
-          "autoDetect",
-          "${workspaceFolder}"
-        ],
-        "pattern": {
-          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning): (.*)$",
-          "file": 1,
-          "line": 2,
-          "column": 3,
-          "severity": 4,
-          "message": 5
-        }
-      },
       {
         "name": "c1600-sdas",
         "owner": "c1600",
@@ -918,10 +902,10 @@
           "default": 32140,
           "description": "The emulator's debug server port (Settings ▸ Debugger in the app). A configuration's own \"port\" wins."
         },
-        "c1403.cuasmPath": {
-          "type": "string",
-          "default": "",
-          "description": "Your cuasm executable (Calc-U-Asm), the assembler. Empty: the SDK's toolchain/bin/cuasm (install.sh), else $CALCU_CUASM, else cuasm on the PATH."
+        "c1403.checkWhileTyping": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check cuasm sources while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
         },
         "c1403.romListings": {
           "type": "array",
@@ -1161,7 +1145,7 @@
             "enum": [
               "cuasm"
             ],
-            "description": "cuasm --debug: writes <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source."
+            "description": "cuasm, inside the extension: writes what cuasm --debug writes, <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source."
           },
           "file": {
             "type": "string",

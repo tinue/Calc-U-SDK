@@ -5,7 +5,8 @@
 // there; run from the SDK's own folder (vscode/calcu-debug) they are the
 // checkout's, two folders up.
 //
-// toolchain/bin, the assemblers install.sh builds: only in an SDK folder on
+// toolchain/bin and toolchain/wasm, the assemblers install.sh builds (the
+// .vsix brings its own copy of toolchain/wasm, cuasm.js): only in an SDK folder on
 // disk, which is the calcu.sdkPath setting, else the folder the .vsix was
 // packaged from by tools/install_vscode_extension.sh (sdk.json), else the
 // checkout this extension runs from.
@@ -63,9 +64,5 @@ function tool(name, { setting, env, envIsDir } = {}) {
     return name;
 }
 
-// A program's file name on this platform (cuasm.exe on Windows).
-function exe(name) {
-    return process.platform === 'win32' ? name + '.exe' : name;
-}
 
-module.exports = { init, machineDir, sdkRoot, tool, exe, expandHome };
+module.exports = { init, machineDir, sdkRoot, tool, expandHome };

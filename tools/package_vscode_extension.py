@@ -10,7 +10,9 @@ Ubuntu 24.04).
 
 The SDK's machines/<machine>/{disasm,include,templates} go into the .vsix
 as extension/machines/..., so the installed extension has the ROM sources,
-includes and templates without the SDK folder. --sdk-root writes
+includes and templates without the SDK folder. toolchain/wasm, cuasm in
+WebAssembly (install.sh), goes in as extension/cuasm/: the extension
+assembles with it, so packaging fails without it. --sdk-root writes
 extension/sdk.json naming an SDK folder on disk, where the extension finds
 the assemblers in toolchain/bin (install_vscode_extension.sh does this; a
 released .vsix has none).
@@ -27,9 +29,11 @@ CONTENT_TYPES = {
     ".json": "application/json",
     ".js": "application/javascript",
     ".md": "text/markdown",
+    ".txt": "text/plain",
     ".asm": "text/plain",
     ".inc": "text/plain",
     ".vsixmanifest": "text/xml",
+    ".wasm": "application/wasm",
 }
 
 
@@ -63,6 +67,8 @@ def manifest(pkg):
 SDK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTENSION = os.path.join(SDK, "vscode", "calcu-debug")
 MACHINE_PARTS = ("disasm", "include", "templates")
+WASM = os.path.join(SDK, "toolchain", "wasm")
+WASM_FILES = ("cuasm_wasm.js", "cuasm_wasm_bg.wasm", "LICENSE", "version.json")
 
 
 def files_of(folder):
@@ -86,6 +92,12 @@ def main(out, sdk_root=None):
             if os.path.isdir(folder):
                 for p in files_of(folder):
                     files[os.path.join("machines", m, part, p)] = os.path.join(folder, p)
+    missing = [f for f in WASM_FILES if not os.path.isfile(os.path.join(WASM, f))]
+    if missing:
+        sys.exit(f"{WASM} lacks {', '.join(missing)}: run ./install.sh (the extension assembles with cuasm-wasm)")
+    for f in WASM_FILES:
+        # LICENSE.txt: every file in a .vsix has a content type, by its extension
+        files[os.path.join("cuasm", f + ".txt" if f == "LICENSE" else f)] = os.path.join(WASM, f)
     extra = {"sdk.json": json.dumps({"root": os.path.abspath(sdk_root)}) + "\n"} if sdk_root else {}
     if files.keys() & extra.keys():
         sys.exit(f"{EXTENSION} has a file the packager writes: {', '.join(files.keys() & extra.keys())}")

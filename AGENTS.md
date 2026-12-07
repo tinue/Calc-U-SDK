@@ -34,7 +34,8 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
 ## Build, run and test
 
 - Assemblers: `toolchain/bin/` after `./install.sh` (cuasm, zasm, sdaslh5801, sdld, makebin). `cuasm --debug X.asm`
-  writes `X.bin`, the debugger's `X.dbg.json` and, with `.machine pc1403`, the tape image `X.tap`.
+  writes `X.bin`, the debugger's `X.dbg.json` and, with `.machine pc1403`, the tape image `X.tap`. The extension
+  assembles with the same cuasm in WebAssembly (`toolchain/wasm`), which writes the same files.
 - Run and debug in Calc-U with the VS Code extension (`vscode/calcu-debug`); test from pytest with `calcu-testkit`
   (`python/`, guide in `docs/testing/`).
 - Machine facts (memory maps, I/O, timing) come from the hardware references PC-1403-Ref and PC-1600-Ref; don't

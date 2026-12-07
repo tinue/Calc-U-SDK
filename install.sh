@@ -13,6 +13,13 @@
 #                to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built
 #                with cargo from the pinned commit; without cargo, that
 #                commit's release binary, checked against its pinned SHA-256
+#    cuasm-wasm  the same cuasm in WebAssembly, which the VS Code extension
+#                assembles with (toolchain/wasm, packed into the .vsix):
+#                always the pinned release's cuasm-wasm.tar.gz, checked
+#                against its pinned SHA-256, never built here. For work on
+#                cuasm and the extension together, CUASM_WASM_DIR names a
+#                local build instead (Calc-U-Asm's tools/build-wasm.sh:
+#                target/cuasm-wasm); never for a release
 #    zasm        Z80 (PC-1600), github.com/Megatokio/zasm (BSD-2-Clause)
 #    sdaslh5801, sdld, makebin
 #                LH5801/LH5803 (PC-1500, PC-1600's LH5803), from
@@ -42,6 +49,7 @@ CUASM_RELEASE=v0.1.0                                              # its binaries
 CUASM_SHA256_macos_arm64=677f53919e86c27633b626b1a98afcaadac00158ccb31d3390dd8e8ac70b050d
 CUASM_SHA256_linux_x86_64=69aed2ab0cea71f127bbce396d80f93a9b77901228d9b10776bfaf5d410052b4
 CUASM_SHA256_linux_aarch64=f4de0d06efee8a94ada60b242805985a9712189d04007d807efe1f26110555e5
+CUASM_WASM_SHA256=          # cuasm-wasm.tar.gz of CUASM_RELEASE; empty: no release has it yet (cuasm 0.2.0 will)
 ZASM_REPO=https://github.com/Megatokio/zasm
 ZASM_COMMIT=3580ebbc67f6da0c6cb60b2dde6c4f452c28ca7e         # 4.5.0-3
 SDCC_REPO=https://github.com/pchambre/sdcc-pc1500
@@ -171,6 +179,40 @@ else
     echo "cuasm: installed"
 fi
 
+# ── cuasm-wasm (the extension's assembler) ────────────────────────────────
+# toolchain/wasm holds cuasm_wasm.js, cuasm_wasm_bg.wasm, LICENSE and version.json.
+wasm_install() {
+    rm -rf "$tc/wasm" && mkdir -p "$tc/wasm"
+    for f in cuasm_wasm.js cuasm_wasm_bg.wasm LICENSE version.json; do
+        cp "$1/$f" "$tc/wasm/$f" || { echo "cuasm-wasm: $1 has no $f" >&2; rm -rf "$tc/wasm"; exit 1; }
+    done
+}
+if [ -n "${CUASM_WASM_DIR:-}" ]; then
+    wasm_install "$CUASM_WASM_DIR"
+    echo "local:$CUASM_WASM_DIR" > "$tc/cuasm-wasm.pin"
+    echo "cuasm-wasm: copied from $CUASM_WASM_DIR (CUASM_WASM_DIR: a local build, not for a release)"
+elif [ -z "$CUASM_WASM_SHA256" ]; then
+    echo "cuasm-wasm: no cuasm release has it yet; the extension cannot be packaged without it. Build it in" >&2
+    echo "  Calc-U-Asm (tools/build-wasm.sh) and run: CUASM_WASM_DIR=<Calc-U-Asm>/target/cuasm-wasm ./install.sh" >&2
+    [ -d "$tc/wasm" ] || exit 1
+    echo "  Kept the one in toolchain/wasm ($(cat "$tc/cuasm-wasm.pin" 2>/dev/null))." >&2
+elif done_already cuasm-wasm "$CUASM_RELEASE $CUASM_WASM_SHA256" && [ -f "$tc/wasm/cuasm_wasm_bg.wasm" ]; then
+    echo "cuasm-wasm: installed ($CUASM_RELEASE)"
+else
+    echo "cuasm-wasm: downloading the $CUASM_RELEASE build"
+    mkdir -p "$work/cuasm-wasm"
+    curl -fsSL -o "$work/cuasm-wasm/w.tar.gz" "$CUASM_REPO/releases/download/$CUASM_RELEASE/cuasm-wasm.tar.gz"
+    got=$(sha256 "$work/cuasm-wasm/w.tar.gz")
+    if [ "$got" != "$CUASM_WASM_SHA256" ]; then
+        echo "cuasm-wasm: the download's SHA-256 is $got, expected $CUASM_WASM_SHA256: not installed" >&2
+        exit 1
+    fi
+    (cd "$work/cuasm-wasm" && tar xzf w.tar.gz)
+    wasm_install "$work/cuasm-wasm/cuasm-wasm"
+    echo "$CUASM_RELEASE $CUASM_WASM_SHA256" > "$tc/cuasm-wasm.pin"
+    echo "cuasm-wasm: installed"
+fi
+
 # ── sc61, no longer part of the SDK ───────────────────────────────────────
 if [ -e "$tc/bin/sc61" ] || [ -e "$tc/sc61.pin" ]; then
     rm -f "$tc/bin/sc61" "$tc/sc61.pin" "$tc/licenses/sc61.txt"
@@ -222,7 +264,7 @@ else
     echo "sdaslh5801, sdld, makebin: built"
 fi
 
-echo "Tools: $tc/bin"
+echo "Tools: $tc/bin, $tc/wasm"
 ls "$tc/bin"
 [ "$tools_only" = yes ] && exit 0
 

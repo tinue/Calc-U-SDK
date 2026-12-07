@@ -13,9 +13,12 @@
              a name the header marks [TAG] only in that source; in an include whose header says "unmarked
              names are in all of them", every unmarked name in every source it covers, at that value (elsewhere
              a bank may give the same name to another address: one source with it at the value is enough)
+  wasm       the extension's assembler (vscode/calcu-debug/cuasm.js with toolchain/wasm) writes, for every cuasm
+             template and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
+             debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build); skipped without node
 
-Usage: tools/check [sources] [templates] [includes] [--dumps DIR ...]    (no part named: all three)
-Exit status 1 on any failure. Needs only python3 and toolchain/bin (./install.sh).
+Usage: tools/check [sources] [templates] [includes] [wasm] [--dumps DIR ...]    (no part named: all four)
+Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm part.
 """
 import hashlib
 import os
@@ -186,6 +189,66 @@ def check_templates():
                       + (f", with {', '.join(i.name for i in incs)})" if incs else ")"))
 
 
+# ── wasm ─────────────────────────────────────────────────────────────────
+
+WASM_RUN = """
+const cuasm = require(process.argv[1]);
+const m = cuasm.load([process.argv[2]]);
+const a = cuasm.assemble(m, process.argv[3]);
+cuasm.writeFiles(a);
+process.stderr.write(a.rendered);
+process.exit(a.exit);
+"""
+TOOL_LINE = re.compile(rb'^\s*"tool": "cuasm [^"]*",?$', re.M)
+
+
+def check_wasm():
+    node = shutil.which("node")
+    if not node:
+        print("skip wasm: no node")
+        return
+    wasm = SDK / "toolchain" / "wasm"
+    if not (wasm / "cuasm_wasm.js").is_file():
+        fail(f"{wasm} missing: run ./install.sh first")
+        return
+    core = SDK / "vscode" / "calcu-debug" / "cuasm.js"
+    cases = []
+    for tdir in sorted(MACHINES.glob("*/templates/*")):
+        machine = tdir.parent.parent.name
+        if TEMPLATE_ASSEMBLER[machine] != "cuasm":
+            continue
+        for src in sorted(tdir.glob("*.asm")):
+            text = src.read_text(encoding="latin-1").replace("{{name}}", "main")
+            incs = [MACHINES / machine / "include" / next(g for g in m.groups() if g)
+                    for m in map(INCLUDE_RE.match, text.splitlines()) if m]
+            cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), incs))
+    for src in rom_sources():
+        if source_kind(src.read_text(encoding="latin-1")[:3000]) == "cuasm":
+            cases.append((src.relative_to(SDK), src.name, src.read_bytes(), []))
+    for rel, name, text, incs in cases:
+        with tempfile.TemporaryDirectory() as td:
+            dirs = [Path(td) / "cli", Path(td) / "wasm"]
+            for d in dirs:
+                d.mkdir()
+                (d / name).write_bytes(text)
+                for inc in incs:
+                    shutil.copy(inc, d / inc.name)
+            cli = subprocess.run([tool("cuasm"), "--debug", name], cwd=dirs[0], capture_output=True, text=True)
+            ext = subprocess.run([node, "-e", WASM_RUN, str(core), str(wasm), str(dirs[1] / name)],
+                                 capture_output=True, text=True)
+            trees = [{p.relative_to(d): TOOL_LINE.sub(b"", p.read_bytes()) for p in d.rglob("*") if p.is_file()}
+                     for d in dirs]
+            problems = []
+            if cli.returncode != ext.returncode:
+                problems.append(f"exit {cli.returncode} (cuasm), {ext.returncode} (cuasm.js): {ext.stderr.strip()[:200]}")
+            problems += [f"{f}: only {'cuasm' if f in trees[0] else 'cuasm.js'}" for f in trees[0].keys() ^ trees[1].keys()]
+            problems += [f"{f}: differs" for f in trees[0].keys() & trees[1].keys() if trees[0][f] != trees[1][f]]
+            if problems:
+                fail(f"{rel}: cuasm.js and cuasm differ: {'; '.join(map(str, problems))}")
+            else:
+                print(f"ok   {rel}: cuasm.js writes what cuasm writes ({len(trees[0]) - 1 - len(incs)} files)")
+
+
 # ── includes ─────────────────────────────────────────────────────────────
 
 NUM = r"(\$[0-9A-Fa-f]+|0x[0-9A-Fa-f]+|[0-9][0-9A-Fa-f]*[Hh]|\d+)"
@@ -325,9 +388,9 @@ def main():
     if "--dumps" in args:
         i = args.index("--dumps")
         dumps, args = args[i + 1:], args[:i]
-    parts = args or ["sources", "templates", "includes"]
+    parts = args or ["sources", "templates", "includes", "wasm"]
     for p in parts:
-        if p not in ("sources", "templates", "includes"):
+        if p not in ("sources", "templates", "includes", "wasm"):
             sys.exit(__doc__)
     if "sources" in parts:
         print("== sources")
@@ -338,6 +401,9 @@ def main():
     if "includes" in parts:
         print("== includes")
         check_includes()
+    if "wasm" in parts:
+        print("== wasm")
+        check_wasm()
     print(f"{len(failures)} failure(s)")
     return 1 if failures else 0
 
