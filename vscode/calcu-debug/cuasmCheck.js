@@ -26,6 +26,11 @@
 //   (PC1403.inc) goes on to where the machine's commented ROM sources
 //   (machines/<m>/disasm/, cuasm sources) define it: they are assembled
 //   once, the first time.
+// - The language `cuasm` (highlighting, breakpoints): given to a file when
+//   it is opened, if it names a .cpu or .machine of the module or an
+//   assembly read it, and to the open files an assembly reads. `.asm` is
+//   shared with zasm and sdas until those machines switch to cuasm, so the
+//   language does not go by file extension yet.
 'use strict';
 const vscode = require('vscode');
 const path = require('path');
@@ -101,6 +106,20 @@ function cuasmChecker(type, machines = []) {
             byFile.get(file).push(diag);
         }
         for (const [file, diags] of byFile) collection.set(vscode.Uri.file(file), diags);
+        for (const doc of vscode.workspace.textDocuments)
+            if (doc.uri.scheme === 'file' && (answer.sources || []).includes(doc.uri.fsPath)) claim(doc);
+    }
+
+    // Gives `doc` the cuasm language (VS Code opens it again with it).
+    function claim(doc) {
+        if (doc.languageId === 'cuasm' || doc.isClosed) return;
+        vscode.languages.setTextDocumentLanguage(doc, 'cuasm').then(undefined, err =>
+            console.error(`cuasm language for ${doc.uri.fsPath}: ${err.message || err}`));
+    }
+
+    function onOpen(doc) {
+        if (mainsOf(doc).length) claim(doc);
+        onDocument(doc);
     }
 
     // Assembles `file`, shows the diagnostics and writes the files; resolves
@@ -262,14 +281,14 @@ function cuasmChecker(type, machines = []) {
         collection = vscode.languages.createDiagnosticCollection('cuasm');
         context.subscriptions.push(
             collection,
-            vscode.workspace.onDidOpenTextDocument(onDocument),
+            vscode.workspace.onDidOpenTextDocument(onOpen),
             vscode.workspace.onDidChangeTextDocument(e => e.contentChanges.length && onDocument(e.document)),
             vscode.languages.registerDefinitionProvider(SELECTOR, providers.definition),
             vscode.languages.registerReferenceProvider(SELECTOR, providers.references),
             vscode.languages.registerHoverProvider(SELECTOR, providers.hover),
             vscode.languages.registerDocumentLinkProvider(SELECTOR, providers.links),
             { dispose: () => timers.forEach(t => clearTimeout(t)) });
-        vscode.workspace.textDocuments.forEach(onDocument);
+        vscode.workspace.textDocuments.forEach(onOpen);
     }
 
     return { activate, build };

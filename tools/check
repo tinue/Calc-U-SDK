@@ -16,7 +16,8 @@
   wasm       the extension's assembler (vscode/calcu-debug/cuasm.js with toolchain/wasm) writes, for every cuasm
              template and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
              debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build), both searching the
-             machine's include/ folder; skipped without node
+             machine's include/ folder; and the extension's cuasm grammar is what tools/cuasm-grammar.js makes from
+             that cuasm-wasm; skipped without node
 
 Usage: tools/check [sources] [templates] [includes] [wasm] [--dumps DIR ...]    (no part named: all four)
 Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm part.
@@ -216,6 +217,11 @@ def check_wasm():
     if not (wasm / "cuasm_wasm.js").is_file():
         fail(f"{wasm} missing: run ./install.sh first")
         return
+    grammar = subprocess.run([node, str(SDK / "tools" / "cuasm-grammar.js"), "--check"], capture_output=True, text=True)
+    if grammar.returncode != 0:
+        fail(grammar.stderr.strip())
+    else:
+        print(grammar.stdout.strip())
     core = SDK / "vscode" / "calcu-debug" / "cuasm.js"
     cases = []
     for tdir in sorted(MACHINES.glob("*/templates/*")):

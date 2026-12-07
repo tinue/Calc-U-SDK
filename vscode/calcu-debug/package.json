@@ -32,7 +32,27 @@
     "onCommand:c1600.createProject"
   ],
   "contributes": {
+    "languages": [
+      {
+        "id": "cuasm",
+        "aliases": [
+          "cuasm",
+          "Calc-U assembler"
+        ],
+        "configuration": "./cuasm-language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "cuasm",
+        "scopeName": "source.cuasm",
+        "path": "./syntaxes/cuasm.tmLanguage.json"
+      }
+    ],
     "breakpoints": [
+      {
+        "language": "cuasm"
+      },
       {
         "language": "sc61860-asm"
       },
@@ -196,6 +216,7 @@
         "type": "c1403",
         "label": "Calc-U-1403",
         "languages": [
+          "cuasm",
           "sc61860-asm",
           "asm"
         ],

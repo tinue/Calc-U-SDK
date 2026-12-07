@@ -14,6 +14,10 @@
 - cuasm sources: go to definition (Cmd-click, F12), find all references and hover (value, bank, where defined) on
   labels, constants and macros across the program's files, `PC1403.inc` included; `.include` lines are links. A ROM
   routine or variable of `PC1403.inc` goes on to its place in the commented ROM source.
+- A `cuasm` language: highlighting (directives, mnemonics, numbers, labels, strings; the grammar is generated from
+  cuasm itself by `tools/cuasm-grammar.js`), comment toggling and breakpoints without
+  `debug.allowBreakpointsEverywhere`. A file gets it when it names a cuasm `.cpu`/`.machine` or a cuasm assembly
+  reads it (`.asm` stays shared with zasm and sdas until those machines switch to cuasm).
 - The extension's README lists known limitations: a keyboard scan cannot be single stepped.
 
 ## [0.1.0] - 2026-12-07

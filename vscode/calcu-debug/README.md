@@ -31,6 +31,9 @@ extension connects to it and provides:
   and its includes; the file of an `.include` is a link. A name of `PC1403.inc` that is a ROM routine or variable
   goes on to its place in the commented ROM source (a banked routine: the routine in its bank, not the far-call
   slot); the hover shows both places.
+- **The `cuasm` language:** highlighting, comment toggling (`Cmd+/`) and breakpoints for cuasm sources. A file
+  gets it when it names a cuasm `.cpu` or `.machine`, or when an assembly reads it (an include); other `.asm` files
+  (zasm, sdas) keep theirs. The grammar is generated from cuasm (`tools/cuasm-grammar.js`).
 - **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/`, after the source's own folder and
   the folders of `c1403.includeDirs`.
 
