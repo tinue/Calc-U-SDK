@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""The SDK's check: its ROM sources, templates and includes, with the toolchain of install.sh.
+
+  sources    every machines/*/disasm/**/*.asm reassembles to the image whose MD5 its header names (the MD5 the
+             debugger binds it by); where the dump the header names is found (the ROM repositories cloned beside
+             the SDK, or in the folders of --dumps), that dump has the same MD5
+  templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
+             machine's include/ folder, as "Create Debug Project..." writes them
+  includes   every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
+             (the sources are found by the MD5s in the include's header): a label or equate of that name there;
+             a banked routine of the PC-1403, listed at its slot or stub ("; FAR_X -> Bbb:AAAA"), has that slot
+             or stub label at the value and its own name at AAAA;
+             a name the header marks [TAG] only in that source; in an include whose header says "unmarked
+             names are in all of them", every unmarked name in every source it covers, at that value (elsewhere
+             a bank may give the same name to another address: one source with it at the value is enough)
+
+Usage: tools/check [sources] [templates] [includes] [--dumps DIR ...]    (no part named: all three)
+Exit status 1 on any failure. Needs only python3 and toolchain/bin (./install.sh).
+"""
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SDK = Path(__file__).resolve().parent.parent
+BIN = SDK / "toolchain" / "bin"
+MACHINES = SDK / "machines"
+# The assembler of each machine's templates (its ROM sources say theirs in their header).
+TEMPLATE_ASSEMBLER = {"pc1403": "cuasm", "pc1500": "sdas", "pc1600": "zasm"}
+
+failures = []
+
+
+def fail(msg):
+    failures.append(msg)
+    print("FAIL", msg)
+
+
+def tool(name):
+    p = BIN / name
+    if not p.exists():
+        sys.exit(f"{p} missing: run ./install.sh first")
+    return str(p)
+
+
+# ── Assembling ───────────────────────────────────────────────────────────
+
+
+def assemble(kind, src: Path, workdir: Path, extra_files=()):
+    """Assemble src in a copy in workdir; return (image bytes from its lowest to its highest address, error)."""
+    for f in [src, *extra_files]:
+        shutil.copy(f, workdir / f.name)
+    name = src.stem
+    if kind == "cuasm":
+        # --debug writes <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (.tap)
+        r = subprocess.run([tool("cuasm"), "--debug", src.name], cwd=workdir, capture_output=True, text=True)
+        if r.returncode != 0:
+            return None, [l for l in r.stderr.splitlines() if ": error: " in l][:3] or r.stderr.splitlines()[-1:]
+        return (workdir / f"{name}.bin").read_bytes(), None
+    if kind == "zasm":
+        r = subprocess.run([tool("zasm"), "-uwy", src.name, f"{name}.lst", f"{name}.bin"], cwd=workdir,
+                           capture_output=True, text=True, encoding="latin-1")
+        if r.returncode != 0:
+            return None, [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
+        return (workdir / f"{name}.bin").read_bytes(), None
+    # sdas: sdaslh5801, then sdld; the image comes from the .ihx
+    r = subprocess.run([tool("sdaslh5801"), "-plosgff", src.name], cwd=workdir, capture_output=True, text=True,
+                       encoding="latin-1")
+    if r.returncode != 0:
+        return None, [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
+    (workdir / f"{name}.lnk").write_text(f"-muwx\n-i {name}\n{name}.rel\n\n-e\n")
+    r = subprocess.run([tool("sdld"), "-nf", name], cwd=workdir, capture_output=True, text=True, encoding="latin-1")
+    if r.returncode != 0:
+        return None, [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
+    mem = {}
+    for line in (workdir / f"{name}.ihx").read_text().splitlines():
+        if line.startswith(":") and line[7:9] == "00":
+            n, a = int(line[1:3], 16), int(line[3:7], 16)
+            for i in range(n):
+                mem[a + i] = int(line[9 + 2 * i:11 + 2 * i], 16)
+    if not mem:
+        return b"", None
+    lo, hi = min(mem), max(mem)
+    return bytes(mem.get(a, 0xFF) for a in range(lo, hi + 1)), None
+
+
+def source_kind(text_head):
+    if "cuasm" in text_head:
+        return "cuasm"
+    if "zasm" in text_head:
+        return "zasm"
+    return "sdas"
+
+
+def header_md5(path: Path):
+    m = re.search(r"MD5 ([0-9a-f]{32})", path.read_text(encoding="latin-1")[:3000])
+    return m.group(1) if m else None
+
+
+def rom_sources():
+    return sorted(MACHINES.glob("*/disasm/**/*.asm"))
+
+
+# ── sources ──────────────────────────────────────────────────────────────
+
+
+def dump_roots(extra):
+    roots = [Path(d).expanduser() for d in extra]
+    roots.append(SDK.parent)
+    roots += sorted((Path.home() / "Development" / "sharp").glob("*"))
+    return [r for r in roots if r.is_dir()]
+
+
+def check_sources(dumps):
+    roots = dump_roots(dumps)
+    for src in rom_sources():
+        rel = src.relative_to(SDK)
+        head = src.read_text(encoding="latin-1")[:3000]
+        md5 = header_md5(src)
+        if not md5:
+            fail(f"{rel}: no MD5 in its header")
+            continue
+        with tempfile.TemporaryDirectory() as td:
+            img, err = assemble(source_kind(head), src, Path(td))
+        if err:
+            fail(f"{rel}: does not assemble: {' '.join(err)}")
+            continue
+        got = hashlib.md5(img).hexdigest()
+        if got != md5:
+            fail(f"{rel}: reassembles to MD5 {got}, its header names {md5}")
+            continue
+        dump = re.search(r"([A-Za-z0-9-]+-ROM/dumps/\S+)", head)
+        note = ""
+        if dump:
+            found = next((r / dump.group(1) for r in roots if (r / dump.group(1)).is_file()), None)
+            if found:
+                if hashlib.md5(found.read_bytes()).hexdigest() != md5:
+                    fail(f"{rel}: the dump {found} does not have the header's MD5")
+                    continue
+                note = f", = {dump.group(1)}"
+            else:
+                note = f" ({dump.group(1).split('/')[0]} not found: dump not compared)"
+        print(f"ok   {rel}: byte-identical ({len(img)} bytes{note})")
+
+
+# ── templates ────────────────────────────────────────────────────────────
+
+INCLUDE_RE = re.compile(r"""^\s*(?:INCLUDE\s+\(([^)]+)\)|\.include\s+"([^"]+)"|#include\s+"([^"]+)")""", re.I)
+
+
+def check_templates():
+    for tdir in sorted(MACHINES.glob("*/templates/*")):
+        machine = tdir.parent.parent.name
+        rel = tdir.relative_to(SDK)
+        for src in sorted(tdir.glob("*.asm")):
+            name = "main"
+            text = src.read_text(encoding="latin-1").replace("{{name}}", name)
+            with tempfile.TemporaryDirectory() as td:
+                tdp = Path(td)
+                filled = tdp / "in" / (src.name.replace("NAME", name))
+                filled.parent.mkdir()
+                filled.write_text(text, encoding="latin-1")
+                incs = []
+                for line in text.splitlines():
+                    m = INCLUDE_RE.match(line)
+                    if m:
+                        inc = MACHINES / machine / "include" / next(g for g in m.groups() if g)
+                        if not inc.is_file():
+                            fail(f"{rel}: includes {inc.name}, which machines/{machine}/include/ does not have")
+                        else:
+                            incs.append(inc)
+                (tdp / "out").mkdir()
+                kind = TEMPLATE_ASSEMBLER[machine]
+                img, err = assemble(kind, filled, tdp / "out", incs)
+                if not err and kind == "cuasm":
+                    stem = filled.stem
+                    err = [f"no {stem}{x}" for x in (".dbg.json", ".tap") if not (tdp / "out" / f"{stem}{x}").is_file()] or None
+            if err:
+                fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
+            else:
+                print(f"ok   {rel}/{src.name}: assembles ({len(img)} bytes"
+                      + (f", with {', '.join(i.name for i in incs)})" if incs else ")"))
+
+
+# ── includes ─────────────────────────────────────────────────────────────
+
+NUM = r"(\$[0-9A-Fa-f]+|0x[0-9A-Fa-f]+|[0-9][0-9A-Fa-f]*[Hh]|\d+)"
+EQU_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):?\s+(?:EQU|\.equ|equ|=)\s+" + NUM + r"(?=\s|;|$)", re.I)
+EQU_EQ_RE = re.compile(r"^([A-Za-z_.$][\w.$]*)\s*=\s*" + NUM + r"(?=\s|;|$)")
+LABEL_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):\s*(?:;.*)?$")
+CODE_ADDR_RE = re.compile(r";\s*([0-9A-Fa-f]{4})\s+[0-9A-Fa-f]{2}")
+
+
+def number(s):
+    if s.startswith("$"):
+        return int(s[1:], 16)
+    if s.lower().startswith("0x"):
+        return int(s, 16)
+    if s[-1] in "hH":
+        return int(s[:-1], 16)
+    return int(s)
+
+
+def equate(line):
+    m = EQU_RE.match(line) or EQU_EQ_RE.match(line)
+    return (m.group(1), number(m.group(2))) if m else None
+
+
+def source_symbols(path: Path):
+    """name -> value: its equates, and its labels at the address of the next code line."""
+    syms, pending = {}, []
+    for line in path.read_text(encoding="latin-1").splitlines():
+        e = equate(line)
+        if e:
+            syms.setdefault(*e)
+            continue
+        m = LABEL_RE.match(line)
+        if m:
+            pending.append(m.group(1))
+            continue
+        if not line.strip() or line.lstrip().startswith(";"):
+            continue
+        a = CODE_ADDR_RE.search(line)
+        if a:
+            for n in pending:
+                syms.setdefault(n, int(a.group(1), 16))
+        pending = []    # a label before a line without an address (data) stays unknown
+    return syms
+
+
+def parse_include(path: Path):
+    """(names [(name, value, tag, section, alias)], covered {tag: md5}, all_mode); alias (slot, bank address)."""
+    names, covered, header, section = [], {}, [], ""
+    in_header = True
+    for line in path.read_text(encoding="latin-1").splitlines():
+        if line.startswith(";"):
+            if in_header:
+                header.append(line)
+                m = re.match(r";\s+(\S+)\s+.*\bMD5 ([0-9a-f]{32})", line)
+                if m:
+                    covered[m.group(1)] = m.group(2)
+            else:
+                section = line
+            continue
+        if not line.strip():
+            if names:
+                in_header = False
+            elif header:
+                in_header = False
+            continue
+        in_header = False
+        e = equate(line)
+        if e:
+            tag = re.search(r";\s*\[(\w+)\]", line)
+            al = re.search(r";\s*(\w+) -> B[0-9A-F]{2}:([0-9A-F]{4})", line)
+            names.append((e[0], e[1], tag.group(1) if tag else None, section,
+                          (al.group(1), int(al.group(2), 16)) if al else None))
+    all_mode = "unmarked names are in all of them" in "\n".join(header)
+    return names, covered, all_mode
+
+
+def check_includes():
+    by_md5 = {}
+    for src in rom_sources():
+        md5 = header_md5(src)
+        if md5:
+            by_md5.setdefault(md5, src)
+    sym_cache = {}
+    for inc in sorted(MACHINES.glob("*/include/*.inc")):
+        rel = inc.relative_to(SDK)
+        names, covered, all_mode = parse_include(inc)
+        if not covered:
+            fail(f"{rel}: its header names no ROM (no MD5 lines)")
+            continue
+        missing = [t for t, m in covered.items() if m not in by_md5]
+        if missing:
+            print(f"skip {rel}: no source in the SDK for {', '.join(missing)}")
+            continue
+        srcs = {t: by_md5[m] for t, m in covered.items()}
+        for s in srcs.values():
+            if s not in sym_cache:
+                sym_cache[s] = source_symbols(s)
+        problems = []
+        for name, value, tag, section, alias in names:
+            scope = {tag: srcs[tag]} if tag else srcs
+            if tag and tag not in srcs:
+                problems.append(f"{name}: [{tag}] is no ROM of the header")
+                continue
+            if "internal RAM" in section:
+                continue    # the CPU's own names, not in any ROM's source
+            if alias:
+                slot, target = alias
+                if not any(sym_cache[s].get(slot) == value for s in scope.values()):
+                    problems.append(f"{name}: no {slot} at {value:04X}")
+                if not any(sym_cache[s].get(name) == target for s in scope.values()):
+                    problems.append(f"{name}: not at {target:04X} in any bank")
+                continue
+            found = []
+            for t, s in scope.items():
+                syms = sym_cache[s]
+                v = syms.get(name)
+                if all_mode and v is not None and v != value:
+                    problems.append(f"{name} = {value:04X}, but {v:04X} in {s.name}")
+                if v == value or any(syms.get(p + name) == value for p in ("JT_", "FAR_", "FARJP_")):
+                    found.append(t)
+            if not found:
+                problems.append(f"{name} = {value:04X}: in none of {', '.join(s.name for s in scope.values())}")
+            elif all_mode and not tag and len(found) != len(scope):
+                problems.append(f"{name}: not in {', '.join(t for t in scope if t not in found)}")
+        if problems:
+            fail(f"{rel}: {len(problems)} problem(s)")
+            for p in problems[:20]:
+                print("       ", p)
+        else:
+            print(f"ok   {rel}: {len(names)} names, as in {', '.join(s.name for s in srcs.values())}")
+
+
+def main():
+    args = sys.argv[1:]
+    dumps = []
+    if "--dumps" in args:
+        i = args.index("--dumps")
+        dumps, args = args[i + 1:], args[:i]
+    parts = args or ["sources", "templates", "includes"]
+    for p in parts:
+        if p not in ("sources", "templates", "includes"):
+            sys.exit(__doc__)
+    if "sources" in parts:
+        print("== sources")
+        check_sources(dumps)
+    if "templates" in parts:
+        print("== templates")
+        check_templates()
+    if "includes" in parts:
+        print("== includes")
+        check_includes()
+    print(f"{len(failures)} failure(s)")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

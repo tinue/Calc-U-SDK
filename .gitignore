@@ -1,0 +1,8 @@
+toolchain/
+__pycache__/
+*.pyc
+.venv/
+*.vsix
+node_modules/
+.pytest_cache/
+/dist/
