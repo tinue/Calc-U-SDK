@@ -1,8 +1,8 @@
 ; {{name}}.asm -- a PC-1403H machine-code program (SC61860, cuasm).
 ;
 ; F5 assembles it, sets up a PC-1403H with &8030-&882F kept free of BASIC,
-; loads it at &8030 and stops at START. After an edit, Build & Load
-; (Cmd+Alt+L / Ctrl+Alt+L) does it again without leaving the session.
+; loads it at &8030 and stops at START. An edit saved goes into the running
+; machine in place; Build & Load (Cmd+Alt+L / Ctrl+Alt+L) starts it again.
 ;
 ; It shows COUNT 1 and counts up to 9, one step per key pressed on the
 ; calculator, then returns to BASIC.

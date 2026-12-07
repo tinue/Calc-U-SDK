@@ -63,4 +63,65 @@ function capabilities(module) {
     return JSON.parse(module.capabilities());
 }
 
-module.exports = { load, folders, assemble, writeFiles, capabilities };
+// An answer's program for a debug session, in memory (Calc-U's docs/DAP.md,
+// Build & Load, *In memory*): {debugInfo, debugInfoDir}, the .dbg.json
+// record with each output's bytes in `data`; nothing of it is written. The
+// answer comes from a request with `debug`; undefined without a record.
+function inMemoryProgram(answer) {
+    const record = answer.files.find(f => f.path.endsWith('.dbg.json'));
+    if (!record) return undefined;
+    const debugInfoDir = path.dirname(record.path);
+    const debugInfo = JSON.parse(Buffer.from(record.base64, 'base64').toString('utf8'));
+    debugInfo.outputs = debugInfo.outputs.map(({ loadable, ...o }) => {
+        const file = answer.files.find(f => f.path === path.resolve(debugInfoDir, o.file));
+        if (!file) throw new Error(`cuasm: no bytes for the output ${o.file}`);
+        return { ...o, data: file.base64 };
+    });
+    return { debugInfo, debugInfoDir };
+}
+
+// The line edits that turn `before` into `after` (texts), for `<p>/apply`'s
+// `changes`: [{line, deleted, inserted}], `line` 1-based in `before`, in
+// order and apart (a kept line between two).
+function lineEdits(before, after) {
+    const a = before.split(/\r?\n/), b = after.split(/\r?\n/);
+    let head = 0;
+    while (head < a.length && head < b.length && a[head] === b[head]) head++;
+    let tail = 0;
+    while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+    const n = a.length - head - tail, m = b.length - head - tail;
+    if (!n && !m) return [];
+    // The longest common subsequence of the middles; one edit when too large.
+    if (n * m > 4e6) return [{ line: head + 1, deleted: n, inserted: m }];
+    const lcs = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--)
+        for (let j = m - 1; j >= 0; j--)
+            lcs[i][j] = a[head + i] === b[head + j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    const edits = [];
+    let i = 0, j = 0, open = null;
+    const close = () => { if (open) edits.push(open); open = null; };
+    while (i < n || j < m) {
+        if (i < n && j < m && a[head + i] === b[head + j]) { close(); i++; j++; continue; }
+        if (!open) open = { line: head + i + 1, deleted: 0, inserted: 0 };
+        if (j < m && (i === n || lcs[i][j + 1] >= lcs[i + 1][j])) { open.inserted++; j++; }
+        else { open.deleted++; i++; }
+    }
+    close();
+    return edits;
+}
+
+// `<p>/apply`'s `changes` from the texts the last loaded program was
+// assembled from to the new ones (Maps path → text or bytes): the files in
+// both whose text differs.
+function sourceChanges(before, after) {
+    const text = v => (typeof v === 'string' ? v : Buffer.from(v).toString('utf8'));
+    const changes = [];
+    for (const [p, old] of before) {
+        if (!after.has(p)) continue;
+        const edits = lineEdits(text(old), text(after.get(p)));
+        if (edits.length) changes.push({ path: p, edits });
+    }
+    return changes;
+}
+
+module.exports = { load, folders, assemble, writeFiles, capabilities, inMemoryProgram, lineEdits, sourceChanges };

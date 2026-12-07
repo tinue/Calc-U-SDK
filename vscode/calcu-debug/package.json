@@ -89,6 +89,12 @@
         "category": "Calc-U-1403"
       },
       {
+        "command": "c1403.applyEdits",
+        "title": "Apply Edits",
+        "category": "Calc-U-1403",
+        "enablement": "debugType == 'c1403'"
+      },
+      {
         "command": "c1403.resetAndStop",
         "title": "Reset & Stop",
         "category": "Calc-U-1403"
@@ -895,6 +901,23 @@
           "type": "boolean",
           "default": true,
           "description": "Check cuasm sources while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
+        },
+        "c1403.liveApply": {
+          "type": "string",
+          "enum": ["onSave", "onEdit", "manual"],
+          "enumDescriptions": [
+            "When a file of the program is saved",
+            "Shortly after each edit that assembles without errors",
+            "Only with the command Calc-U-1403: Apply Edits"
+          ],
+          "default": "onSave",
+          "description": "Edit and continue: when an edited program goes into the machine of a running debug session (started with F5 on a cuasm source), in place, the machine keeping its RAM and registers. Stopped, the PC moves with its line; an edit that deletes or changes the PC's line is refused."
+        },
+        "c1403.movedLabels": {
+          "type": "string",
+          "enum": ["apply", "refuse"],
+          "default": "apply",
+          "description": "Edit and continue when an edit moves labels (return addresses on the stack and addresses kept in RAM may then be stale): apply it with a warning, or refuse it."
         },
         "c1403.romListings": {
           "type": "array",

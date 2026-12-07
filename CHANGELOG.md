@@ -18,6 +18,11 @@
   cuasm itself by `tools/cuasm-grammar.js`), comment toggling and breakpoints without
   `debug.allowBreakpointsEverywhere`. A file gets it when it names a cuasm `.cpu`/`.machine` or a cuasm assembly
   reads it (`.asm` stays shared with zasm and sdas until those machines switch to cuasm).
+- PC-1403, edit and continue: F5 sends a cuasm program to the emulator in memory and writes no files (the build task
+  still writes `.bin`, `.dbg.json` and `.tap`); a saved edit goes into the running machine in place, the PC moving with
+  its line, refused when the PC's line is deleted or changed, a warning when labels moved. Settings `c1403.liveApply`
+  (`onSave`, `onEdit`, `manual`) and `c1403.movedLabels` (`apply`, `refuse`), command *Apply Edits*; Build & Load
+  sends the program in memory too. The README says how to change registers and memory while stopped.
 - The extension's README lists known limitations: a keyboard scan cannot be single stepped.
 
 ## [0.1.0] - 2026-12-07

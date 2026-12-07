@@ -24,9 +24,11 @@ function stepInVerbose(session) {
 // ── Calc-U-1403: SC61860, cuasm ─────────────────────────────────────────
 
 // cuasm runs inside the extension, in WebAssembly (cuasm.js, cuasmCheck.js):
-// a build writes what `cuasm --debug` writes, <name>.bin, <name>.dbg.json
-// (the listing) and, with `.machine pc1403` in the source, <name>.tap into
-// the source's folder; nothing on an error. Its diagnostics go to the
+// F5 sends the program to the emulator in memory and edits go into the
+// running machine (edit and continue), writing nothing; the build task
+// writes what `cuasm --debug` writes, <name>.bin, <name>.dbg.json (the
+// listing) and, with `.machine pc1403` in the source, <name>.tap into the
+// source's folder; nothing on an error. Its diagnostics go to the
 // Problems view, also while typing. PC1403.inc comes from the SDK's
 // machines/pc1403/include/, the project has no copy.
 const cuasm1403 = cuasmChecker('c1403', ['pc1403']);

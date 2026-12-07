@@ -20,7 +20,12 @@
 //   inProcess    {assembler: builder} for the assemblers that run inside the
 //                extension (cuasm, cuasmCheck.js): builder.build(file)
 //                assembles, writes the files and shows the diagnostics,
-//                returning {ok, rendered, files}
+//                returning {ok, rendered, files}; builder.program(file)
+//                (optional) assembles for a debug session, writing nothing,
+//                returning {answer, program, texts} (cuasmCheck.js): F5 then
+//                sends the program in memory and edits go into the running
+//                machine (edit and continue, `<type>/apply`, on save by the
+//                setting <type>.liveApply)
 //   assembleCommand(assembler, {file, base, name})
 //                what assembles the source (`file` its absolute path,
 //                `base` its file name; run in its folder) into <name>.bin
@@ -42,6 +47,10 @@ const path = require('path');
 const scaffold = require('./scaffold');
 const sdk = require('./sdk');
 const outdated = require('./outdated');
+const { sourceChanges: cuasmChanges } = require('./cuasm');
+
+// liveApply onEdit: how long after the last keystroke an edit goes in.
+const APPLY_DELAY_MS = 500;
 
 function setting(type, key) {
     return vscode.workspace.getConfiguration(type).get(key);
@@ -156,13 +165,32 @@ function debuggerExtension(product) {
         return task;
     }
 
-    // A configuration's build: `build` ({assembler, file}), or a named task
-    // (`buildTask`, from tasks.json or this extension). Nothing to do without.
+    // The texts each program in memory was assembled from, by its main
+    // source: what `<type>/apply`'s `changes` are counted from. Set when the
+    // program goes to the emulator (a session's start or restart, Build &
+    // Load, an apply).
+    const loaded = new Map();
+
+    // Assembles `file` in memory for a debug session; throws on errors.
+    function inMemory(file, assembler) {
+        const result = builderOf(assembler).program(file);
+        if (!result.program) {
+            const n = result.answer.diagnostics.filter(d => d.severity === 'error').length;
+            throw new Error(`${path.basename(file)}: ${n} error${n === 1 ? '' : 's'}; see the Problems view`);
+        }
+        return result;
+    }
+
+    // A configuration's build: `build` ({assembler, file, inMemory}), or a
+    // named task (`buildTask`, from tasks.json or this extension). Nothing to
+    // do without. With `inMemory`, nothing is written: resolves to the
+    // program ({debugInfo, debugInfoDir}) and the texts it was made from.
     async function build(config) {
         if (config.build) {
             const { assembler, file } = config.build;
             if (!product.assemblers.includes(assembler))
                 throw new Error(`"build.assembler" is ${asQuotedList(product.assemblers)}, not "${assembler}"`);
+            if (config.build.inMemory) return inMemory(file, assembler);
             if (builderOf(assembler)) return buildInProcess(builderOf(assembler), file);
             const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file));
             return runTask(assembleTask(assembler, file, folder));
@@ -232,13 +260,15 @@ function debuggerExtension(product) {
         const file = doc.fileName;
         const stem = file.slice(0, file.length - path.extname(file).length);
         const preset = config.preset || presetFor(file, machine);
+        if (hasDebugBlock(preset) && !config.program)
+            return { ...config, build: { assembler: machine.assembler, file }, preset };
+        // In memory, where the assembler runs in the extension: the resolver
+        // adds debugInfo after the build.
+        const builder = builderOf(machine.assembler);
+        if (builder && builder.program && !config.program)
+            return { ...config, build: { assembler: machine.assembler, file, inMemory: true }, preset, program: { after: 'stopOnEntry' } };
         const program = { bin: stem + '.bin', listing: stem + machine.listing, after: 'stopOnEntry', ...(config.program || {}) };
-        return {
-            ...config,
-            build: { assembler: machine.assembler, file },
-            preset,
-            ...(hasDebugBlock(preset) && !config.program ? {} : { program }),
-        };
+        return { ...config, build: { assembler: machine.assembler, file }, preset, program };
     }
 
     // The user's ROM listings and symbol tables join every session's own; the
@@ -295,7 +325,11 @@ function debuggerExtension(product) {
             if (config.port === undefined) config.port = productSetting('port');
             config = withRomListings(config);
             try {
-                await build(config);
+                const built = await build(config);
+                if (config.build && config.build.inMemory) {
+                    config = { ...config, program: { ...config.program, ...built.program } };
+                    loaded.set(config.build.file, built.texts);
+                }
             } catch (err) {
                 vscode.window.showErrorMessage(`Build: ${err.message || err}`);
                 return undefined;
@@ -352,14 +386,107 @@ function debuggerExtension(product) {
             return;
         }
         try {
-            await build(session.configuration);
+            const config = session.configuration;
+            const built = await build(config);
             // The app loads the configuration's program (maybe from the project
-            // preset's debug: block), or without one sets the machine up again.
-            const result = await session.customRequest(`${type}/load`, {});
+            // preset's debug: block), or without one sets the machine up again;
+            // a program in memory goes with the request.
+            const args = built && config.build.inMemory ? { program: { ...config.program, ...built.program } } : {};
+            const result = await session.customRequest(`${type}/load`, args);
+            if (args.program) loaded.set(config.build.file, built.texts);
             vscode.window.setStatusBarMessage(result && result.start ? `Loaded ${result.start}-${result.end}` : 'Reloaded', 4000);
         } catch (err) {
             vscode.window.showErrorMessage(`Build & Load: ${err.message || err}`);
         }
+    }
+
+    // ── Edit and continue ───────────────────────────────────────────────
+
+    // The sessions of this type, for the edits to go to.
+    const sessions = new Set();
+    const timers = new Map(); // session → pending apply while typing
+    const applying = new Map(); // session → the apply in flight
+
+    // A session whose program is in memory, from `main`.
+    const inMemoryMain = session => {
+        const b = session.configuration.build;
+        return b && b.inMemory ? b.file : undefined;
+    };
+
+    // Puts the edited program into the session's machine in place
+    // (`<type>/apply`, Calc-U's docs/DAP.md, *Edit and continue*): the
+    // changes are counted from the texts of the program loaded last. `how`:
+    // `command` (says when nothing changed), `save` or `edit` (an error or a
+    // refusal goes to the status bar only while typing).
+    async function applyEdits(session, how) {
+        const main = inMemoryMain(session);
+        const before = main && loaded.get(main);
+        if (!before) {
+            if (how === 'command')
+                vscode.window.showWarningMessage(`Apply Edits needs a session started with F5 on a ${product.assemblers.filter(a => builderOf(a) && builderOf(a).program).join(' or ')} source.`);
+            return;
+        }
+        const quiet = how === 'edit';
+        const tell = (text, warn) => quiet || !warn ? vscode.window.setStatusBarMessage(text, 6000)
+                                                    : vscode.window.showWarningMessage(text);
+        let built;
+        try {
+            built = inMemory(main, session.configuration.build.assembler);
+        } catch (err) {
+            tell(`Not applied: ${err.message || err}`, true);
+            return;
+        }
+        const changes = cuasmChanges(before, built.texts);
+        if (!changes.length) {
+            if (how === 'command') tell(`${path.basename(main)}: nothing changed since it was loaded`, false);
+            return;
+        }
+        try {
+            const result = await session.customRequest(`${type}/apply`,
+                { ...built.program, changes, movedLabels: productSetting('movedLabels') || 'apply' });
+            loaded.set(main, built.texts);
+            tell(`Applied ${path.basename(main)}` + (result && result.pc ? `, PC now ${result.pc}` : ''), false);
+        } catch (err) {
+            tell(err.message || String(err), true);
+        }
+    }
+
+    // One apply at a time per session; one more waits, the latest.
+    function queueApply(session, how) {
+        const prev = applying.get(session) || Promise.resolve();
+        const next = prev.then(() => applyEdits(session, how));
+        applying.set(session, next.finally(() => { if (applying.get(session) === next) applying.delete(session); }));
+        return next;
+    }
+
+    // The sessions an edit of `doc` goes to (by <type>.liveApply).
+    function sessionsOf(doc, mode) {
+        if (doc.uri.scheme !== 'file' || (productSetting('liveApply') || 'onSave') !== mode) return [];
+        return [...sessions].filter(s => {
+            const texts = loaded.get(inMemoryMain(s));
+            return texts && texts.has(doc.uri.fsPath);
+        });
+    }
+
+    function watchEdits(context) {
+        context.subscriptions.push(
+            vscode.debug.onDidStartDebugSession(s => { if (s.type === type) sessions.add(s); }),
+            vscode.debug.onDidTerminateDebugSession(s => {
+                sessions.delete(s);
+                clearTimeout(timers.get(s));
+                timers.delete(s);
+            }),
+            vscode.workspace.onDidSaveTextDocument(doc => {
+                for (const s of sessionsOf(doc, 'onSave')) queueApply(s, 'save');
+            }),
+            vscode.workspace.onDidChangeTextDocument(e => {
+                if (!e.contentChanges.length) return;
+                for (const s of sessionsOf(e.document, 'onEdit')) {
+                    clearTimeout(timers.get(s));
+                    timers.set(s, setTimeout(() => { timers.delete(s); queueApply(s, 'edit'); }, APPLY_DELAY_MS));
+                }
+            }),
+            { dispose: () => timers.forEach(t => clearTimeout(t)) });
     }
 
     function reset(kind) {
@@ -374,6 +501,7 @@ function debuggerExtension(product) {
         sdk.init(extensionPath);
         for (const builder of new Set(Object.values(product.inProcess || {}))) builder.activate(context);
         if (product.minVersion) watchHello(context);
+        watchEdits(context);
         context.subscriptions.push(
             vscode.debug.registerDebugAdapterDescriptorFactory(type, {
                 createDebugAdapterDescriptor(session) {
@@ -394,6 +522,10 @@ function debuggerExtension(product) {
                 },
             }),
             vscode.commands.registerCommand(`${type}.buildAndLoad`, buildAndLoad),
+            vscode.commands.registerCommand(`${type}.applyEdits`, () => {
+                const session = activeCalcuSession();
+                if (session) queueApply(session, 'command');
+            }),
             ...Object.entries(product.commands || {}).map(([name, run]) =>
                 vscode.commands.registerCommand(`${type}.${name}`, () => {
                     const session = activeCalcuSession();
