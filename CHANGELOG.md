@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.3.0] - work in progress
+
 ## [0.2.0] - 2026-12-07
 
 - `install.sh` pins cuasm 0.2.0 (binary and WebAssembly build).
