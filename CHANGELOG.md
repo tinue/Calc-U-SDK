@@ -15,3 +15,5 @@
   downloads its checked release binary; the template writes `main.tap` for `CLOAD M` beside `main.bin`, and the
   debugger reads `main.dbg.json`. Older projects keep `"assembler": "sc61"`; `cuasm convert --from sc61` converts
   their sources.
+- PC-1403: far-call labels are no longer cut to 16 characters. Renamed in `PC1403.inc`: `FAR_LCD_CURSOR` →
+  `FAR_LCD_DRAW_CURSOR` (the routine's own name, `LCD_DRAW_CURSOR`, is unchanged).

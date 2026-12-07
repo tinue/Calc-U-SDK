@@ -8001,7 +8001,7 @@ L14F7:
 	jrzm  KEY_WAIT                ; 14F9  3960       no: wait on
 	tsid  0x04                    ; 14FB  D604       cursor blink wanted (FF54 b2)?
 	jrzm  KEY_WAIT                ; 14FD  3964
-	cal   FAR_LCD_CURSOR          ; 14FF  FD54       draw the cursor (B09:4000)
+	cal   FAR_LCD_DRAW_CURSOR     ; 14FF  FD54       draw the cursor (B09:4000)
 	jrm   KEY_WAIT                ; 1501  2D68
 L1503:
 	inca                          ; 1503  42         counter + 1
@@ -8089,7 +8089,7 @@ L156D:
 	cal   KEY_HALT                ; 1573  E4A7       halt until a key or the 512 ms timer
 	jrm   L14A8                   ; 1575  2DCE
 L1577:
-	cal   FAR_LCD_CURSOR          ; 1577  FD54       draw the cursor (B09:4000)
+	cal   FAR_LCD_DRAW_CURSOR     ; 1577  FD54       draw the cursor (B09:4000)
 	jrm   L14A8                   ; 1579  2DD2
 
 
@@ -10551,7 +10551,7 @@ FARCALL_08:
 ; $1D54 - Far call B09:LCD_DRAW_CURSOR (V09_00)
 ; Called from 14FF and 1577.
 ;------------------------------------------------------------------------------
-FAR_LCD_CURSOR:
+FAR_LCD_DRAW_CURSOR:
 	lij   0x00                    ; 1D54  0100       J := 00: vector 4000
 	jrp   FARCALL_09              ; 1D56  2C07
 
@@ -10578,7 +10578,7 @@ FAR_FMT_VALUE:
 
 ;------------------------------------------------------------------------------
 ; $1D5E - Far call into bank 09: calls 40jj there and returns to the caller's bank
-; Jumped to by the stubs FAR_LCD_CURSOR-FAR_FMT_VALUE (1D54-1D5C), the bank 09 slots (1F10) and
+; Jumped to by the stubs FAR_LCD_DRAW_CURSOR-FAR_FMT_VALUE (1D54-1D5C), the bank 09 slots (1F10) and
 ; B08:416B, B0A:40F3, B0B:40E7. As FARCALL_08 with BANK_NEXT := 09.
 ;------------------------------------------------------------------------------
 FARCALL_09:
@@ -10757,7 +10757,7 @@ FARJUMP_09:
 
 ;------------------------------------------------------------------------------
 ; $1E05 - Far jump into bank 0A, vector 40(J)
-; Used by B08:FARJP_WARMSTART (J = 06, B0A:WARM_RESTART). As FARJUMP_08 with
+; Used by B08:FARJP_WARM_RESTART (J = 06, B0A:WARM_RESTART). As FARJUMP_08 with
 ; BANK_NEXT := 0A.
 ;------------------------------------------------------------------------------
 FARJUMP_0A:

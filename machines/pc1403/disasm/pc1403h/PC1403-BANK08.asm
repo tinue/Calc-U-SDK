@@ -359,7 +359,7 @@ V08_07:
 V08_08:
 	jp    DETOK_NEXT              ; 4018  796AFA     6AFA expand the next item; B09:FAR_DETOK_NEXT
 V08_09:
-	jp    DETOK_DISPEND           ; 401B  796AF0     6AF0 expand to FF6C; B09:FAR_DETOK_DEND
+	jp    DETOK_DISPEND           ; 401B  796AF0     6AF0 expand to FF6C; B09:FAR_DETOK_DISPEND
 V08_0A:
 	jp    DECI_PLAIN              ; 401E  794AAF     DECI_PLAIN; ROM:FAR_DECI_PLAIN (1B0C)
 V08_0B:
@@ -405,13 +405,13 @@ V08_1E:
 V08_1F:
 	jp    FN_HYP                  ; 405D  795515     hyperbolic core 5515 (A = 8A-8F); B0B:FAR_FN_HYP
 V08_20:
-	jp    FIND_LINE_BLK           ; 4060  796FC3     6FC3 find the line (18-19); B0A:FAR_FINDLINEBLK
+	jp    FIND_LINE_BLK           ; 4060  796FC3     6FC3 find the line (18-19); B0A:FAR_FIND_LINE_BLK
 V08_21:
 	jp    FIND_LABEL              ; 4063  797014     7014 find the label; B0A:FAR_FIND_LABEL
 V08_22:
 	jp    FIND_LINE               ; 4066  796FB6     FIND_LINE; B09:FAR_FIND_LINE
 V08_23:
-	jp    KW_AREAD_DATA           ; 4069  7972F3     KW_AREAD_DATA; B09:FAR_AREAD_DATA, B0A:FAR_AREAD_DATA
+	jp    KW_AREAD_DATA           ; 4069  7972F3     KW_AREAD_DATA; B09:FAR_KW_AREAD_DATA, B0A:FAR_KW_AREAD_DATA
 V08_24:
 	jp    TOKNAME                 ; 406C  795A0B     5A0B keyword of token 80-EE; B09, B0A
 V08_25:
@@ -488,7 +488,7 @@ V08_41:
 ; (CAL), keeps the angle unit, empties the CPU stack and closes the
 ; serial port.
 ;------------------------------------------------------------------------------
-FARJP_WARMSTART:
+FARJP_WARM_RESTART:
 	lij   0x06                    ; 40E0  0106       J := 06: V0A_02
 	jp    FARJUMP_0A              ; 40E2  791E05     ROM:FARJUMP_0A, no return
 
@@ -707,7 +707,7 @@ FAR_LINENO_ASCII:
 ;------------------------------------------------------------------------------
 ; $4145 - Far call B09:SHOW_INBUF_TXT (V09_19)
 ;------------------------------------------------------------------------------
-FAR_INBUF_TXT:
+FAR_SHOW_INBUF_TXT:
 	lij   0x4B                    ; 4145  014B       B09:SHOW_INBUF_TXT (V09_19) SHOW_INBUF_TXT
 	jrp   L416B                   ; 4147  2C23
 
@@ -6067,7 +6067,7 @@ L5A79:
 L5A80:
 	cal   CLR_FF55                ; 5A80  E848       FF55 b0-b5 := 0
 	orid  0x20                    ; 5A82  D520       FF55 b5 := 1: cursor on
-	call  FAR_INBUF_TXT           ; 5A84  784145     B09:SHOW_INBUF_TXT: line with cursor
+	call  FAR_SHOW_INBUF_TXT      ; 5A84  784145     B09:SHOW_INBUF_TXT: line with cursor
 	rtn                           ; 5A87  37
 
 ; INPUT without a prompt: the line is "?" CR.
@@ -7581,7 +7581,7 @@ L60E8:
 	pop                           ; 60E8  5B
 	cpia  0x09                    ; 60E9  6709       CAL key?
 	jrnzp L60F0                   ; 60EB  2804
-	jp    FARJP_WARMSTART         ; 60ED  7940E0     yes: B0A:WARM_RESTART (CAL mode)
+	jp    FARJP_WARM_RESTART      ; 60ED  7940E0     yes: B0A:WARM_RESTART (CAL mode)
 L60F0:
 	ptc   8,L610F                 ; 60F0  7A08610F   down P-NP BRK mode INS DEL kana SML; ENTER
 	dtc                           ; 60F4  69
@@ -9687,7 +9687,7 @@ L6AE6:
 
 ;------------------------------------------------------------------------------
 ; $6AF0 - Expands tokenized text into internal RAM up to DISP_END (FF6C)
-; Reached through V08_09 (B09:FAR_DETOK_DEND from 52B2 and 580E). Sets FF6B b7 and goes on in
+; Reached through V08_09 (B09:FAR_DETOK_DISPEND from 52B2 and 580E). Sets FF6B b7 and goes on in
 ; DETOK_NEXT. The three entries share one loop: from X+1 each item is written into
 ; internal RAM from (K) on. A character (also 00) goes as it is, FE xx as xx, a token
 ; as its keyword name (B08:TOKNAME_N or 59FA find the table entry; '~' for a token without
@@ -12238,7 +12238,7 @@ L7538:
 	orim  0x02                    ; 7539  6102
 	jrm   L752C                   ; 753B  2D10
 L753D:
-	call  FAR_INBUF_TXT           ; 753D  784145     B09 SHOW_INBUF_TXT: prompt and cursor
+	call  FAR_SHOW_INBUF_TXT      ; 753D  784145     B09 SHOW_INBUF_TXT: prompt and cursor
 	jrm   L7535                   ; 7540  2D0C
 
 
@@ -12488,7 +12488,7 @@ L7608:
 	cal   DP_FF55                 ; 7608  E844       a program line (FF55 b2)?
 	tsid  0x04                    ; 760A  D604
 	jrnzp L7612                   ; 760C  2805       yes: with the line number
-	call  FAR_INBUF_TXT           ; 760E  784145     no: B09 SHOW_INBUF_TXT
+	call  FAR_SHOW_INBUF_TXT      ; 760E  784145     no: B09 SHOW_INBUF_TXT
 L7611:
 	rtn                           ; 7611  37
 L7612:
@@ -12551,7 +12551,7 @@ L763F:
 	lp    0x33                    ; 7643  B3         a program line ((33) b2)?
 	tsim  0x04                    ; 7644  6204
 	jrnzm L7616                   ; 7646  2931       yes: show with the line number
-	call  FAR_INBUF_TXT           ; 7648  784145     B09 SHOW_INBUF_TXT
+	call  FAR_SHOW_INBUF_TXT      ; 7648  784145     B09 SHOW_INBUF_TXT
 	rtn                           ; 764B  37
 
 ; No error pending: INPUT active ((35) b1/b2 with b0 clear)?

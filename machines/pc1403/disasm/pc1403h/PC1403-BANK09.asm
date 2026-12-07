@@ -187,7 +187,7 @@ ANSWER           = 0xFFF8
 ; ROM:CALL_09_4072 (1E5F) with 3C00 = 09, from B0A:4688.
 ;------------------------------------------------------------------------------
 V09_00:
-	jp    LCD_DRAW_CURSOR         ; 4000  79450E     cursor blink (LCD_DRAW_CURSOR), ROM:FAR_LCD_CURSOR
+	jp    LCD_DRAW_CURSOR         ; 4000  79450E     cursor blink (LCD_DRAW_CURSOR), ROM:FAR_LCD_DRAW_CURSOR
 V09_01:
 	jp    SHOW_BUF_X              ; 4003  794584     SHOW_BUF_X, from B08:FAR_SHOW_BUF_X (5B6B)
 V09_02:
@@ -237,7 +237,7 @@ V09_17:
 V09_18:
 	jp    LINENO_ASCII            ; 4048  794867     LINENO_ASCII, B08:FAR_LINENO_ASCII, B0A:FAR_LINENO_ASCII
 V09_19:
-	jp    SHOW_INBUF_TXT          ; 404B  794677     SHOW_INBUF_TXT, from B08:FAR_INBUF_TXT
+	jp    SHOW_INBUF_TXT          ; 404B  794677     SHOW_INBUF_TXT, from B08:FAR_SHOW_INBUF_TXT
 V09_1A:
 	jp    RESULT_OUT              ; 404E  795235     RESULT_OUT, B08:FAR_RESULT_OUT (614A, 6910, 692D)
 V09_1B:
@@ -257,7 +257,7 @@ V09_21:
 V09_22:
 	jp    SIO_PROBE               ; 4066  794BA8     SIO_PROBE, B08:FAR_SIO_PROBE, B0A:FAR_SIO_PROBE
 V09_23:
-	jp    SIO_SEND_PBUF           ; 4069  79587E     SIO_SEND_PBUF, from B0A:FAR_SIO_SENDBUF
+	jp    SIO_SEND_PBUF           ; 4069  79587E     SIO_SEND_PBUF, from B0A:FAR_SIO_SEND_PBUF
 V09_24:
 	jp    NEXT_LINE               ; 406C  795412     NEXT_LINE, from B0A:FAR_NEXT_LINE
 V09_25:
@@ -306,7 +306,7 @@ FAR_DETOK_NEXT:
 ;------------------------------------------------------------------------------
 ; $40A8 - B08:DETOK_DISPEND (V08_09), expand to FF6C; called from 52B2, 580E
 ;------------------------------------------------------------------------------
-FAR_DETOK_DEND:
+FAR_DETOK_DISPEND:
 	lij   0x1B                    ; 40A8  011B       B08:DETOK_DISPEND (V08_09), expand X+1 to FF6C
 	jrp   L40C2                   ; 40AA  2C17
 
@@ -341,7 +341,7 @@ FAR_FIND_LINE:
 ;------------------------------------------------------------------------------
 ; $40B8 - B08:KW_AREAD_DATA (V08_23), KW_AREAD_DATA; called from 4E2A
 ;------------------------------------------------------------------------------
-FAR_AREAD_DATA:
+FAR_KW_AREAD_DATA:
 	lij   0x69                    ; 40B8  0169       B08:KW_AREAD_DATA (V08_23), KW_AREAD_DATA
 	jrp   L40C2                   ; 40BA  2C07
 
@@ -1111,7 +1111,7 @@ SHOW_INBUF:
 
 ;------------------------------------------------------------------------------
 ; $4677 - Shows the input buffer from FEB0 in 24 columns, the cursor kept in view
-; Reached through V09_19 (B08:FAR_INBUF_TXT from 5A84, 753D, 760E, 7648) and from
+; Reached through V09_19 (B08:FAR_SHOW_INBUF_TXT from 5A84, 753D, 760E, 7648) and from
 ; SHOW_INBUF for text without a line number.
 ;  Modified registers: as SHOW_AT_CURSOR
 ;------------------------------------------------------------------------------
@@ -2765,7 +2765,7 @@ L4E17:
 ;  Modified registers: X, A, P, (32) b7; C = 0
 ;------------------------------------------------------------------------------
 SKIP_STMT:
-	call  FAR_AREAD_DATA          ; 4E2A  7840B8     08:72F3: X -> ":" or CR
+	call  FAR_KW_AREAD_DATA       ; 4E2A  7840B8     08:72F3: X -> ":" or CR
 	rc                            ; 4E2D  D1
 L4E2E:
 	rtn                           ; 4E2E  37
@@ -3735,7 +3735,7 @@ L52A8:
 	jrzp  L52B8                   ; 52AC  380B
 	cal   K_SET_10                ; 52AE  EEFE       K := $10
 	cal   LDX_FFF5                ; 52B0  F2EC       X := string start - 1
-	call  FAR_DETOK_DEND          ; 52B2  7840A8     B08 J = 1B: text -> (10-27)?
+	call  FAR_DETOK_DISPEND       ; 52B2  7840A8     B08 J = 1B: text -> (10-27)?
 	call  LCD_PRINT               ; 52B5  784587     show (10-27)
 L52B8:
 	cal   LDX_FFF5_OFS            ; 52B8  F2F3       X := last character
@@ -4987,7 +4987,7 @@ L5807:
 	lp    0x33                    ; 580B  B3
 	ldm                           ; 580C  59
 	push                          ; 580D  34
-	call  FAR_DETOK_DEND          ; 580E  7840A8     B08 6AF0: expand text at X to (10..)?
+	call  FAR_DETOK_DISPEND       ; 580E  7840A8     B08 6AF0: expand text at X to (10..)?
 	lii   0x10                    ; 5811  0010
 	lp    0x00                    ; 5813  80
 	exam                          ; 5814  DB

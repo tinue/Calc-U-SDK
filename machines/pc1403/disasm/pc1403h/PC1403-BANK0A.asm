@@ -393,7 +393,7 @@ FAR_FN_INT:
 FAR_TOKNAME_EF:
 	lij   0x24                    ; 40A4  0124       B08:TOKNAME_EF (V08_0C), keyword of EF token 80-E2
 	jrp   L40CA                   ; 40A6  2C23
-FAR_FINDLINEBLK:
+FAR_FIND_LINE_BLK:
 	lij   0x60                    ; 40A8  0160       B08:FIND_LINE_BLK (V08_20), find the line (18-19)
 	jrp   L40CA                   ; 40AA  2C1F
 FAR_FIND_LABEL:
@@ -401,7 +401,7 @@ FAR_FIND_LABEL:
 	jrp   L40CA                   ; 40AE  2C1B
 FAR_FIND_LINE:
 	.db   0x01,0x66,0x2C,0x17                 ; 40B0  .f,. unreferenced stub: LIJ 66 (B08:FIND_LINE (V08_22))
-FAR_AREAD_DATA:
+FAR_KW_AREAD_DATA:
 	lij   0x69                    ; 40B4  0169       Far call B08:KW_AREAD_DATA (V08_23), skip the statement
 	jrp   L40CA                   ; 40B6  2C13
 FAR_TOKNAME:
@@ -429,7 +429,7 @@ FAR_PRT_INIT:
 FAR_SIO_PROBE:
 	lij   0x66                    ; 40D5  0166       Far call B09:SIO_PROBE (V09_22)
 	jrp   L40F3                   ; 40D7  2C1B
-FAR_SIO_SENDBUF:
+FAR_SIO_SEND_PBUF:
 	lij   0x69                    ; 40D9  0169       Far call B09:SIO_SEND_PBUF (V09_23)
 	jrp   L40F3                   ; 40DB  2C17
 FAR_NEXT_LINE:
@@ -1172,7 +1172,7 @@ PORT_RESTART:
 
 ;------------------------------------------------------------------------------
 ; $4418 - Resets display symbols and ports and enters CAL mode
-; Reached through V0A_02 from B08:FARJP_WARMSTART (40E0), the CAL key in
+; Reached through V0A_02 from B08:FARJP_WARM_RESTART (40E0), the CAL key in
 ; BASIC (B08:60ED). Keeps the angle unit and 303D b0, empties the CPU
 ; stack (R := 5C) and closes the serial port (SIO_CLOSE: RS, ER, RR,
 ; SD off) before PORT_RESTART.
@@ -3127,7 +3127,7 @@ L4C54:
 	cal   LD_Y_FCFF               ; 4C54  E3B9       Y := FD00 - 1
 	call  NUM_TO_ETEXT            ; 4C56  784833     number -> text
 L4C59:
-	call  FAR_SIO_SENDBUF         ; 4C59  7840D9     B09:587E: send FD00 up to CR
+	call  FAR_SIO_SEND_PBUF       ; 4C59  7840D9     B09:587E: send FD00 up to CR
 	jrcm  L4C3E                   ; 4C5C  3B1F
 	call  SIO_SENDEOL             ; 4C5E  784875     end code: CR, LF or CR+LF
 	rtn                           ; 4C61  37
@@ -3369,7 +3369,7 @@ L4D60:
 L4D62:
 	call  SIO_LINE2TXT            ; 4D62  784A94     line -> ASCII text in FD00
 	jrcm  L4D51                   ; 4D65  3B15       ERROR 6: stop
-	call  FAR_SIO_SENDBUF         ; 4D67  7840D9     B09:587E: FD00 up to CR, CS per byte
+	call  FAR_SIO_SEND_PBUF       ; 4D67  7840D9     B09:587E: FD00 up to CR, CS per byte
 	jrcm  SAVE_END                ; 4D6A  3B1B
 	call  SIO_SENDEOL             ; 4D6C  784875     end code: CR, LF or CR+LF
 	jrcm  SAVE_END                ; 4D6F  3B20
@@ -4201,7 +4201,7 @@ SIO_PRINTN:
 L5146:
 	cal   TST_SIO_OPEN            ; 5146  E885       port open (FF9C b7)?
 	jrnzp L514E                   ; 5148  2805
-	call  FAR_AREAD_DATA          ; 514A  7840B4     closed: skip the statement (B08:KW_AREAD_DATA)
+	call  FAR_KW_AREAD_DATA       ; 514A  7840B4     closed: skip the statement (B08:KW_AREAD_DATA)
 	rtn                           ; 514D  37
 L514E:
 	cal   DP_FFA2                 ; 514E  E88F       FFA2 b6: INPUT #1?
@@ -4400,7 +4400,7 @@ L5265:
 	liq   0x04                    ; 5266  1304
 	mvb                           ; 5268  0A
 L5269:
-	call  FAR_SIO_SENDBUF         ; 5269  7840D9     B09:587E: send FD00 up to CR
+	call  FAR_SIO_SEND_PBUF       ; 5269  7840D9     B09:587E: send FD00 up to CR
 	jrcm  L51F8                   ; 526C  3B75       BREAK: end
 	call  SIO_SENDEOL             ; 526E  784875     then the line end
 	jrcm  L51F8                   ; 5271  3B7A
@@ -5820,7 +5820,7 @@ L5A1B:
 L5A28:
 	cal   BCD_TO_LINENO           ; 5A28  F602       line number -> binary (ROM 1602)
 	jrcm  L5A1A                   ; 5A2A  3B11
-	call  FAR_FINDLINEBLK         ; 5A2C  7840A8     B08:6FC3 via 40A8: find the line
+	call  FAR_FIND_LINE_BLK       ; 5A2C  7840A8     B08:6FC3 via 40A8: find the line
 	jrcm  L5A1A                   ; 5A2F  3B16       line not found: return with C
 	lia   0x02                    ; 5A31  0202
 	lib   0x00                    ; 5A33  0300
@@ -10547,7 +10547,7 @@ L70E7:
 	jrzp  L70FD                   ; 70EA  3812       yes: from the first line
 	cal   BCD_TO_LINENO           ; 70EC  F602       line number -> binary (ROM 1602)
 	jrcm  L70E6                   ; 70EE  3B09       bad line number: C
-	call  FAR_FINDLINEBLK         ; 70F0  7840A8     B08:6FC3 via 40A8: find the line
+	call  FAR_FIND_LINE_BLK       ; 70F0  7840A8     B08:6FC3 via 40A8: find the line
 	jrcm  L70E6                   ; 70F3  3B0E       line not found: C
 	lia   0x02                    ; 70F5  0202
 	lib   0x00                    ; 70F7  0300
@@ -12061,7 +12061,7 @@ L78E9:
 	sc                            ; 78EB  D0
 	rtn                           ; 78EC  37
 L78ED:
-	call  FAR_AREAD_DATA          ; 78ED  7840B4     B08:4069: skip the rest of the statement
+	call  FAR_KW_AREAD_DATA       ; 78ED  7840B4     B08:4069: skip the rest of the statement
 L78F0:
 	cal   SIO_RS_OFF              ; 78F0  F42A
 	rc                            ; 78F2  D1
