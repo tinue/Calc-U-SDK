@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.9.0] - work in progress
+
 ## [0.5.0] - 2026-12-08
 - `install.sh` pins cuasm 0.7.0 (binary and WebAssembly build), which adds the disassembler (`cuasm disasm`),
   the undocumented Z80 instructions (`.cpu z80u`), the undocumented LH5801 `vej 0xF8` … `vej 0xFE`, and the
