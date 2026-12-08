@@ -24,6 +24,15 @@ next:
   after_bump: ["python3 tools/sync_testkit_version.py"]
   extra_files: [python/pyproject.toml, python/uv.lock]
 
+# cuasm, by install.sh: `release pin cuasm` once Calc-U-Asm has its release. The script checks the
+# commit and every asset's SHA-256; the new toolchain then passes tools/check.
+pins:
+  - name: cuasm
+    repo: tinue/Calc-U-Asm
+    read: { file: install.sh, regex: '(?m)^CUASM_RELEASE=(\S+)' }
+    update: tools/pin-cuasm.sh {tag} {commit} && ./install.sh --tools-only && tools/check
+    files: [install.sh]
+
 checks:
   - ./install.sh --tools-only
   - tools/check
