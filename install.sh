@@ -9,8 +9,8 @@
 # 2. Builds the assemblers into toolchain/bin (git-ignored), from pinned
 #    upstream versions, and copies each tool's licence to toolchain/licenses/:
 #
-#    cuasm       Calc-U-Asm, the SDK's assembler (SC61860 and LH5801/LH5803 now;
-#                Z80 to follow), github.com/tinue/Calc-U-Asm (GPL-3.0): built
+#    cuasm       Calc-U-Asm, the SDK's assembler (SC61860, LH5801/LH5803 and
+#                Z80), github.com/tinue/Calc-U-Asm (GPL-3.0): built
 #                with cargo from the pinned commit; without cargo, that
 #                commit's release binary, checked against its pinned SHA-256
 #    cuasm-wasm  the same cuasm in WebAssembly, which the VS Code extension
@@ -20,16 +20,17 @@
 #                cuasm and the extension together, CUASM_WASM_DIR names a
 #                local build instead (Calc-U-Asm's tools/build-wasm.sh:
 #                target/cuasm-wasm); never for a release
-#    zasm        Z80 (PC-1600), github.com/Megatokio/zasm (BSD-2-Clause)
+#    zasm        Z80 (PC-1600) projects made before cuasm,
+#                github.com/Megatokio/zasm (BSD-2-Clause)
 #    sdaslh5801, sdld, makebin
-#                LH5801/LH5803 (PC-1500, PC-1600's LH5803), from
+#                LH5801/LH5803 (PC-1500, PC-1600's LH5803) projects made
+#                before cuasm, from
 #                github.com/pchambre/sdcc-pc1500, only those parts (sdas and
 #                sdld GPL-3.0, makebin zlib)
 #
-#    zasm serves the PC-1600's Z80 until cuasm covers it; the sdcc tools only
-#    build LH5801 projects made before cuasm took the LH5801 over. A later
-#    release drops both. An sc61 an earlier install.sh built
-#    is removed.
+#    zasm and the sdcc tools only build projects made before cuasm took the
+#    Z80 and the LH5801 over; a later release drops both. An sc61 an earlier
+#    install.sh built is removed.
 # 3. VS Code: offers to uninstall the extensions the SDK's replaced
 #    (Calc-U-1403 Debugger, Calc-U-1600 Debugger: the same debug types), then
 #    installs the SDK's (tools/install_vscode_extension.sh). Needs the `code`
@@ -45,12 +46,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=69cfb29b4f1df1d03f337a643e4567f405f54cee33e2bae70e0ef9b191c62fdd
-CUASM_RELEASE=v0.3.0                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=5211933327bf3e442db2c0d59ea33cd95d85e6329c241eef89a729b01918eb2a
-CUASM_SHA256_linux_x86_64=23e446ef927e298854eda5232d4630698c11b02fdc2cb4a33c82c1a2bc8c29a9
-CUASM_SHA256_linux_aarch64=f1dac124dc375801f9e5c74c6bf88f625fefcb5e3348d0fb7a8db9b13b9d3257
-CUASM_WASM_SHA256=01054cfb183b31d5ef848fd781d925e2ec7e8320696764073e677e62a4e288d5   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_COMMIT=ab4012fc4d7e5b5dacd38834d5a44984942b119a495bac53c758589c84791769
+CUASM_RELEASE=v0.4.0                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=35dba3821db666a00f35458a8b958a30a3d3793f534825b84125925961a1add5
+CUASM_SHA256_linux_x86_64=7161cacc93f1b6429f8d344caa9b1734229e7f33a6fa8d66f185a75d293fc5da
+CUASM_SHA256_linux_aarch64=5e5f2967746c1332161d06be5f6c01124cd49a62f4a8a240f4d24d0525703469
+CUASM_WASM_SHA256=8f1813f06c750c748946596698fa030e0633961ea293c0483ffbfc65946bca2e   # cuasm-wasm.tar.gz of CUASM_RELEASE
 ZASM_REPO=https://github.com/Megatokio/zasm
 ZASM_COMMIT=3580ebbc67f6da0c6cb60b2dde6c4f452c28ca7e         # 4.5.0-3
 SDCC_REPO=https://github.com/pchambre/sdcc-pc1500
