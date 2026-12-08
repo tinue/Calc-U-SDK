@@ -4,8 +4,8 @@
 // not.
 //
 // - build(file): assembles `file` and writes what `cuasm --debug file`
-//   writes (<name>.bin, <name>.dbg.json and, with .machine, the loadable
-//   file: <name>.tap, .ce158.bin or .pc1600.bin); the diagnostics go to the
+//   writes (<name>.bin and <name>.dbg.json; no loadable file: sde adds the
+//   header the .machine loads); the diagnostics go to the
 //   Problems view (source "cuasm"). The Build task's way.
 // - program(file): assembles `file` for a debug session, writing nothing:
 //   {answer, program: {debugInfo, debugInfoDir} (the record with its bytes,

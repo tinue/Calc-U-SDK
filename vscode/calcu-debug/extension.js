@@ -23,9 +23,10 @@ function stepInVerbose(session) {
 // cuasm runs inside the extension, in WebAssembly (cuasm.js, cuasmCheck.js):
 // F5 sends the program to the emulator in memory and edits go into the
 // running machine (edit and continue), writing nothing; the build task
-// writes what `cuasm --debug` writes, <name>.bin, <name>.dbg.json (the
-// listing) and, with `.machine pc1403` in the source, <name>.tap into the
-// source's folder; nothing on an error. Its diagnostics go to the
+// writes what `cuasm --debug` writes, <name>.bin and <name>.dbg.json (the
+// listing), into the source's folder; nothing on an error. cuasm writes no
+// tape or header: `sde put <name>.asm` sends the source in the form its
+// `.machine` loads. Its diagnostics go to the
 // Problems view, also while typing. PC1403.inc comes from the SDK's
 // machines/pc1403/include/, the project has no copy.
 const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1403'], cpus: ['sc61860'] });
@@ -52,8 +53,8 @@ const calcu1403 = debuggerExtension({
 
 // cuasm as for Calc-U-1403: the PC-1600's Z80 (`.cpu z80`, `.machine
 // pc1600`), LH5801 sources (`.cpu lh5801`, `.machine pc1500`) and the
-// PC-1600's LH5803 (`.cpu lh5803`); with `.machine pc1600` the build also
-// writes <name>.pc1600.bin, with `.machine pc1500` <name>.ce158.bin.
+// PC-1600's LH5803 (`.cpu lh5803`); the build writes the plain bytes, as
+// there (sde adds the PC-1600 or CE-158 header).
 // PC1600.inc, PC1500.inc and the LH5803 includes come from the SDK's
 // machines/pc1600/include/ and machines/pc1500/include/.
 const cuasm1600 = cuasmChecker('c1600', { machines: ['pc1500', 'pc1600'], cpus: ['z80', 'lh5801', 'lh5803'] });

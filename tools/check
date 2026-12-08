@@ -7,8 +7,8 @@
              then of $CALCU_ROM_DUMPS (separated by ":"), then beside the SDK, then in ../../sharp/*/ from the
              SDK (calc-u/Calc-U-SDK beside sharp/PC-1403/PC-1403-ROM, sharp/PC-1600/PC-1600-ROM, ...)
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
-             machine's include/ folder as the extension does (cuasm -I), and writes the debug info and, with
-             a .machine, the loadable file;
+             machine's include/ folder as the extension does (cuasm -I), and writes the debug info (cuasm
+             writes no loadable file: sde adds the header the .machine loads);
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
              (the sources are found by the MD5s in the include's header): a label or equate of that name there;
@@ -39,20 +39,6 @@ from pathlib import Path
 SDK = Path(__file__).resolve().parent.parent
 BIN = SDK / "toolchain" / "bin"
 MACHINES = SDK / "machines"
-# The loadable file cuasm writes beside <name>.bin for a source with `.machine <m>` (and `.cpu <c>`: the
-# PC-1600's LH5803 loads through the CE-158).
-LOADABLE = {"pc1403": ".tap", "pc1500": ".ce158.bin", "pc1600": ".pc1600.bin", ("pc1600", "lh5803"): ".ce158.bin"}
-MACHINE_RE = re.compile(r"^[ \t]*\.machine[ \t]+(\w+)", re.M | re.I)
-CPU_RE = re.compile(r"^[ \t]*\.cpu[ \t]+(\w+)", re.M | re.I)
-
-
-def loadable(text):
-    """The loadable file's extension for a cuasm source's text, None without `.machine`."""
-    m = MACHINE_RE.search(text)
-    if not m:
-        return None
-    machine, c = m.group(1).lower(), CPU_RE.search(text)
-    return LOADABLE.get((machine, c and c.group(1).lower()), LOADABLE[machine])
 
 failures = []
 
@@ -73,7 +59,7 @@ def tool(name):
 
 
 def cuasm_argv(src_name, include_dirs):
-    """cuasm --debug: <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (LOADABLE)."""
+    """cuasm --debug: <name>.bin and <name>.dbg.json."""
     return [tool("cuasm"), "--debug", *(a for d in include_dirs for a in ("-I", str(d))), src_name]
 
 
@@ -188,8 +174,7 @@ def check_templates():
                 img, err = assemble(filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
                 if not err:
                     stem = filled.stem
-                    err = [f"no {stem}{x}" for x in (".dbg.json", loadable(text))
-                           if x and not (tdp / "out" / f"{stem}{x}").is_file()] or None
+                    err = [f"no {stem}.dbg.json"] if not (tdp / "out" / f"{stem}.dbg.json").is_file() else None
             if err:
                 fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
             else:
