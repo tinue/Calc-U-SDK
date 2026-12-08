@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.5.0] - work in progress
+
 ## [0.4.0] - 2026-12-08
 
 - `install.sh` pins cuasm 0.4.0 (binary and WebAssembly build), which adds the Z80.
