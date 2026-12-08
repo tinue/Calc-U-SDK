@@ -1,7 +1,7 @@
 # To do
 
-Open questions left from building the SDK (2026-12-06). The disassemblies and includes are fixed in the ROM-Dev
-repositories and exported again (CLAUDE.md); the apps' items are Calc-U's.
+Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev repositories and exported again
+(CLAUDE.md); the apps' items are Calc-U's, cuasm's are in Calc-U-Asm's TODO.md.
 
 ## PC-1600 (PC-1600-ROM-Dev)
 
@@ -9,16 +9,32 @@ repositories and exported again (CLAUDE.md); the apps' items are Calc-U's.
   T_SWAIT name different routines in the two banks. They are left out of `PC1600*.inc` (listed in its header); rename
   one of each pair, then they can go in.
 - **CE-1600P banks B4 and B5** are not in the includes.
-- **OLD `TIMESTOK`:** NEW has it at 37EC; its address in the OLD ROM is not identified.
-- **PC-1600-ROM's `disasm/`** is older than `machines/pc1600/disasm/` here (the trampolines are renamed, e.g.
-  `PRINT_T` is now `K_PRINT_T`). Removing the ROM repositories' `disasm/` is still to be decided.
+- **OLD `TIMESTOK`:** NEW has it at 37EC (`PC1600-NEW.inc`); its address in the OLD ROM is not identified.
 
 ## PC-1500 (PC-1600-ROM-Dev)
 
 - **CE-158 `TRACE`** at 788E against the system ROM's `TRACE_PARAM`: which name is right, and whether both belong in
-  the includes.
-- **No LH5810 I/O names** in the PC-1500 `.ann`, so `PC1500*.inc` has no I/O ports.
-- **Long comments wrap** in the generated sources and includes.
+  the includes (`CE158.inc` leaves `TRACE` out, under "Not here").
+- **No LH5810 I/O names** in the PC-1500 `.ann`, so `PC1500*.inc` has no LH5810 ports (its I/O section has the
+  CE-150's registers only; `CE158.inc` has F00B–F00F from the CE-158's source).
+- **Long comments** in the generated sources and includes are not wrapped: some lines run past 200 characters
+  (`PC-1500-A03.asm`, `PC1500.inc`).
+
+## ROM repositories
+
+- **`disasm/` in PC-1403-ROM, PC-1500-ROM and PC-1600-ROM** holds the same sources as `machines/*/disasm/` here.
+  Whether the ROM repositories keep their copy is to be decided.
+
+## Documentation
+
+- **README** lists "PC-1401, PC-1402 to follow" for the SC61860 row; Calc-U-1403 0.2.0 runs both. Whether the SDK
+  supports them (templates, includes) is to be settled before the row changes.
+
+## The extension
+
+- **The `.vsix` packs `machines/*/disasm`** with its `.dbg.json` files: 27 files, about 10 MB of the package's 28 MB
+  unpacked (5.8 MB packed). Without them the ROM sources still place their lines, by the addresses in their
+  comments, but without tables and texts; whether to slim the package is open.
 
 ## Calc-U apps and the test kit
 

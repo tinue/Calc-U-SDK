@@ -33,8 +33,8 @@ function load(dirs) {
 }
 
 // The folders the module may be in: the extension's own, then the SDK's.
-function folders(extensionPath, sdkRoot) {
-    return [path.join(extensionPath, 'cuasm'), sdkRoot && path.join(sdkRoot, 'toolchain', 'wasm')];
+function folders(extensionPath, filesRoot) {
+    return [path.join(extensionPath, 'cuasm'), path.join(filesRoot, 'toolchain', 'wasm')];
 }
 
 function readDisk(p) {

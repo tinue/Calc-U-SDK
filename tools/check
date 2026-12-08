@@ -2,11 +2,13 @@
 """The SDK's check: its ROM sources, templates and includes, with the toolchain of install.sh.
 
   sources    every machines/*/disasm/**/*.asm reassembles to the image whose MD5 its header names (the MD5 the
-             debugger binds it by); where the dump the header names is found (the ROM repositories cloned beside
-             the SDK, or in the folders of --dumps), that dump has the same MD5
+             debugger binds it by); where the dump the header names is found, that dump has the same MD5. The
+             ROM repositories (PC-1403-ROM, PC-1500-ROM, PC-1600-ROM) are looked for in the folders of --dumps,
+             then of $CALCU_ROM_DUMPS (separated by ":"), then beside the SDK, then in ../../sharp/*/ from the
+             SDK (calc-u/Calc-U-SDK beside sharp/PC-1403/PC-1403-ROM, sharp/PC-1600/PC-1600-ROM, ...)
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
-             machine's include/ folder as the extension does (cuasm -I), and writes the debug info and, with
-             a .machine, the loadable file;
+             machine's include/ folder as the extension does (cuasm -I), and writes the debug info (cuasm
+             writes no loadable file: sde adds the header the .machine loads);
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
              (the sources are found by the MD5s in the include's header): a label or equate of that name there;
@@ -26,6 +28,7 @@ Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node 
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -36,20 +39,6 @@ from pathlib import Path
 SDK = Path(__file__).resolve().parent.parent
 BIN = SDK / "toolchain" / "bin"
 MACHINES = SDK / "machines"
-# The loadable file cuasm writes beside <name>.bin for a source with `.machine <m>` (and `.cpu <c>`: the
-# PC-1600's LH5803 loads through the CE-158).
-LOADABLE = {"pc1403": ".tap", "pc1500": ".ce158.bin", "pc1600": ".pc1600.bin", ("pc1600", "lh5803"): ".ce158.bin"}
-MACHINE_RE = re.compile(r"^[ \t]*\.machine[ \t]+(\w+)", re.M | re.I)
-CPU_RE = re.compile(r"^[ \t]*\.cpu[ \t]+(\w+)", re.M | re.I)
-
-
-def loadable(text):
-    """The loadable file's extension for a cuasm source's text, None without `.machine`."""
-    m = MACHINE_RE.search(text)
-    if not m:
-        return None
-    machine, c = m.group(1).lower(), CPU_RE.search(text)
-    return LOADABLE.get((machine, c and c.group(1).lower()), LOADABLE[machine])
 
 failures = []
 
@@ -70,7 +59,7 @@ def tool(name):
 
 
 def cuasm_argv(src_name, include_dirs):
-    """cuasm --debug: <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (LOADABLE)."""
+    """cuasm --debug: <name>.bin and <name>.dbg.json."""
     return [tool("cuasm"), "--debug", *(a for d in include_dirs for a in ("-I", str(d))), src_name]
 
 
@@ -107,14 +96,17 @@ def rom_sources():
 
 
 def dump_roots(extra):
-    roots = [Path(d).expanduser() for d in extra]
+    """The folders that may hold the ROM repositories, in the order the module's doc gives."""
+    env = [d for d in os.environ.get("CALCU_ROM_DUMPS", "").split(os.pathsep) if d]
+    roots = [Path(d).expanduser() for d in extra + env]
     roots.append(SDK.parent)
-    roots += sorted((Path.home() / "Development" / "sharp").glob("*"))
+    roots += sorted((SDK.parent.parent / "sharp").glob("*"))
     return [r for r in roots if r.is_dir()]
 
 
 def check_sources(dumps):
     roots = dump_roots(dumps)
+    compared, missing = 0, {}  # missing: {repository: sources whose dump is not compared}
     for src in rom_sources():
         rel = src.relative_to(SDK)
         head = header(src)
@@ -139,10 +131,18 @@ def check_sources(dumps):
                 if hashlib.md5(found.read_bytes()).hexdigest() != md5:
                     fail(f"{rel}: the dump {found} does not have the header's MD5")
                     continue
+                compared += 1
                 note = f", = {dump.group(1)}"
             else:
-                note = f" ({dump.group(1).split('/')[0]} not found: dump not compared)"
+                repo = dump.group(1).split("/")[0]
+                missing[repo] = missing.get(repo, 0) + 1
+                note = ", dump not compared"
         print(f"ok   {rel}: byte-identical ({len(img)} bytes{note})")
+    print(f"     {compared} dump(s) compared")
+    if missing:
+        print(f"NOTE not found: {', '.join(f'{r} ({n} dumps)' for r, n in sorted(missing.items()))}, not compared. "
+              "Clone the ROM repositories beside the SDK or in ../../sharp/*/, or name their folder with --dumps "
+              "or $CALCU_ROM_DUMPS.")
 
 
 # ── templates ────────────────────────────────────────────────────────────
@@ -174,8 +174,7 @@ def check_templates():
                 img, err = assemble(filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
                 if not err:
                     stem = filled.stem
-                    err = [f"no {stem}{x}" for x in (".dbg.json", loadable(text))
-                           if x and not (tdp / "out" / f"{stem}{x}").is_file()] or None
+                    err = [f"no {stem}.dbg.json"] if not (tdp / "out" / f"{stem}.dbg.json").is_file() else None
             if err:
                 fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
             else:

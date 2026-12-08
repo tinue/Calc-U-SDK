@@ -10,12 +10,9 @@ ROM disassemblies (machines/*/disasm/) and includes (machines/*/include/)
   comments of Jeff Birt's disassemblies (github.com/Jeff-Birt/Sharp_PC-1500_ROM_Disassembly, .../Sharp_CE-158),
   corrected and checked; his repositories state no licence. See machines/pc1500/disasm/README.md.
 
-Tools built by install.sh (not part of this repository; each keeps its licence, copied to toolchain/licenses/)
-  zasm        (c) Günter Woigk (Kio), github.com/Megatokio/zasm, BSD 2-Clause License.
-  sdaslh5801, sdld
-              ASxxxx by Alan R. Baldwin, as in SDCC, with the LH5801 port of github.com/pchambre/sdcc-pc1500,
-              GNU General Public License v3.
-  makebin     (c) Michael Hope, Borut Razem and others (SDCC), zlib license.
+Tools built by install.sh (not part of this repository; it keeps its licence, copied to toolchain/licenses/)
+  cuasm       Calc-U-Asm, github.com/tinue/Calc-U-Asm (also cuasm-wasm, packed into the .vsix),
+              GNU General Public License v3 or later.
 
 Python test kit (python/calcu_testkit/, guide docs/testing/)
   Developed together with spellbound. The run report (python/calcu_testkit/report.py) is spellbound's, fitted to

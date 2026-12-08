@@ -4,11 +4,19 @@
 ; C0C5H and stops at `start`. An edit saved goes into the running machine
 ; in place; Build & Load (Cmd+Alt+L / Ctrl+Alt+L) starts it again.
 ;
+; It shows HELLO, WORLD! with the ROM's display routines until a key is
+; pressed, then returns to BASIC.
+;
 ; In a terminal,
 ;   cuasm --debug -I <SDK>/machines/pc1600/include {{name}}.asm
 ; writes {{name}}.bin and its debug info {{name}}.dbg.json for the
 ; debugger, and {{name}}.pc1600.bin, the file for a real PC-1600 (sde put
-; sends it), which starts at `start`.
+; sends it).
+;
+; .entry puts `start` into the PC-1600 file as its run address: the machine
+; starts the program as soon as it is loaded. .usage is the line a tool
+; shows after loading, how to start it again; {start} is the label's
+; address in hex.
 
         .cpu     z80
         .machine pc1600
@@ -20,12 +28,16 @@
 
         .org     0xC0C5
         .entry   start
+        .usage   "CALL &{start}"
 
 start:
         call CLS            ; clear the display
+        ld   de, 0x0000     ; D = column, E = row: the top left
+        call CRSRSET        ; the text cursor there
         ld   de, hello
         xor  a
         call PRTASTR        ; print the text at DE up to the byte in A
+        call KEYGET         ; wait for a key
         ret
 
-hello:  .db  "Hello from {{name}}", 0
+hello:  .db  "HELLO, WORLD!", 0

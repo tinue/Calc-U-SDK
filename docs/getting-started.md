@@ -4,17 +4,15 @@
 
 - A Calc-U app: Calc-U-1403 (PC-1403H, PC-1403, PC-1401, PC-1402) or Calc-U-1600 (PC-1500, PC-1500A, PC-1600), from
   https://calc-u.org. Nothing else of Calc-U is needed.
-- VS Code, `python3`, `git`, `curl`, `make` and a C/C++ compiler (macOS: `xcode-select --install`; Debian/Ubuntu:
-  `sudo apt install build-essential zlib1g-dev git curl python3`). Windows: use WSL.
+- VS Code, `python3`, `git` and `curl` (Debian/Ubuntu: `sudo apt install git curl python3`). Windows: use WSL.
 
 ```sh
 git clone https://github.com/tinue/Calc-U-SDK.git && cd Calc-U-SDK
-./install.sh       # the apps found, the assemblers (toolchain/bin), the debugger extension
+./install.sh       # the apps found, cuasm (toolchain/bin), the debugger extension
 tools/check        # optional: everything assembles
 ```
 
-`install.sh` reports the Calc-U apps it finds, but never installs one. It offers to uninstall the older extensions
-*Calc-U-1403 Debugger* and *Calc-U-1600 Debugger*, which the new one replaces. VS Code's `code` command must be on the
+`install.sh` reports the Calc-U apps it finds, but never installs one. VS Code's `code` command must be on the
 PATH (macOS: Command Palette ▸ *Shell Command: Install 'code' command in PATH*). A launch configuration made by an older
 SDK is offered for deleting when you open its folder; *Create Debug Project…* makes it again.
 

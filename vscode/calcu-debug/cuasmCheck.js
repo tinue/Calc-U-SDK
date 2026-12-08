@@ -4,8 +4,8 @@
 // not.
 //
 // - build(file): assembles `file` and writes what `cuasm --debug file`
-//   writes (<name>.bin, <name>.dbg.json and, with .machine, the loadable
-//   file: <name>.tap, .ce158.bin or .pc1600.bin); the diagnostics go to the
+//   writes (<name>.bin and <name>.dbg.json; no loadable file: sde adds the
+//   header the .machine loads); the diagnostics go to the
 //   Problems view (source "cuasm"). The Build task's way.
 // - program(file): assembles `file` for a debug session, writing nothing:
 //   {answer, program: {debugInfo, debugInfoDir} (the record with its bytes,
@@ -17,8 +17,8 @@
 //   again, nothing written. A file belongs to the main sources whose last
 //   assembly read it (an include); a source no assembly has read yet is
 //   checked as a main source of its own when it names one of the checker's
-//   CPUs or machines (and the module has it), so sources of other
-//   assemblers (zasm, sdas) and of the other product are left alone.
+//   CPUs or machines (and the module has it), so the sources of the other
+//   product are left alone.
 // - Includes are found beside the including file, then in the folders of
 //   the setting <type>.includeDirs, then in the SDK's include folder of each
 //   of the product's machines (machines/<m>/include/): a project needs no
@@ -34,11 +34,10 @@
 //   (machines/<m>/disasm/, cuasm sources) define it: they are assembled
 //   once, the first time (those that name one of the checker's CPUs or
 //   machines).
-// - The language `cuasm` (highlighting, breakpoints): given to a file when
-//   it is opened, if it is a .asm that names a .cpu or .machine of the
-//   module or an assembly read it, and to the open files an assembly reads. `.asm` is
-//   shared with zasm and sdas (projects made before cuasm), so the language
-//   does not go by file extension yet.
+// - The language `cuasm` (highlighting, breakpoints) goes to every .asm by
+//   its extension (package.json); a file of another extension gets it when
+//   an assembly reads it (an include), when it is opened or the assembly
+//   runs.
 'use strict';
 const vscode = require('vscode');
 const path = require('path');
@@ -68,7 +67,7 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
     let ownSource = null; // RegExp: a source that names one of this checker's CPUs or machines the module has
 
     let loadedModule = null;
-    const module = () => loadedModule ??= cuasm.load(cuasm.folders(extensionPath, sdk.sdkRoot()));
+    const module = () => loadedModule ??= cuasm.load(cuasm.folders(extensionPath, sdk.filesRoot()));
 
     function includeDirs() {
         const own = vscode.workspace.getConfiguration(type).get('includeDirs') || [];
@@ -140,8 +139,13 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
     }
 
     function onOpen(doc) {
-        if (mainsOf(doc).length) claim(doc);
+        if (readByAssembly(doc)) claim(doc);
         onDocument(doc);
+    }
+
+    // Whether an assembly read `doc`.
+    function readByAssembly(doc) {
+        return doc.uri.scheme === 'file' && [...answers.values()].some(a => a.sources.includes(doc.uri.fsPath));
     }
 
     // Assembles `file`, shows the diagnostics and writes the files; resolves

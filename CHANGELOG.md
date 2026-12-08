@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0] - 2026-12-08
+
+- `install.sh` pins cuasm 0.9.0 (binary and WebAssembly build): `.entry` under `.machine pc1403` is accepted as the
+  program's start address for tools (`sde put` shows "To start it, type CALL &XXXX"); the tape does not change.
+- The extension highlights cuasm's `.usage` (how to start the program; `sde put` prints it).
+- The program templates (PC-1403H, PC-1500A, PC-1600) show HELLO, WORLD! with the ROM's display routine until a key
+  is pressed, and declare `.entry` and `.usage`.
+- **Breaking:** the SDK's tools and extension assemble with cuasm only. A project written for the old assemblers
+  (sc61, sdas, zasm) is no longer built: convert its sources with
+  `cuasm convert --from sc61|sdas|zasm X.asm -o X-cuasm.asm`.
+- `install.sh` builds cuasm only (no zasm, sdaslh5801, sdld, makebin; no C compiler or `make` needed); the old
+  assemblers' binaries an earlier `install.sh` left in `toolchain/bin` are not used: delete them. Neither
+  `install.sh` nor the extension asks any longer about the Calc-U-1403/1600 Debugger extensions;
+  `install.sh --yes` is gone.
+- The extension: every `.asm` file has the `cuasm` language, by its extension; "Debug current file" takes `.asm`
+  files only. `"assembler"` in a launch configuration or task is `cuasm` only; the settings `c1600.zasmPath`,
+  `c1600.sdccBinPath` and `calcu.sdkPath` and the zasm/sdas problem matchers are gone. `source` is gone from a
+  launch configuration's `program` and `listings` and from `c1403.romListings` / `c1600.romListings` (cuasm's debug
+  info names its sources).
+- `tools/check` finds the ROM repositories through `--dumps`, `$CALCU_ROM_DUMPS`, beside the SDK or in
+  `../../sharp/*/`, and says once which it did not find.
+- The launch configuration format is 0.9.0 (`"sdkVersion": "0.9.0"`): an older configuration is offered for
+  deleting.
+
 ## [0.5.0] - 2026-12-08
 - `install.sh` pins cuasm 0.7.0 (binary and WebAssembly build), which adds the disassembler (`cuasm disasm`),
   the undocumented Z80 instructions (`.cpu z80u`), the undocumented LH5801 `vej 0xF8` … `vej 0xFE`, and the

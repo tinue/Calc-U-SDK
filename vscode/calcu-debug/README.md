@@ -4,10 +4,9 @@ Debugs machine code on the Calc-U emulators:
 - **Calc-U-1403:** SC61860 on the PC-1403H, PC-1403, PC-1401 and PC-1402 (debug type `c1403`)
 - **Calc-U-1600:** LH5801 on the PC-1500 / 1500A; Z80 (SC7852) and LH5803 on the PC-1600 (debug type `c1600`)
 
-It is part of [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK) and replaces the two extensions Calc-U-1403 Debugger
-and Calc-U-1600 Debugger: they claim the same debug types, so the extension (and `install.sh`) offers to uninstall
-them. A launch configuration it wrote carries `"sdkVersion"`; one without it, or of an older format, was made by an
-older SDK (e.g. it builds with sc61): the extension offers to delete it and to create the project again.
+It is part of [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK). A launch configuration it wrote carries
+`"sdkVersion"`; one without it, or of an older format, no longer works: the extension offers to delete it and to
+create the project again.
 
 The debug adapter runs inside the emulator, as a DAP server on 127.0.0.1 (the app's Settings ▸ Debugger). This
 extension connects to it and provides:
@@ -17,10 +16,9 @@ extension connects to it and provides:
   step into ROM code that no listing or ROM source covers (e.g. the PC-1401's) shows a disassembly made on the fly.
 - **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (cuasm)*, *on
   PC-1600 (cuasm)*, *on PC-1500A (cuasm)*, and *Reset and stop*.
-- **Builds** with cuasm (SC61860, LH5801/LH5803, Z80); zasm and sdaslh5801 for Z80 and LH5801 projects made before cuasm. No `tasks.json` is needed. cuasm runs
-  inside the extension, in WebAssembly (the `.vsix` brings it): it assembles what the editors show, saved or not, and
-  **checks cuasm sources while typing**, with each error and warning in the Problems view, also in an included file.
-  zasm and sdaslh5801 come from the SDK's `install.sh` and report through problem matchers. With `.machine pc1500`
+- **Builds** with cuasm (SC61860, LH5801/LH5803, Z80). No `tasks.json` is needed. cuasm runs inside the extension, in
+  WebAssembly (the `.vsix` brings it): it assembles what the editors show, saved or not, and **checks cuasm sources
+  while typing**, with each error and warning in the Problems view, also in an included file. With `.machine pc1500`
   the build also writes `<name>.ce158.bin`, the CE-158 file for a real PC-1500, with `.machine pc1600`
   `<name>.pc1600.bin`, the file for a real PC-1600.
 - **Edit and continue** (cuasm: PC-1403, PC-1500, PC-1600): F5 sends the program to the emulator in memory, so a debug session writes
@@ -45,9 +43,9 @@ extension connects to it and provides:
   and its includes; the file of an `.include` is a link. A name of an SDK include (`PC1403.inc`, `PC1500.inc`, `PC1600.inc`, …) that is a ROM routine or variable
   goes on to its place in the commented ROM source (a banked routine: the routine in its bank, not the far-call
   slot); the hover shows both places.
-- **The `cuasm` language:** highlighting, comment toggling (`Cmd+/`) and breakpoints for cuasm sources. A file
-  gets it when it is a `.asm` that names a cuasm `.cpu` or `.machine`, or when an assembly reads it (an include); other `.asm` files
-  (zasm, sdas) keep theirs. The grammar is generated from cuasm (`tools/cuasm-grammar.js`).
+- **The `cuasm` language:** highlighting, comment toggling (`Cmd+/`) and breakpoints for cuasm sources. Every `.asm`
+  file has it, and so does a file of another extension that an assembly reads (an include). The grammar is generated
+  from cuasm (`tools/cuasm-grammar.js`).
 - **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/` (Calc-U-1403), `PC1500.inc`,
   `PC1600.inc` and the others in `machines/pc1500/include/` and `machines/pc1600/include/` (Calc-U-1600), after the source's own
   folder and the folders of `c1403.includeDirs` / `c1600.includeDirs`. Each product checks only its own cuasm
@@ -71,36 +69,32 @@ bundled one), loads the code and stops at its first line.
 
 ## Install
 
-`./install.sh` in the SDK's folder installs it, after building the assemblers; to install it again alone:
+`./install.sh` in the SDK's folder installs it, after building cuasm; to install it again alone:
 
 ```sh
 tools/install_vscode_extension.sh
 ```
 
-The script packages the extension as a `.vsix` that names this SDK folder (for its `toolchain/bin`), and installs it
-with `code --install-extension`. Reload the VS Code window afterwards, and re-run the script whenever the SDK
-changes. A `.vsix` from an SDK release installs with *Extensions ▸ … ▸ Install from VSIX…*; set `calcu.sdkPath` to
-the SDK folder where `install.sh` ran. Don't copy or symlink this folder into `~/.vscode/extensions`: current VS Code
+The script packages the extension as a `.vsix` and installs it with `code --install-extension`. Reload the VS Code
+window afterwards, and re-run the script whenever the SDK changes. A `.vsix` from an SDK release installs with
+*Extensions ▸ … ▸ Install from VSIX…*. Don't copy or symlink this folder into `~/.vscode/extensions`: current VS Code
 never loads such extensions.
 
 ## Settings
 
 | Setting | Default |
 |---|---|
-| `calcu.sdkPath` | the SDK folder the `.vsix` was packaged from; its `toolchain/bin` holds zasm and the sdcc tools |
 | `c1403.port` | `32140`, as in the app's Settings ▸ Debugger |
 | `c1403.liveApply` | `onSave`: an edit goes into the running session's machine when saved; `onEdit`: shortly after each edit that assembles; `manual`: only with *Apply Edits* |
 | `c1403.movedLabels` | `apply`: an edit that moves labels goes in with a warning; `refuse`: it is refused |
 | `c1403.checkWhileTyping` | `true`: a cuasm source is checked shortly after each edit (an include: the main sources that read it) |
-| `c1403.romListings` | listings added to every session: a path, or `{path, source, bank}` (`bank` 08–0B: the PC-1403's ROM bank at 4000–7FFF) |
+| `c1403.romListings` | listings added to every session: a path, or `{path, bank}` (`bank` 08–0B: the PC-1403's ROM bank at 4000–7FFF) |
 | `c1403.romSymbols` | symbol tables added to every session: a path, or `{path, bank}` |
 | `c1403.romSources` | more folders with ROM sources, beside the SDK's |
 | `c1600.port` | `32168`, as in the app's Settings ▸ Debugger |
 | `c1600.liveApply`, `c1600.movedLabels`, `c1600.checkWhileTyping` | as for `c1403.*`, for Z80 and LH5801/LH5803 cuasm sources |
 | `c1600.includeDirs` | more folders for cuasm's `.include`, before the SDK's `PC1600.inc`, `PC1500.inc` and LH5803 includes |
-| `c1600.zasmPath` | (`"assembler": "zasm"` only) the SDK's `toolchain/bin/zasm`, else `$CALCU_ZASM`, else `zasm` on the PATH |
-| `c1600.sdccBinPath` | (`"assembler": "sdas"` only) the SDK's `toolchain/bin`, else `$CALCU_SDCC_BIN`, else the PATH |
-| `c1600.romListings` | listings added to every session: a path, or `{path, source, cpu, bank, me, pu, pv}` |
+| `c1600.romListings` | listings added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSymbols` | `.SYMBOLS:` tables added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSources` | more folders with ROM sources, beside the SDK's |
 
@@ -115,7 +109,7 @@ On top of the app's attach keys (`preset`, `model`, `reset`, `stopOnEntry`, `pro
 | Key | Meaning |
 |---|---|
 | `currentFile` | `pc1403h`, `pc1600` or `pc1500a`: debug the `.asm` in the editor |
-| `build` | `{assembler: cuasm \| zasm \| sdas, file, inMemory}`: assembled before the session and on Build & Load; `inMemory` (cuasm; *Debug current file* sets it): the program goes to the emulator in memory, nothing is written |
+| `build` | `{assembler: cuasm, file, inMemory}`: assembled before the session and on Build & Load; `inMemory` (*Debug current file* sets it): the program goes to the emulator in memory, nothing is written |
 | `buildTask` | a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if it isn't the product's `port` setting |
 
@@ -125,5 +119,5 @@ a real PC-1403), nothing on an error; so does a session whose preset's `debug:` 
 extension). A source is checked while typing when it names a `.cpu` or `.machine`
 cuasm has, or when a checked source includes it.
 
-If breakpoints can't be set in `.asm` files, set `"debug.allowBreakpointsEverywhere": true`, or install a language
-extension for the assembly language.
+If breakpoints can't be set in a `.asm` file, another extension has given it its language: choose *cuasm* for it
+(the status bar's language), or set `"debug.allowBreakpointsEverywhere": true`.
