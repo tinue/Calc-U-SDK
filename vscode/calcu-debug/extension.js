@@ -37,16 +37,14 @@ const calcu1403 = debuggerExtension({
     minVersion: '0.2.0',
     presetFormat: 2,
     machines: {
-        pc1403h: { label: 'PC-1403H', assembler: 'cuasm', listing: '.dbg.json', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
+        pc1403h: { label: 'PC-1403H', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
     },
     sources: /\.asm$/i,
-    assemblers: ['cuasm'],
-    inProcess: { cuasm: cuasm1403 },
+    cuasm: cuasm1403,
     commands: { stepInVerbose },
     romMachines: ['pc1403'],
     targets: [
-        { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)',
-          assembler: 'cuasm' },
+        { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)' },
     ],
 });
 
@@ -67,23 +65,18 @@ const calcu1600 = debuggerExtension({
     minVersion: '1.0.0',
     presetFormat: 2,
     machines: {
-        pc1600: { label: 'PC-1600', assembler: 'cuasm', listing: '.dbg.json', presets: ['.pc1600'], preset: 'debug-pc1600.pc1600' },
-        pc1500a: { label: 'PC-1500A', assembler: 'cuasm', listing: '.dbg.json', presets: ['.pc1500a', '.pc1500'], preset: 'debug-pc1500a.pc1500a' },
+        pc1600: { label: 'PC-1600', presets: ['.pc1600'], preset: 'debug-pc1600.pc1600' },
+        pc1500a: { label: 'PC-1500A', presets: ['.pc1500a', '.pc1500'], preset: 'debug-pc1500a.pc1500a' },
     },
     sources: /\.asm$/i,
-    assemblers: ['cuasm'],
-    inProcess: { cuasm: cuasm1600 },
+    cuasm: cuasm1600,
     commands: { stepInVerbose },
     romMachines: ['pc1600', 'pc1500'],
     targets: [
-        { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (cuasm)',
-          assembler: 'cuasm' },
-        { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (cuasm)',
-          assembler: 'cuasm' },
-        { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (cuasm)',
-          assembler: 'cuasm' },
-        { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (cuasm)',
-          assembler: 'cuasm' },
+        { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (cuasm)' },
+        { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (cuasm)' },
+        { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (cuasm)' },
+        { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (cuasm)' },
     ],
 });
 

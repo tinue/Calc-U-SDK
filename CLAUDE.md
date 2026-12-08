@@ -25,7 +25,9 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   never converted. Calc-U's `docs/DAP.md` is the binding specification of the protocol; a change to what the
   extension sends or expects updates it there first.
 - **`tools/check` passes before every commit** (`./install.sh --tools-only` first). It reassembles every ROM source,
-  assembles every template with its includes and checks every include's names against the sources.
+  assembles every template with its includes and checks every include's names against the sources. It compares
+  each source with its dump when it finds the ROM repositories (here: `../../sharp/PC-1403/PC-1403-ROM`,
+  `../../sharp/PC-1600/PC-1500-ROM`, `../../sharp/PC-1600/PC-1600-ROM`); all 27 dumps are compared.
 - **cuasm is built, never committed.** `install.sh` pins it (commit and SHA-256); `toolchain/` is git-ignored. A
   new pin is checked with `tools/check`. The extension's cuasm-wasm (`toolchain/wasm`, packed into
   the `.vsix`) is only downloaded, from the same cuasm release as the binary, never built here; `CUASM_WASM_DIR`

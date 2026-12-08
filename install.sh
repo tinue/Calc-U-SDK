@@ -111,12 +111,6 @@ done_already() {
     [ "$force" = no ] && [ -f "$tc/$1.pin" ] && [ "$(cat "$tc/$1.pin")" = "$2" ]
 }
 
-# A clone of <repo> at <commit>, in $work/<dir>.
-fetch() {
-    git clone -q --filter=blob:none --no-checkout "$2" "$work/$1"
-    git -C "$work/$1" checkout -q "$3"
-}
-
 # A commit's short form.
 short() { printf '%.7s' "$1"; }
 
@@ -139,7 +133,8 @@ if done_already cuasm "$CUASM_COMMIT"; then
     echo "cuasm: built ($(short "$CUASM_COMMIT"))"
 elif command -v cargo >/dev/null 2>&1; then
     echo "cuasm: building from $CUASM_REPO with cargo"
-    fetch cuasm "$CUASM_REPO" "$CUASM_COMMIT"
+    git clone -q --filter=blob:none --no-checkout "$CUASM_REPO" "$work/cuasm"
+    git -C "$work/cuasm" checkout -q "$CUASM_COMMIT"
     (cd "$work/cuasm" && cargo build -q --release --locked --bin cuasm) || exit 1
     cp "$work/cuasm/target/release/cuasm" "$tc/bin/cuasm"
     cp "$work/cuasm/LICENSE" "$tc/licenses/cuasm.txt"

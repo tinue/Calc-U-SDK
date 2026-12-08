@@ -31,7 +31,7 @@ async function pickFolder() {
     return vscode.window.showWorkspaceFolderPick({ placeHolder: 'The folder to make the project in' });
 }
 
-// `product.targets`: each {id, machine, label, detail, assembler},
+// `product.targets`: each {id, machine, label, detail},
 // `machine` the SDK folder of its template.
 async function createProject(product) {
     const folder = await pickFolder();

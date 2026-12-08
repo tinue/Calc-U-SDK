@@ -2,8 +2,8 @@
 """Builds the release assets of Calc-U-SDK into dist/ (stdlib only).
 
 - Calc-U-SDK-<version>.zip: the committed tree at HEAD (git archive), without
-  the files .gitattributes marks export-ignore. It holds no binaries: the
-  assemblers are built by install.sh.
+  the files .gitattributes marks export-ignore. It holds no binaries: cuasm
+  is built by install.sh.
 - calcu-debug-<version>.vsix: the VS Code extension with the machines' ROM
   sources, includes, templates and cuasm-wasm (package_vscode_extension.py).
 

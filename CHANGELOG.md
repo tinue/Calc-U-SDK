@@ -14,6 +14,8 @@
   `c1600.sdccBinPath` and `calcu.sdkPath` and the zasm/sdas problem matchers are gone. `source` is gone from a
   launch configuration's `program` and `listings` and from `c1403.romListings` / `c1600.romListings` (cuasm's debug
   info names its sources).
+- `tools/check` finds the ROM repositories through `--dumps`, `$CALCU_ROM_DUMPS`, beside the SDK or in
+  `../../sharp/*/`, and says once which it did not find.
 - The launch configuration format is 0.9.0 (`"sdkVersion": "0.9.0"`): an older configuration is offered for
   deleting.
 

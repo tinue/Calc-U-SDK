@@ -75,7 +75,10 @@ wrong.
 tools/check            # reassemble every ROM source, assemble every template, check every include's names
 ```
 
-With the ROM repositories cloned beside the SDK, the check also compares each source with its dump.
+Where it finds the ROM repositories, the check also compares each source with its dump: in the folders of
+`--dumps DIR …`, then of `$CALCU_ROM_DUMPS` (`:`-separated), then beside the SDK, then in `../../sharp/*/` from the
+SDK (`calc-u/Calc-U-SDK` beside `sharp/PC-1403/PC-1403-ROM`, `sharp/PC-1600/PC-1500-ROM`, …). It names the
+repositories it did not find.
 
 ## License
 
