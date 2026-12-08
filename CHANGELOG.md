@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.9.0] - work in progress
+## [0.9.0] - 2026-12-08
 
 - `install.sh` pins cuasm 0.9.0 (binary and WebAssembly build): `.entry` under `.machine pc1403` is accepted as the
   program's start address for tools (`sde put` shows "To start it, type CALL &XXXX"); the tape does not change.
