@@ -2,7 +2,7 @@
 
 ## [0.4.0] - work in progress
 
-- `install.sh` pins cuasm 0.4.0-pre (binary and WebAssembly build), which adds the Z80.
+- `install.sh` pins cuasm 0.4.0 (binary and WebAssembly build), which adds the Z80.
 - The PC-1600's Z80: the assembler is cuasm instead of zasm. The ROM sources (NEW, OLD, CE-1600P) and
   `PC1600*.inc` are in its syntax (`.cpu z80`, `NAME = 0x…`); a banked routine is a constant with its bank
   (`B3RDSK = 0x4008 @ 3`), called with `farcall NAME`, the include's one far-call macro (was a macro per routine).
