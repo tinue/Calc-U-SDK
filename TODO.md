@@ -25,6 +25,11 @@ Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev r
 - **`disasm/` in PC-1403-ROM, PC-1500-ROM and PC-1600-ROM** holds the same sources as `machines/*/disasm/` here.
   Whether the ROM repositories keep their copy is to be decided.
 
+## Documentation
+
+- **README** lists "PC-1401, PC-1402 to follow" for the SC61860 row; Calc-U-1403 0.2.0 runs both. Whether the SDK
+  supports them (templates, includes) is to be settled before the row changes.
+
 ## The extension
 
 - **The `.vsix` packs `machines/*/disasm`** with its `.dbg.json` files: 27 files, about 10 MB of the package's 28 MB
