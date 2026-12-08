@@ -20,7 +20,7 @@ version:
   regex: '"version":\s*"([0-9]+\.[0-9]+\.[0-9]+)"'
 
 next:
-  bump: minor
+  bump: patch
   after_bump: ["python3 tools/sync_testkit_version.py"]
   extra_files: [python/pyproject.toml, python/uv.lock]
 
