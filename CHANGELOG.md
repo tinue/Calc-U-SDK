@@ -11,7 +11,9 @@
   `install.sh --yes` is gone.
 - The extension: every `.asm` file has the `cuasm` language, by its extension; "Debug current file" takes `.asm`
   files only. `"assembler"` in a launch configuration or task is `cuasm` only; the settings `c1600.zasmPath`,
-  `c1600.sdccBinPath` and `calcu.sdkPath` and the zasm/sdas problem matchers are gone.
+  `c1600.sdccBinPath` and `calcu.sdkPath` and the zasm/sdas problem matchers are gone. `source` is gone from a
+  launch configuration's `program` and `listings` and from `c1403.romListings` / `c1600.romListings` (cuasm's debug
+  info names its sources).
 - The launch configuration format is 0.9.0 (`"sdkVersion": "0.9.0"`): an older configuration is offered for
   deleting.
 

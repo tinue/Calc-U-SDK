@@ -247,10 +247,6 @@
                     "type": "string",
                     "description": "The listing: the .dbg.json cuasm --debug writes"
                   },
-                  "source": {
-                    "type": "string",
-                    "description": "The listing's main source if it isn't <listing>.asm"
-                  },
                   "symbols": {
                     "type": "array",
                     "items": {
@@ -307,9 +303,6 @@
                   ],
                   "properties": {
                     "path": {
-                      "type": "string"
-                    },
-                    "source": {
                       "type": "string"
                     },
                     "bank": {
@@ -503,10 +496,6 @@
                     "type": "string",
                     "description": "The listing: the .dbg.json cuasm --debug writes"
                   },
-                  "source": {
-                    "type": "string",
-                    "description": "The listing's main source if it isn't <listing>.asm"
-                  },
                   "symbols": {
                     "type": "array",
                     "items": {
@@ -608,9 +597,6 @@
                   ],
                   "properties": {
                     "path": {
-                      "type": "string"
-                    },
-                    "source": {
                       "type": "string"
                     },
                     "cpu": {
@@ -884,7 +870,7 @@
         "c1403.romListings": {
           "type": "array",
           "default": [],
-          "description": "Listings added to every session, e.g. of ROM code: a path, or {path, source, bank}.",
+          "description": "Listings added to every session, e.g. of ROM code: a path, or {path, bank}.",
           "items": {
             "type": [
               "string",
@@ -892,9 +878,6 @@
             ],
             "properties": {
               "path": {
-                "type": "string"
-              },
-              "source": {
                 "type": "string"
               },
               "bank": {
@@ -987,7 +970,7 @@
         "c1600.romListings": {
           "type": "array",
           "default": [],
-          "description": "Listings added to every session, e.g. of ROM code: a path, or {path, source, cpu, bank, me, pu, pv}.",
+          "description": "Listings added to every session, e.g. of ROM code: a path, or {path, cpu, bank, me, pu, pv}.",
           "items": {
             "type": [
               "string",
@@ -995,9 +978,6 @@
             ],
             "properties": {
               "path": {
-                "type": "string"
-              },
-              "source": {
                 "type": "string"
               },
               "cpu": {

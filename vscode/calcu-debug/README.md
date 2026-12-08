@@ -88,13 +88,13 @@ never loads such extensions.
 | `c1403.liveApply` | `onSave`: an edit goes into the running session's machine when saved; `onEdit`: shortly after each edit that assembles; `manual`: only with *Apply Edits* |
 | `c1403.movedLabels` | `apply`: an edit that moves labels goes in with a warning; `refuse`: it is refused |
 | `c1403.checkWhileTyping` | `true`: a cuasm source is checked shortly after each edit (an include: the main sources that read it) |
-| `c1403.romListings` | listings added to every session: a path, or `{path, source, bank}` (`bank` 08–0B: the PC-1403's ROM bank at 4000–7FFF) |
+| `c1403.romListings` | listings added to every session: a path, or `{path, bank}` (`bank` 08–0B: the PC-1403's ROM bank at 4000–7FFF) |
 | `c1403.romSymbols` | symbol tables added to every session: a path, or `{path, bank}` |
 | `c1403.romSources` | more folders with ROM sources, beside the SDK's |
 | `c1600.port` | `32168`, as in the app's Settings ▸ Debugger |
 | `c1600.liveApply`, `c1600.movedLabels`, `c1600.checkWhileTyping` | as for `c1403.*`, for Z80 and LH5801/LH5803 cuasm sources |
 | `c1600.includeDirs` | more folders for cuasm's `.include`, before the SDK's `PC1600.inc`, `PC1500.inc` and LH5803 includes |
-| `c1600.romListings` | listings added to every session: a path, or `{path, source, cpu, bank, me, pu, pv}` |
+| `c1600.romListings` | listings added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSymbols` | `.SYMBOLS:` tables added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSources` | more folders with ROM sources, beside the SDK's |
 
