@@ -1,7 +1,7 @@
 // What a cuasm assembly knows about names, for the editor (go to
 // definition, references, hover, include links): built from one answer of
 // cuasm-wasm (its symbols, references, includes and sources; Calc-U-Asm's
-// crates/cuasm-wasm/src/lib.rs documents them). Plain Node, no vscode.
+// crates/cuasm/src/request.rs documents them). Plain Node, no vscode.
 //
 // Places are as cuasm gives them: absolute file, 1-based line, 1-based
 // column and length in bytes.
