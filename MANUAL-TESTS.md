@@ -39,6 +39,13 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **CALL hint from `.entry` (PC-1403).** Steps: `sde put romcopy.asm --dry-run`. Expected: "romcopy.asm:
   assembled by cuasm 0.9.0 → romcopy.tap (98 bytes, not written)", the hints (Connect: the audio output to the
   CE-126P's tape input; Type: `CLOAD M`), then "To start it, type CALL &8406"; nothing played.
+- [ ] **`.usage` lines.** Setup: a copy of `Calc-U/products/calc-u-1600/examples/machine-code/memtest.asm` with
+  `.usage  "X=[number of passes]: CALL &{ENTRY},X"` after `.machine pc1500`. Steps: `sde put memtest.asm -d pc1500emul
+  --dry-run`; `cuasm memtest.asm`; `cuasm --list memtest.asm` (the listing); in romcopy.asm add a `.usage` line and
+  `sde put romcopy.asm --dry-run`; repeat the first with `--no-hints`. Expected: "… loaded at &40C5", then "To start
+  it:" and `X=[number of passes]: CALL &40C5,X`; cuasm prints nothing and the `.ce158.bin` is byte-identical to one
+  built without `.usage`; the listing shows the line; on the PC-1403 the `.usage` line replaces "To start it, type
+  CALL &8406"; with `--no-hints` no `.usage` line.
 - [ ] **`--run-address` (PC-1403).** Setup: `PC-1403-ROM/dumper/romcopy.bin` (headerless). Steps:
   `sde put romcopy.bin -d pc1403 --start-address 8400 --run-address 8406 --dry-run`; `sde put romcopy.tap --dry-run`.
   Expected: the first ends with "To start it, type CALL &8406"; the second has no CALL line.
