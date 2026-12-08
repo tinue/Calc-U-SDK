@@ -5,8 +5,7 @@
   the files .gitattributes marks export-ignore. It holds no binaries: the
   assemblers are built by install.sh.
 - calcu-debug-<version>.vsix: the VS Code extension with the machines' ROM
-  sources, includes and templates (package_vscode_extension.py), without an
-  SDK path: set calcu.sdkPath to the folder where install.sh ran.
+  sources, includes, templates and cuasm-wasm (package_vscode_extension.py).
 
 The .vsix's cuasm-wasm must be the pinned release's (install.sh's CUASM_RELEASE and CUASM_WASM_SHA256, as
 toolchain/cuasm-wasm.pin records them), never a CUASM_WASM_DIR build: otherwise nothing is built.

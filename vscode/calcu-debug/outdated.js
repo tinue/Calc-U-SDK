@@ -1,20 +1,14 @@
-// What an older install left behind:
-//
-// - Launch configurations an older SDK wrote. Each configuration this
-//   extension writes (Create Debug Project, the snippets, the dynamic ones)
-//   carries "sdkVersion": the SDK version whose configuration format it is,
-//   CONFIG_VERSION. One of type c1403 or c1600 without it, or of an older
-//   format, no longer works (e.g. it builds with sc61): the extension offers
-//   to delete it and to create the project again. There is no conversion.
-//   CONFIG_VERSION is raised only by a release that changes the format.
-// - The extensions this one replaced, Calc-U-1403 Debugger and Calc-U-1600
-//   Debugger: they register the same debug types, so they are offered for
-//   uninstalling.
+// Launch configurations of an older format. Each configuration this
+// extension writes (the snippets, the dynamic ones) carries "sdkVersion":
+// the SDK version whose configuration format it is, CONFIG_VERSION. One of
+// type c1403 or c1600 without it, or of an older format, no longer works:
+// the extension offers to delete it and to create the project again. There
+// is no conversion. CONFIG_VERSION is raised only by a release that changes
+// the format.
 const vscode = require('vscode');
 
-const CONFIG_VERSION = '0.1.0';
+const CONFIG_VERSION = '0.9.0';
 const TYPES = { c1403: 'Calc-U-1403', c1600: 'Calc-U-1600' };
-const OLD_EXTENSIONS = ['calcu1403.calcu1403-debug', 'calcu1600.calcu1600-debug'];
 
 // a < b, for dotted versions.
 function older(a, b) {
@@ -62,20 +56,7 @@ function checkFolders(folders) {
         if (!asked.has(folder.uri.toString())) offer(folder);
 }
 
-async function checkOldExtensions() {
-    const found = OLD_EXTENSIONS.filter(id => vscode.extensions.getExtension(id));
-    if (found.length === 0) return;
-    const answer = await vscode.window.showWarningMessage(
-        `${found.join(' and ')}: replaced by this extension, and in its way (the same debug types). Uninstall?`,
-        'Uninstall', 'Later');
-    if (answer !== 'Uninstall') return;
-    for (const id of found) await vscode.commands.executeCommand('workbench.extensions.uninstallExtension', id);
-    const reload = await vscode.window.showInformationMessage('Uninstalled. Reload the window to finish.', 'Reload');
-    if (reload) vscode.commands.executeCommand('workbench.action.reloadWindow');
-}
-
 function activate(context) {
-    checkOldExtensions();
     checkFolders(vscode.workspace.workspaceFolders);
     context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(e => checkFolders(e.added)));
 }

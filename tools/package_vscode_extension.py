@@ -12,12 +12,9 @@ The SDK's machines/<machine>/{disasm,include,templates} go into the .vsix
 as extension/machines/..., so the installed extension has the ROM sources,
 includes and templates without the SDK folder. toolchain/wasm, cuasm in
 WebAssembly (install.sh), goes in as extension/cuasm/: the extension
-assembles with it, so packaging fails without it. --sdk-root writes
-extension/sdk.json naming an SDK folder on disk, where the extension finds
-the assemblers in toolchain/bin (install_vscode_extension.sh does this; a
-released .vsix has none).
+assembles with it, so packaging fails without it.
 
-Usage: package_vscode_extension.py [--sdk-root <SDK folder>] <output .vsix>
+Usage: package_vscode_extension.py <output .vsix>
 """
 import json
 import os
@@ -80,7 +77,7 @@ def files_of(folder):
     )
 
 
-def main(out, sdk_root=None):
+def main(out):
     with open(os.path.join(EXTENSION, "package.json"), encoding="utf-8") as f:
         pkg = json.load(f)
     # (path in the extension, file on disk)
@@ -98,10 +95,7 @@ def main(out, sdk_root=None):
     for f in WASM_FILES:
         # LICENSE.txt: every file in a .vsix has a content type, by its extension
         files[os.path.join("cuasm", f + ".txt" if f == "LICENSE" else f)] = os.path.join(WASM, f)
-    extra = {"sdk.json": json.dumps({"root": os.path.abspath(sdk_root)}) + "\n"} if sdk_root else {}
-    if files.keys() & extra.keys():
-        sys.exit(f"{EXTENSION} has a file the packager writes: {', '.join(files.keys() & extra.keys())}")
-    names = sorted(files) + sorted(extra)
+    names = sorted(files)
     exts = sorted({os.path.splitext(p)[1] for p in names} | {".vsixmanifest"})
     types = "".join(
         f'<Default Extension="{e}" ContentType="{CONTENT_TYPES.get(e, "application/octet-stream")}"/>'
@@ -113,18 +107,12 @@ def main(out, sdk_root=None):
                    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
                    f"{types}</Types>")
         z.writestr("extension.vsixmanifest", manifest(pkg))
-        for p in sorted(files):
+        for p in names:
             z.write(files[p], "extension/" + p.replace(os.sep, "/"))
-        for p, text in sorted(extra.items()):
-            z.writestr("extension/" + p, text)
     print(f"Packaged {out} ({len(names)} files)")
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    root = None
-    if args[:1] == ["--sdk-root"] and len(args) >= 2:
-        root, args = args[1], args[2:]
-    if len(args) != 1:
+    if len(sys.argv) != 2:
         sys.exit(__doc__)
-    main(args[0], root)
+    main(sys.argv[1])

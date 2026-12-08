@@ -3,10 +3,9 @@
 // itself runs inside the emulator (a DAP server on 127.0.0.1); the
 // extension connects to it and adds what makes it usable in any folder
 // without copied files: ready-made configurations (debug the current
-// file, reset and stop), the assembler builds, the Build & Load / reset
-// commands, user settings for the tool paths and ROM listings, the SDK's
-// ROM disassemblies as ROM sources, and "Create Debug Project…"
-// (scaffold.js).
+// file, reset and stop), the builds, the Build & Load / reset commands,
+// user settings for the ROM listings, the SDK's ROM disassemblies as ROM
+// sources, and "Create Debug Project…" (scaffold.js).
 //
 // A product is described by:
 //   type         the debug type, also the settings' and commands' prefix
@@ -17,21 +16,14 @@
 //                the presets that fit and the bundled default preset
 //   sources      the source files "Debug current file" takes (a RegExp)
 //   assemblers   the assemblers the product builds with
-//   inProcess    {assembler: builder} for the assemblers that run inside the
-//                extension (cuasm, cuasmCheck.js): builder.build(file)
-//                assembles, writes the files and shows the diagnostics,
-//                returning {ok, rendered, files}; builder.program(file)
-//                (optional) assembles for a debug session, writing nothing,
-//                returning {answer, program, texts} (cuasmCheck.js): F5 then
-//                sends the program in memory and edits go into the running
-//                machine (edit and continue, `<type>/apply`, on save by the
-//                setting <type>.liveApply)
-//   assembleCommand(assembler, {file, name})
-//                what assembles the source (`file` its absolute path; run
-//                in its folder) into <name>.bin
-//                plus the listing: a shell command (a string); `file` and
-//                `name` may be ${…} variables that VS Code substitutes first.
-//                (only for the assemblers not inProcess)
+//   inProcess    {assembler: builder}, each running inside the extension
+//                (cuasm, cuasmCheck.js): builder.build(file) assembles,
+//                writes the files and shows the diagnostics, returning
+//                {ok, rendered, files}; builder.program(file) assembles for a
+//                debug session, writing nothing, returning {answer, program,
+//                texts}: F5 then sends the program in memory and edits go
+//                into the running machine (edit and continue, `<type>/apply`,
+//                on save by the setting <type>.liveApply)
 //   commands     the product's own commands: {name: session => …}, run on
 //                the active session of this type
 //   romMachines  the SDK machines whose disasm/ folders are this product's
@@ -56,8 +48,6 @@ function setting(type, key) {
 }
 
 const { expandHome, isFile } = sdk;
-
-const shellQuote = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 const asQuotedList = values => values.map(v => `"${v}"`).join(' or ');
 
@@ -138,26 +128,12 @@ function debuggerExtension(product) {
     }
 
     // A build task for one source file, or (file undefined) for the file in
-    // the editor. The assembler runs in the source's folder, where it
-    // writes its output.
+    // the editor. The assembler writes its output into the source's folder.
     function assembleTask(assembler, file, scope) {
-        const current = !file;
-        const builder = builderOf(assembler);
-        let execution, matchers;
-        if (builder) {
-            execution = inProcessExecution(builder, file);
-            matchers = [];
-        } else {
-            const cmd = product.assembleCommand(assembler, current
-                ? { file: '${file}', name: '${fileBasenameNoExtension}' }
-                : { file, name: path.basename(file, path.extname(file)) });
-            execution = new vscode.ShellExecution(cmd, { cwd: current ? '${fileDirname}' : path.dirname(file) });
-            matchers = [`$${type}-${assembler}`];
-        }
-        const definition = current ? { type, assembler } : { type, assembler, file };
+        const definition = file ? { type, assembler, file } : { type, assembler };
         const task = new vscode.Task(definition, scope || vscode.TaskScope.Workspace,
-                                     current ? `${assembler}: build current file` : `${assembler}: ${path.basename(file)}`,
-                                     type, execution, matchers);
+                                     file ? `${assembler}: ${path.basename(file)}` : `${assembler}: build current file`,
+                                     type, inProcessExecution(builderOf(assembler), file), []);
         task.group = vscode.TaskGroup.Build;
         task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, clear: true };
         return task;
@@ -186,9 +162,7 @@ function debuggerExtension(product) {
             if (!product.assemblers.includes(assembler))
                 throw new Error(`"build.assembler" is ${asQuotedList(product.assemblers)}, not "${assembler}"`);
             if (config.build.inMemory) return inMemory(file, assembler);
-            if (builderOf(assembler)) return buildInProcess(builderOf(assembler), file);
-            const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file));
-            return runTask(assembleTask(assembler, file, folder));
+            return buildInProcess(builderOf(assembler), file);
         }
         if (config.buildTask) {
             const task = (await vscode.tasks.fetchTasks()).find(t => t.name === config.buildTask);
@@ -527,4 +501,4 @@ function debuggerExtension(product) {
     return { activate };
 }
 
-module.exports = { debuggerExtension, setting, shellQuote };
+module.exports = { debuggerExtension };
