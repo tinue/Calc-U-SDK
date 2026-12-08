@@ -11,7 +11,7 @@
 //   {ok, exit, error, diagnostics: [{severity, file, line, col, len,
 //   message, notes}], rendered, sources, files: [{path, base64}]}
 // (lines and columns 1-based, columns in bytes; Calc-U-Asm's
-// crates/cuasm-wasm/src/lib.rs documents the request and the answer).
+// crates/cuasm/src/request.rs documents the request and the answer).
 // `read(path)` gives a file's text when the caller has a newer one than the
 // disk (an open editor), else undefined; the disk is read then.
 'use strict';

@@ -46,7 +46,7 @@ extension connects to it and provides:
   goes on to its place in the commented ROM source (a banked routine: the routine in its bank, not the far-call
   slot); the hover shows both places.
 - **The `cuasm` language:** highlighting, comment toggling (`Cmd+/`) and breakpoints for cuasm sources. A file
-  gets it when it names a cuasm `.cpu` or `.machine`, or when an assembly reads it (an include); other `.asm` files
+  gets it when it is a `.asm` that names a cuasm `.cpu` or `.machine`, or when an assembly reads it (an include); other `.asm` files
   (zasm, sdas) keep theirs. The grammar is generated from cuasm (`tools/cuasm-grammar.js`).
 - **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/` (Calc-U-1403), `PC1500.inc`,
   `PC1600.inc` and the others in `machines/pc1500/include/` and `machines/pc1600/include/` (Calc-U-1600), after the source's own

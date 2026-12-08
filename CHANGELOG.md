@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0] - 2026-12-08
+- `install.sh` pins cuasm 0.7.0 (binary and WebAssembly build), which adds the disassembler (`cuasm disasm`),
+  the undocumented Z80 instructions (`.cpu z80u`), the undocumented LH5801 `vej 0xF8` … `vej 0xFE`, and the
+  library's request/answer API that the extension's WebAssembly build and Calc-U's emulators share.
+- The `cuasm` language goes only to a `.asm` that names a cuasm `.cpu` or `.machine` (or a file an assembly reads):
+  a Markdown file with `.cpu z80` at the start of a line in a code block no longer gets it.
+- The ROM sources carry cuasm's debug info: `machines/*/disasm/**/X.dbg.json` beside each `X.asm` (what
+  `cuasm --debug X.asm` writes: the address of every source line and symbol).
+
 ## [0.4.0] - 2026-12-08
 
 - `install.sh` pins cuasm 0.4.0 (binary and WebAssembly build), which adds the Z80.

@@ -14437,4 +14437,4 @@ L3FF2:
 	jr z, $ + 54                    ; 3FFA  2834         yes: AUTO off
 	ld (AUTOLN), hl                 ; 3FFC  22b5f1       AUTOLN := next number
 L3FFF:
-	.db 0xED                        ; 3FFF  ed00         first byte (EDH) of LD DE,(AUTOLN); the instruction continues at 4000H in P1-B0
+	.db 0xED                        ; 3FFF  ed           first byte (EDH) of LD DE,(AUTOLN); the instruction continues at 4000H in P1-B0
