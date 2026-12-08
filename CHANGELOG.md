@@ -12,8 +12,8 @@
 - The extension: every `.asm` file has the `cuasm` language, by its extension; "Debug current file" takes `.asm`
   files only. `"assembler"` in a launch configuration or task is `cuasm` only; the settings `c1600.zasmPath`,
   `c1600.sdccBinPath` and `calcu.sdkPath` and the zasm/sdas problem matchers are gone.
-- The launch configuration format is 0.9.0 (`"sdkVersion": "0.9.0"`): an older configuration is offered for
-  deleting.
+- A launch configuration that still names `"assembler": "zasm"` or `"sdas"` is refused with a message; change it to
+  `"cuasm"` (or delete it and let the extension write a new one).
 
 ## [0.5.0] - 2026-12-08
 - `install.sh` pins cuasm 0.7.0 (binary and WebAssembly build), which adds the disassembler (`cuasm disasm`),

@@ -394,7 +394,7 @@
             "type": "c1403",
             "request": "attach",
             "name": "Calc-U-1403: project",
-            "sdkVersion": "0.9.0",
+            "sdkVersion": "0.1.0",
             "project": "${workspaceFolder}/debug.pc1403h",
             "build": {
               "assembler": "cuasm",
@@ -410,7 +410,7 @@
               "type": "c1403",
               "request": "attach",
               "name": "${1:Debug the project}",
-              "sdkVersion": "0.9.0",
+              "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1403h\"",
               "build": {
                 "assembler": "cuasm",
@@ -425,7 +425,7 @@
               "type": "c1403",
               "request": "attach",
               "name": "Debug current file on PC-1403H",
-              "sdkVersion": "0.9.0",
+              "sdkVersion": "0.1.0",
               "currentFile": "pc1403h"
             }
           },
@@ -436,7 +436,7 @@
               "type": "c1403",
               "request": "attach",
               "name": "Reset and stop",
-              "sdkVersion": "0.9.0",
+              "sdkVersion": "0.1.0",
               "reset": "reset",
               "stopOnEntry": true
             }
@@ -786,7 +786,7 @@
             "type": "c1600",
             "request": "attach",
             "name": "Calc-U-1600: project",
-            "sdkVersion": "0.9.0",
+            "sdkVersion": "0.1.0",
             "project": "${workspaceFolder}/debug.pc1600",
             "build": {
               "assembler": "cuasm",
@@ -802,7 +802,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "${1:Debug the project}",
-              "sdkVersion": "0.9.0",
+              "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1600\"",
               "build": {
                 "assembler": "cuasm",
@@ -817,7 +817,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "${1:Debug the project}",
-              "sdkVersion": "0.9.0",
+              "sdkVersion": "0.1.0",
               "project": "^\"\\${workspaceFolder}/debug.pc1500a\"",
               "build": {
                 "assembler": "cuasm",
@@ -832,7 +832,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "Debug current file on ${1|PC-1600,PC-1500A|}",
-              "sdkVersion": "0.9.0",
+              "sdkVersion": "0.1.0",
               "currentFile": "${2|pc1600,pc1500a|}"
             }
           },
@@ -843,7 +843,7 @@
               "type": "c1600",
               "request": "attach",
               "name": "Reset and stop",
-              "sdkVersion": "0.9.0",
+              "sdkVersion": "0.1.0",
               "reset": "reset",
               "stopOnEntry": true
             }
