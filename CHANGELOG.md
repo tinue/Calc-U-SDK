@@ -1,8 +1,8 @@
 # Changelog
 
 ## [0.5.0] - work in progress
-- `install.sh` pins cuasm 0.5.0 (binary and WebAssembly build), which adds the disassembler (`cuasm disasm`)
-  and the undocumented Z80 instructions (`.cpu z80u`).
+- `install.sh` pins cuasm 0.6.0 (binary and WebAssembly build), which adds the disassembler (`cuasm disasm`),
+  the undocumented Z80 instructions (`.cpu z80u`) and the undocumented LH5801 `vej 0xF8` … `vej 0xFE`.
 - The `cuasm` language goes only to a `.asm` that names a cuasm `.cpu` or `.machine` (or a file an assembly reads):
   a Markdown file with `.cpu z80` at the start of a line in a code block no longer gets it.
 
