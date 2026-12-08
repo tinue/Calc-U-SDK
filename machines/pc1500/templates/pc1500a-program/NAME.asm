@@ -3,23 +3,43 @@
 ; F5 assembles it, sets up a PC-1500A (debug.pc1500a), loads it at &7C01
 ; (the machine-language area every PC-1500A has) and stops at ENTRY.
 ; An edit saved goes into the running machine in place; Build & Load
-; (Cmd+Alt+L / Ctrl+Alt+L) starts it again. Each CALL &7C01 counts COUNT
-; up by one.
+; (Cmd+Alt+L / Ctrl+Alt+L) starts it again.
 ;
-; In a terminal,
-;   cuasm --debug {{name}}.asm
+; It shows HELLO, WORLD! with the ROM's display routine until a key is
+; pressed, then returns to BASIC.
+;
+; The ROM's names come from PC1500.inc (Calc-U-SDK, machines/pc1500/include):
+; those with the same address in the ROMs A01, A03 and A04. Take every ROM
+; or RAM name from there rather than defining it here.
+;
+; The extension finds PC1500.inc in the SDK. In a terminal,
+;   cuasm --debug -I <SDK>/machines/pc1500/include {{name}}.asm
 ; writes {{name}}.bin and its debug info {{name}}.dbg.json for the
 ; debugger, and {{name}}.ce158.bin, the CE-158 file for a real PC-1500
-; (sde put sends it), which starts at ENTRY.
+; (sde put sends it).
+;
+; .entry puts ENTRY into the CE-158 file as its run address: the machine
+; starts the program as soon as it is loaded. .usage is the line a tool
+; shows after loading, how to start it again; {ENTRY} is the label's
+; address in hex.
 
             .cpu     lh5801
             .machine pc1500
+            .include "PC1500.inc"
+
             .org     0x7C01
             .entry   ENTRY
+            .usage   "CALL &{ENTRY}"
 
-ENTRY:      lda     (COUNT)
-            inc     a
-            sta     (COUNT)
+ENTRY:      sjp     LCD_CLR         ; clear the display
+            ldi     a,0
+            sta     (CURSOR_PTR)    ; the text from the left end
+            ldi     uh,hi(TEXT)
+            ldi     ul,lo(TEXT)
+            ldi     a,TEXTEND-TEXT
+            sjp     OUTBUF_2_LCD_1  ; show A characters from U
+            sjp     WAIT_4_KB       ; wait for a key, the display on
             rtn
 
-COUNT:      .db     0x00
+TEXT:       .db     "HELLO, WORLD!"
+TEXTEND:

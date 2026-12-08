@@ -42,6 +42,8 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
 - Assembler: `toolchain/bin/cuasm` after `./install.sh`. `cuasm --debug X.asm` writes `X.bin`, the debugger's
   `X.dbg.json` and, with `.machine pc1403`, the tape image `X.tap`, with `.machine pc1500` the CE-158 file
   `X.ce158.bin`, with `.machine pc1600` (`.cpu z80`) the PC-1600 file `X.pc1600.bin` (start address from `.entry`).
+  A program declares `.entry` (the run address; under `.machine pc1403` for tools only) or, when it is CALLed with
+  arguments, `.usage "…"`, the line `sde put` prints on how to start it.
   The extension assembles with the same cuasm in WebAssembly (`toolchain/wasm`), which writes the same files.
 - Run and debug in Calc-U with the VS Code extension (`vscode/calcu-debug`); test from pytest with `calcu-testkit`
   (`python/`, guide in `docs/testing/`).

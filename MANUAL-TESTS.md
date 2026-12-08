@@ -77,9 +77,8 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `tools/check` names the ROM repositories it did not find once and has 0 failures.
 - [ ] **Each template, F5.** Setup: Calc-U-1403 and Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
   Steps: in an empty folder, *Create Debug Project…* for each target, open its `main.asm`, F5. Expected:
-  - *PC-1403H program*: stops at `START`; Continue, then each key on the calculator counts COUNT 1 … 9, then BASIC.
-  - *PC-1600 program*: stops at `start`; Continue prints the greeting.
-  - *PC-1500A program*: stops at `ENTRY`; each `CALL &7C01` counts COUNT up by one.
+  - *PC-1403H, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
+    key is pressed on the calculator, then BASIC. The source has `.entry` and `.usage "CALL &{…}"`, not red.
   - *PC-1600 ROM extension*: with a breakpoint in `MODRESET`, F5 powers on and stops there.
   - *PC-1500 ROM extension*: the machine types `RENUM 100,,10`; MODE, `LIST` shows the lines from 100 in steps of 10,
     `RUN` shows 3, 2, 1, DONE.
