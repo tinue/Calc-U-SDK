@@ -33,12 +33,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=13b3cb237afffac7d4ac766fb0c38ef3ca146ae8f0aba4b03796cf5c4de52595
-CUASM_RELEASE=v0.7.0                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=255bfe961e6b8d4e577dc195b7a6b0aff18de03af01af5eda1b087e671aa099c
-CUASM_SHA256_linux_x86_64=a845959891ebe5441fa0901fe27f0ab20c498a1f7b9c746f191f5ad92a1efade
-CUASM_SHA256_linux_aarch64=14f1f6ba2bbbb4a0b522c7a304d4d03cb51dd043784b6cd054e291ea9d5d0f07
-CUASM_WASM_SHA256=d5f94b803f23248719ab2da68d2237603a52cfde9c6373fcd3504c6bfb86ab9b   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_COMMIT=5099c12d3f166119cbc53c8ea0f40b0ccf15ebf9c1e134a68701215fee39ac99
+CUASM_RELEASE=v0.9.0-pre                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=0bacdd758d3e0f1aa7e281f13e8cd044ae836fbb900c625b6461fef10b9396b0
+CUASM_SHA256_linux_x86_64=2cef363b88e03009003fac8e2725e329e4059c2902a0d34154a483b5a1af8da7
+CUASM_SHA256_linux_aarch64=378a02fc625e085bd7c2fe151bd1ce04cdca9afb1cacd9b2c56911dc81ee8c9f
+CUASM_WASM_SHA256=539a459d2d7318abb9b66a8febd92296ad43db9da8028d89d5b4119f08fb8c6d   # cuasm-wasm.tar.gz of CUASM_RELEASE
 
 here=$(cd "$(dirname "$0")" && pwd)
 tc="$here/toolchain"

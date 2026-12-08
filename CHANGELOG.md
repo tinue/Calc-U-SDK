@@ -2,6 +2,8 @@
 
 ## [0.9.0] - work in progress
 
+- `install.sh` pins cuasm 0.9.0 (binary and WebAssembly build): `.entry` under `.machine pc1403` is accepted as the
+  program's start address for tools (`sde put` shows "To start it, type CALL &XXXX"); the tape does not change.
 - **Breaking:** the SDK's tools and extension assemble with cuasm only. A project written for the old assemblers
   (sc61, sdas, zasm) is no longer built: convert its sources with
   `cuasm convert --from sc61|sdas|zasm X.asm -o X-cuasm.asm`.
