@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.0] - work in progress
+## [0.4.0] - 2026-12-08
 
 - `install.sh` pins cuasm 0.4.0 (binary and WebAssembly build), which adds the Z80.
 - The PC-1600's Z80: the assembler is cuasm instead of zasm. The ROM sources (NEW, OLD, CE-1600P) and
