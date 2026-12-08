@@ -1,6 +1,8 @@
 # Changelog
 
 ## [0.5.0] - work in progress
+- The `cuasm` language goes only to a `.asm` that names a cuasm `.cpu` or `.machine` (or a file an assembly reads):
+  a Markdown file with `.cpu z80` at the start of a line in a code block no longer gets it.
 
 ## [0.4.0] - 2026-12-08
 

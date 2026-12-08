@@ -35,8 +35,8 @@
 //   once, the first time (those that name one of the checker's CPUs or
 //   machines).
 // - The language `cuasm` (highlighting, breakpoints): given to a file when
-//   it is opened, if it names a .cpu or .machine of the module or an
-//   assembly read it, and to the open files an assembly reads. `.asm` is
+//   it is opened, if it is a .asm that names a .cpu or .machine of the
+//   module or an assembly read it, and to the open files an assembly reads. `.asm` is
 //   shared with zasm and sdas (projects made before cuasm), so the language
 //   does not go by file extension yet.
 'use strict';
@@ -189,7 +189,9 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
         const p = doc.uri.fsPath;
         const mains = [...answers].filter(([, a]) => a.sources.includes(p)).map(([m]) => m);
         if (mains.length) return mains;
-        return isOwnSource(doc.getText()) ? [p] : [];
+        // Only a .asm is a main source by its text: a Markdown file whose code
+        // blocks start lines with `.cpu z80` is not.
+        return /\.asm$/i.test(p) && isOwnSource(doc.getText()) ? [p] : [];
     }
 
     // Whether `text` names one of this checker's CPUs or machines (false
