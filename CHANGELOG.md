@@ -5,6 +5,8 @@
   the undocumented Z80 instructions (`.cpu z80u`) and the undocumented LH5801 `vej 0xF8` … `vej 0xFE`.
 - The `cuasm` language goes only to a `.asm` that names a cuasm `.cpu` or `.machine` (or a file an assembly reads):
   a Markdown file with `.cpu z80` at the start of a line in a code block no longer gets it.
+- The ROM sources carry cuasm's debug info: `machines/*/disasm/**/X.dbg.json` beside each `X.asm` (what
+  `cuasm --debug X.asm` writes: the address of every source line and symbol).
 
 ## [0.4.0] - 2026-12-08
 
