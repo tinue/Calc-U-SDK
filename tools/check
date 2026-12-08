@@ -5,7 +5,8 @@
              debugger binds it by); where the dump the header names is found (the ROM repositories cloned beside
              the SDK, or in the folders of --dumps), that dump has the same MD5
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
-             machine's include/ folder as the extension does: cuasm searches it (-I), the others get copies;
+             machine's include/ folder as the extension does (cuasm -I), and writes the debug info and, with
+             a .machine, the loadable file;
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
              (the sources are found by the MD5s in the include's header): a label or equate of that name there;
@@ -35,8 +36,6 @@ from pathlib import Path
 SDK = Path(__file__).resolve().parent.parent
 BIN = SDK / "toolchain" / "bin"
 MACHINES = SDK / "machines"
-# The assembler of each machine's templates (its ROM sources say theirs in their header).
-TEMPLATE_ASSEMBLER = {"pc1403": "cuasm", "pc1500": "cuasm", "pc1600": "cuasm"}
 # The loadable file cuasm writes beside <name>.bin for a source with `.machine <m>` (and `.cpu <c>`: the
 # PC-1600's LH5803 loads through the CE-158).
 LOADABLE = {"pc1403": ".tap", "pc1500": ".ce158.bin", "pc1600": ".pc1600.bin", ("pc1600", "lh5803"): ".ce158.bin"}
@@ -70,11 +69,6 @@ def tool(name):
 # ── Assembling ───────────────────────────────────────────────────────────
 
 
-def tail(r):
-    """The last lines a failed run printed."""
-    return [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][-3:]
-
-
 def cuasm_argv(src_name, include_dirs):
     """cuasm --debug: <name>.bin always, <name>.dbg.json and, with a .machine, the loadable file (LOADABLE)."""
     return [tool("cuasm"), "--debug", *(a for d in include_dirs for a in ("-I", str(d))), src_name]
@@ -85,49 +79,13 @@ def filled_template(src: Path, name="main"):
     return src.read_text(encoding="latin-1").replace("{{name}}", name)
 
 
-def assemble(kind, src: Path, workdir: Path, extra_files=(), include_dirs=()):
-    """Assemble src in a copy in workdir; return (image bytes from its lowest to its highest address, error)."""
-    for f in [src, *extra_files]:
-        shutil.copy(f, workdir / f.name)
-    name = src.stem
-    if kind == "cuasm":
-        r = subprocess.run(cuasm_argv(src.name, include_dirs), cwd=workdir, capture_output=True, text=True)
-        if r.returncode != 0:
-            return None, [l for l in r.stderr.splitlines() if ": error: " in l][:3] or r.stderr.splitlines()[-1:]
-        return (workdir / f"{name}.bin").read_bytes(), None
-    if kind == "zasm":
-        r = subprocess.run([tool("zasm"), "-uwy", src.name, f"{name}.lst", f"{name}.bin"], cwd=workdir,
-                           capture_output=True, text=True, encoding="latin-1")
-        if r.returncode != 0:
-            return None, tail(r)
-        return (workdir / f"{name}.bin").read_bytes(), None
-    # sdas: sdaslh5801, then sdld; the image comes from the .ihx
-    r = subprocess.run([tool("sdaslh5801"), "-plosgff", src.name], cwd=workdir, capture_output=True, text=True,
-                       encoding="latin-1")
+def assemble(src: Path, workdir: Path, include_dirs=()):
+    """Assemble src with cuasm in a copy in workdir; return (the bytes of <name>.bin, error)."""
+    shutil.copy(src, workdir / src.name)
+    r = subprocess.run(cuasm_argv(src.name, include_dirs), cwd=workdir, capture_output=True, text=True)
     if r.returncode != 0:
-        return None, tail(r)
-    (workdir / f"{name}.lnk").write_text(f"-muwx\n-i {name}\n{name}.rel\n\n-e\n")
-    r = subprocess.run([tool("sdld"), "-nf", name], cwd=workdir, capture_output=True, text=True, encoding="latin-1")
-    if r.returncode != 0:
-        return None, tail(r)
-    mem = {}
-    for line in (workdir / f"{name}.ihx").read_text().splitlines():
-        if line.startswith(":") and line[7:9] == "00":
-            n, a = int(line[1:3], 16), int(line[3:7], 16)
-            for i in range(n):
-                mem[a + i] = int(line[9 + 2 * i:11 + 2 * i], 16)
-    if not mem:
-        return b"", None
-    lo, hi = min(mem), max(mem)
-    return bytes(mem.get(a, 0xFF) for a in range(lo, hi + 1)), None
-
-
-def source_kind(text_head):
-    if "cuasm" in text_head:
-        return "cuasm"
-    if "zasm" in text_head:
-        return "zasm"
-    return "sdas"
+        return None, [l for l in r.stderr.splitlines() if ": error: " in l][:3] or r.stderr.splitlines()[-1:]
+    return (workdir / f"{src.stem}.bin").read_bytes(), None
 
 
 def header(path: Path):
@@ -165,7 +123,7 @@ def check_sources(dumps):
             fail(f"{rel}: no MD5 in its header")
             continue
         with tempfile.TemporaryDirectory() as td:
-            img, err = assemble(source_kind(head), src, Path(td))
+            img, err = assemble(src, Path(td))
         if err:
             fail(f"{rel}: does not assemble: {' '.join(err)}")
             continue
@@ -213,15 +171,11 @@ def check_templates():
                         else:
                             incs.append(inc)
                 (tdp / "out").mkdir()
-                kind = TEMPLATE_ASSEMBLER[machine]
-                if kind == "cuasm":
-                    img, err = assemble(kind, filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
-                else:
-                    img, err = assemble(kind, filled, tdp / "out", incs)
-                if not err and kind == "cuasm":
+                img, err = assemble(filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
+                if not err:
                     stem = filled.stem
-                    want = [".dbg.json"] + [x for x in [loadable(text)] if x]
-                    err = [f"no {stem}{x}" for x in want if not (tdp / "out" / f"{stem}{x}").is_file()] or None
+                    err = [f"no {stem}{x}" for x in (".dbg.json", loadable(text))
+                           if x and not (tdp / "out" / f"{stem}{x}").is_file()] or None
             if err:
                 fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
             else:
@@ -280,14 +234,11 @@ def check_wasm():
     cases = []
     for tdir in sorted(MACHINES.glob("*/templates/*")):
         machine = tdir.parent.parent.name
-        if TEMPLATE_ASSEMBLER[machine] != "cuasm":
-            continue
         for src in sorted(tdir.glob("*.asm")):
             text = filled_template(src)
             cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), [MACHINES / machine / "include"]))
     for src in rom_sources():
-        if source_kind(header(src)) == "cuasm":
-            cases.append((src.relative_to(SDK), src.name, src.read_bytes(), []))
+        cases.append((src.relative_to(SDK), src.name, src.read_bytes(), []))
     for rel, name, text, inc_dirs in cases:
         with tempfile.TemporaryDirectory() as td:
             # Resolved: a debug info's path to an include outside the folder counts its `..` from there.
