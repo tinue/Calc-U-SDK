@@ -46,12 +46,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=ab4012fc4d7e5b5dacd38834d5a44984942b119a495bac53c758589c84791769
-CUASM_RELEASE=v0.4.0                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=35dba3821db666a00f35458a8b958a30a3d3793f534825b84125925961a1add5
-CUASM_SHA256_linux_x86_64=7161cacc93f1b6429f8d344caa9b1734229e7f33a6fa8d66f185a75d293fc5da
-CUASM_SHA256_linux_aarch64=5e5f2967746c1332161d06be5f6c01124cd49a62f4a8a240f4d24d0525703469
-CUASM_WASM_SHA256=8f1813f06c750c748946596698fa030e0633961ea293c0483ffbfc65946bca2e   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_COMMIT=7aa11090403e28ec38585f44bb1f2ae73a3f5b3342712657bc6df3614f62d752
+CUASM_RELEASE=v0.5.0                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=9fdd7912c9673e6f6576c29cbb24a33689c0e7190c7f86c91f78bcee1de81384
+CUASM_SHA256_linux_x86_64=29aeac0635c9cf0ad71ec644900450bebd789fed30c04e273c3d69bda8f6d20b
+CUASM_SHA256_linux_aarch64=a288c95fc04fef89e389aba60379e6d6bc6cd20f693a8a4af5cfa3b3c2733b84
+CUASM_WASM_SHA256=63143dc628c3430866a9afb0ef71d82801f4cef60f89fb3b75d6b305a4f01cfa   # cuasm-wasm.tar.gz of CUASM_RELEASE
 ZASM_REPO=https://github.com/Megatokio/zasm
 ZASM_COMMIT=3580ebbc67f6da0c6cb60b2dde6c4f452c28ca7e         # 4.5.0-3
 SDCC_REPO=https://github.com/pchambre/sdcc-pc1500
