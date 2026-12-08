@@ -48,7 +48,7 @@
     },
     {
       "name": "keyword.control.directive.cuasm",
-      "match": "(?i)(?<![\\w.])\\.(?:dephase|include|machine|assert|ifndef|incbin|endif|entry|ifdef|macro|phase|bank|byte|case|elif|else|endm|word|cpu|org|db|ds|dw|if)\\b"
+      "match": "(?i)(?<![\\w.])\\.(?:dephase|include|machine|assert|ifndef|incbin|endif|entry|ifdef|macro|phase|usage|bank|byte|case|elif|else|endm|word|cpu|org|db|ds|dw|if)\\b"
     },
     {
       "name": "keyword.other.mnemonic.cuasm",
