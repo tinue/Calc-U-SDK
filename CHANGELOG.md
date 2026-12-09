@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.1] - 2026-12-09
+
+- New user documentation in `docs/`: installation, debugging, new projects, reference; the README links to it.
+
 ## [0.9.0] - 2026-12-08
 
 - `install.sh` pins cuasm 0.9.0 (binary and WebAssembly build): `.entry` under `.machine pc1403` is accepted as the
