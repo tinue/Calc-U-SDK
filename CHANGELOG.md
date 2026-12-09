@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.2] - 2026-12-09
+- **The includes come with cuasm:** cuasm (from 0.9.1) builds the machines' include files in, so a program needs no
+  `-I` for them. `machines/*/include/` is the pinned cuasm's copy: the cuasm pin writes it, `tools/check` compares it.
+
 ## [0.9.1] - 2026-12-09
 
 - New user documentation in `docs/`: installation, debugging, new projects, reference; the README links to it.

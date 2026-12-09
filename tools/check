@@ -10,7 +10,10 @@
              machine's include/ folder as the extension does (cuasm -I), and writes the debug info (cuasm
              writes no loadable file: sde adds the header the .machine loads);
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
-  includes   every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
+  includes   machines/*/include/ is the pinned cuasm's built-in includes (`cuasm include`), byte for byte and no
+             file more or less: the release pin writes it (`cuasm include --export machines`), never edit it here
+             (skipped with a cuasm that has none, before 0.9.1);
+             every name in machines/*/include/*.inc stands for the same value in each source it claims to cover
              (the sources are found by the MD5s in the include's header): a label or equate of that name there;
              a banked routine of the PC-1403, listed at its slot or stub ("; FAR_X -> Bbb:AAAA"), has that slot
              or stub label at the value and its own name at AAAA;
@@ -336,7 +339,27 @@ def parse_include(path: Path):
     return names, covered, all_mode
 
 
+def check_builtin_includes():
+    """machines/*/include/*.inc against the pinned cuasm's built-in includes."""
+    listed = subprocess.run([tool("cuasm"), "include"], capture_output=True, text=True)
+    if listed.returncode != 0:
+        print("skip the built-in includes: this cuasm has none (`cuasm include`)")
+        return
+    built_in = {f"{m}/include/{n}" for m, n, *_ in (line.split() for line in listed.stdout.splitlines())}
+    here = {str(p.relative_to(MACHINES)) for p in MACHINES.glob("*/include/*.inc")}
+    for rel in sorted(here - built_in):
+        fail(f"machines/{rel}: not built into the pinned cuasm (`cuasm include`)")
+    for rel in sorted(built_in - here):
+        fail(f"machines/{rel}: built into the pinned cuasm, missing here (`cuasm include --export machines`)")
+    for rel in sorted(here & built_in):
+        out = subprocess.run([tool("cuasm"), "include", Path(rel).name], capture_output=True).stdout
+        if out != (MACHINES / rel).read_bytes():
+            fail(f"machines/{rel}: differs from the pinned cuasm's (`cuasm include --export machines`)")
+    print(f"ok   machines/*/include/: {len(here & built_in)} files as built into the pinned cuasm")
+
+
 def check_includes():
+    check_builtin_includes()
     by_md5 = {}
     for src in rom_sources():
         md5 = header_md5(header(src))

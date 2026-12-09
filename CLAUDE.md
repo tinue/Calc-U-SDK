@@ -12,9 +12,12 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
 ## Rules
 
 - **`machines/*/disasm/` and `machines/*/include/` are generated, never edited here.** They come from the ROM-Dev
-  repositories' builders and are copied in by their export scripts (PC-1403-ROM-Dev `disasm/tools/export-asm.py`;
-  PC-1600-ROM-Dev `tools/export-asm-pc1500.py`, `tools/export-inc-lh5801.py`, `tools/export-asm-pc1600.py`), which
-  check each source's MD5 against its dump. A wrong name or comment is fixed in the `.ann` there and exported again.
+  repositories' builders. The sources are copied in by their export scripts (PC-1403-ROM-Dev
+  `disasm/tools/export-asm.py`; PC-1600-ROM-Dev `tools/export-asm-pc1500.py`, `tools/export-asm-pc1600.py`), which
+  check each source's MD5 against its dump. The includes go from there into Calc-U-Asm, which builds them into
+  cuasm; `machines/*/include/` is the pinned cuasm's copy, written by the cuasm pin's `update` (`cuasm include
+  --export machines`) and compared by `tools/check`. A wrong name or comment is fixed in the `.ann` there and
+  exported again.
 - **An include is never written by hand.** A name a program needs and the include lacks is added in the ROM-Dev
   builder.
 - **Templates use the include's names** and define no ROM or RAM address of their own. A template change keeps its
