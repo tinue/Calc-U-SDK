@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.9.2] - work in progress
+
 ## [0.9.1] - 2026-12-09
 
 - New user documentation in `docs/`: installation, debugging, new projects, reference; the README links to it.
