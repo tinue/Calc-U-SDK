@@ -21,6 +21,12 @@
 #                local build instead (Calc-U-Asm's tools/build-wasm.sh:
 #                target/cuasm-wasm); never for a release
 #
+#    For work on cuasm and the SDK together, CUASM_DIR names a Calc-U-Asm
+#    checkout whose target/release/cuasm is copied instead of the pinned
+#    build (ReleaseIt's `release train local` sets both, from Calc-U). Its
+#    pin file says `local:`, so the next run without it builds the pinned
+#    commit again.
+#
 # 3. VS Code: installs the SDK's extension
 #    (tools/install_vscode_extension.sh). Needs the `code` command; without
 #    it this step is skipped with a hint.
@@ -129,7 +135,14 @@ download() {
 }
 
 # ── cuasm ─────────────────────────────────────────────────────────────────
-if done_already cuasm "$CUASM_COMMIT"; then
+if [ -n "${CUASM_DIR:-}" ]; then
+    [ -x "$CUASM_DIR/target/release/cuasm" ] ||
+        { echo "cuasm: $CUASM_DIR has no target/release/cuasm (cargo build --release there)" >&2; exit 1; }
+    cp "$CUASM_DIR/target/release/cuasm" "$tc/bin/cuasm"
+    cp "$CUASM_DIR/LICENSE" "$tc/licenses/cuasm.txt"
+    echo "local:$CUASM_DIR" > "$tc/cuasm.pin"
+    echo "cuasm: copied from $CUASM_DIR (CUASM_DIR: a local build, not for a release)"
+elif done_already cuasm "$CUASM_COMMIT"; then
     echo "cuasm: built ($(short "$CUASM_COMMIT"))"
 elif command -v cargo >/dev/null 2>&1; then
     echo "cuasm: building from $CUASM_REPO with cargo"
