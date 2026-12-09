@@ -1,6 +1,5 @@
 """The pipe client (serve.py) and finding the harness (harness.py)."""
 
-import sys
 from pathlib import Path
 
 import pytest
@@ -123,16 +122,39 @@ def test_the_installed_app(nothing_installed, monkeypatch, tmp_path):
         find_harness("c59")
 
 
-def test_installed_apps_on_this_platform(tmp_path, monkeypatch):
-    from calcu_testkit.harness import installed_apps
+def test_installed_apps_on_macos(tmp_path, monkeypatch):
+    from calcu_testkit import harness
 
+    monkeypatch.setattr(harness.sys, "platform", "darwin")
+    monkeypatch.setattr(harness, "_spotlight", lambda app: [])
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    if sys.platform == "darwin":
-        assert installed_apps("Calc-U-1600")[0] == Path("/Applications/Calc-U-1600.app/Contents/MacOS/Calc-U-1600")
-    elif sys.platform != "win32":
-        image = program(tmp_path / "Applications" / "Calc-U-1600-1.0.0-x86_64.AppImage")
-        monkeypatch.setenv("PATH", "")
-        assert installed_apps("Calc-U-1600") == [image]
+    assert harness.installed_apps("Calc-U-1600")[0] == Path("/Applications/Calc-U-1600.app/Contents/MacOS/Calc-U-1600")
+
+
+def test_installed_apps_on_linux(tmp_path, monkeypatch):
+    from calcu_testkit import harness
+
+    monkeypatch.setattr(harness.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    on_path = program(tmp_path / "bin" / "Calc-U-1600")
+    image = program(tmp_path / "Applications" / "Calc-U-1600-1.0.0-x86_64.AppImage")
+    downloaded = program(tmp_path / "Downloads" / "calc-u-1600-linux-x86_64.appimage")
+    program(tmp_path / "Downloads" / "Calc-U-1403-linux-x86_64.AppImage")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    assert harness.installed_apps("Calc-U-1600") == [on_path, image, downloaded]
+
+
+def test_spotlight_comes_after_the_applications_folders(tmp_path, monkeypatch):
+    from calcu_testkit import harness
+
+    monkeypatch.setattr(harness.sys, "platform", "darwin")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    found = [Path("/Applications/Calc-U-1600.app"), Path("/Volumes/Apps/Calc-U-1600.app")]
+    monkeypatch.setattr(harness, "_spotlight", lambda app: found)
+    assert harness.installed_apps("Calc-U-1600") == [
+        Path("/Applications/Calc-U-1600.app/Contents/MacOS/Calc-U-1600"),
+        tmp_path / "Applications" / "Calc-U-1600.app" / "Contents" / "MacOS" / "Calc-U-1600",
+        Path("/Volumes/Apps/Calc-U-1600.app/Contents/MacOS/Calc-U-1600")]
 
 
 def bundle(folder: Path, app: str, version: str) -> Path:

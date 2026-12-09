@@ -8,9 +8,10 @@ app, whose `--serve` runs the same harness without a window on the files the app
 2. `$CALCU_APP_1600` / `$CALCU_APP_1403`: the app of that product, as its program
    (`.../Calc-U-1600.app/Contents/MacOS/Calc-U-1600`, `...\\Calc-U-1600.exe`, an AppImage), its
    macOS bundle (`.../Calc-U-1600.app`) or its install folder.
-3. The installed app: macOS `/Applications/<App>.app`, `~/Applications/<App>.app`; Windows
-   `%ProgramFiles%\\<App>\\<App>.exe`, `%LOCALAPPDATA%\\Programs\\<App>\\<App>.exe`; Linux `<App>`
-   or `<App>*.AppImage` on PATH, or an AppImage in `~/Applications`.
+3. The installed app: macOS `/Applications/<App>.app`, `~/Applications/<App>.app`, then where
+   Spotlight finds `<App>.app`; Windows `%ProgramFiles%\\<App>\\<App>.exe`,
+   `%LOCALAPPDATA%\\Programs\\<App>\\<App>.exe`; Linux `<App>` or `<App>*.AppImage` (any case) in a
+   folder of PATH or of LINUX_FOLDERS.
 
 An app whose version is known (a macOS bundle's) and older than the first with `--serve`
 (MIN_VERSIONS) is passed over: an older one opens its window and never answers.
@@ -25,7 +26,7 @@ from __future__ import annotations
 import os
 import plistlib
 import re
-import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -150,26 +151,50 @@ def _too_old(product: str, program: Path) -> Optional[str]:
     return None
 
 
+# Where Linux apps and AppImages are kept, besides PATH (~ is the home folder), in the order tried;
+# install.sh looks in the same ones.
+LINUX_FOLDERS = ("~/Applications", "~/AppImages", "~/.local/bin", "~/bin", "/opt", "/opt/{app}",
+                 "/usr/local/bin", "~/Downloads")
+
+
+def _spotlight(app: str) -> list[Path]:
+    """The bundles `<app>.app` Spotlight knows of; none where it cannot be asked."""
+    try:
+        out = subprocess.run(["mdfind", f"kMDItemFSName == '{app}.app'"], capture_output=True, text=True,
+                             timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [Path(line) for line in out.splitlines() if line.endswith(f"/{app}.app")]
+
+
 def installed_apps(app: str) -> list[Path]:
     """Where an installed app's program may be, on this platform, in the order they are tried."""
     home = Path.home()
     if sys.platform == "darwin":
-        return [Path("/Applications") / f"{app}.app" / "Contents" / "MacOS" / app,
-                home / "Applications" / f"{app}.app" / "Contents" / "MacOS" / app]
+        bundles = [Path("/Applications") / f"{app}.app", home / "Applications" / f"{app}.app"]
+        bundles += [b for b in _spotlight(app) if b not in bundles]
+        return [b / "Contents" / "MacOS" / app for b in bundles]
     if sys.platform == "win32":
         folders = [os.environ.get(name) for name in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)")]
         local = os.environ.get("LOCALAPPDATA")
         if local:
             folders.append(str(Path(local) / "Programs"))
         return [Path(folder) / app / f"{app}.exe" for folder in folders if folder]
-    found = []
-    on_path = shutil.which(app)
-    if on_path:
-        found.append(Path(on_path))
-    for folder in [*os.environ.get("PATH", "").split(os.pathsep), str(home / "Applications")]:
-        if folder and Path(folder).is_dir():
-            found += sorted(p for p in Path(folder).iterdir() if p.name.lower().startswith(app.lower())
-                            and p.name.lower().endswith(".appimage"))
+    folders = [f for f in os.environ.get("PATH", "").split(os.pathsep) if f]
+    folders += [str(home / f[2:]) if f.startswith("~/") else f.format(app=app) for f in LINUX_FOLDERS]
+    found: list[Path] = []
+    for folder in map(Path, folders):
+        if not folder.is_dir():
+            continue
+        try:
+            entries = sorted(folder.iterdir())
+        except OSError:
+            continue
+        for p in entries:
+            name = p.name.lower()
+            if p not in found and p.is_file() and (
+                    name == app.lower() or (name.startswith(app.lower()) and name.endswith(".appimage"))):
+                found.append(p)
     return found
 
 

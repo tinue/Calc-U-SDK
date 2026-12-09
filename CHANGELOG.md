@@ -3,6 +3,8 @@
 ## [0.9.2] - 2026-12-09
 - **The includes come with cuasm:** cuasm (from 0.9.1) builds the machines' include files in, so a program needs no
   `-I` for them. `machines/*/include/` is the pinned cuasm's copy: the cuasm pin writes it, `tools/check` compares it.
+- `install.sh` and the test kit look for the apps in more places: Spotlight on macOS; on Linux also `~/AppImages`,
+  `~/.local/bin`, `~/bin`, `/opt`, `/usr/local/bin`, `~/Downloads`, in any case. Not finding one, `install.sh` asks.
 
 ## [0.9.1] - 2026-12-09
 

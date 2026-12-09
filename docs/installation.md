@@ -26,7 +26,7 @@ debug server.
 |---|---|---|
 | macOS (Apple silicon) | `Calc-U-1600-mac-aarch64.dmg` | open it and drag the app into **Applications**. It is signed and notarized |
 | Windows | `Calc-U-1600-windows-x86_64.exe` (`-arm64.exe` on ARM) | run the installer |
-| Linux | `Calc-U-1600-linux-x86_64.AppImage` (`-aarch64` on ARM) | `chmod +x` it and put it in `~/Applications` or a folder on your `PATH` |
+| Linux | `Calc-U-1600-linux-x86_64.AppImage` (`-aarch64` on ARM) | `chmod +x` it and put it in `~/Applications`, `~/AppImages`, `~/.local/bin` or another folder on your `PATH` |
 
 (For Calc-U-1403, read `1403` for `1600`.) That is all of Calc-U you need: the app carries the calculators' ROMs.
 You never download or choose a ROM file for it.
@@ -173,4 +173,4 @@ Then go on to [Debugging a program](debugging.md), or straight to [Starting a ne
 | The commands don't show up after installing | reload the window (**Developer: Reload Window**); check that the extension is enabled |
 | Two *Create Debug Project…* commands per product, or odd errors | an old *Calc-U-1403 Debugger* or *Calc-U-1600 Debugger* is still installed: uninstall it, reload |
 | `install.sh` says the app is *older than* the version the extension needs | download the current app. If you debug with a newer build started from elsewhere, ignore the warning: the extension checks the running app at each session |
-| `install.sh` says an app is *not found* | fine if you don't need it, or if it lives elsewhere (the debugger doesn't search for it). For the test kit, set `CALCU_APP_1403` / `CALCU_APP_1600` to its path |
+| `install.sh` says an app is *not found* | fine if you don't need it, or if it lives elsewhere (the debugger doesn't search for it). Run at a terminal, `install.sh` asks where it is and prints the line to put in your shell's profile; else set `CALCU_APP_1403` / `CALCU_APP_1600` to its path for the test kit |

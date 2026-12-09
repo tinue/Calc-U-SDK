@@ -33,7 +33,7 @@ You need:
 |---|---|---|
 | 1 | `CALCU`: a `calcu` program, for both products (a Calc-U build: `build/…/library/harness/cli/calcu`) | `calcu --product c1600 --json serve` |
 | 2 | `CALCU_APP_1600`, `CALCU_APP_1403`: that product's app, as its program, its macOS bundle (`…/Calc-U-1600.app`) or its install folder | `<app> --serve` |
-| 3 | The installed app: macOS `/Applications/<App>.app`, `~/Applications/<App>.app`; Windows `%ProgramFiles%\<App>\<App>.exe`, `%LOCALAPPDATA%\Programs\<App>\<App>.exe`; Linux `<App>` or `<App>*.AppImage` on `PATH`, or an AppImage in `~/Applications` | `<app> --serve` |
+| 3 | The installed app: macOS `/Applications/<App>.app`, `~/Applications/<App>.app`, then where Spotlight finds `<App>.app`; Windows `%ProgramFiles%\<App>\<App>.exe`, `%LOCALAPPDATA%\Programs\<App>\<App>.exe`; Linux `<App>` or `<App>*.AppImage` (any case) on `PATH` or in `~/Applications`, `~/AppImages`, `~/.local/bin`, `~/bin`, `/opt`, `/opt/<App>`, `/usr/local/bin`, `~/Downloads` | `<app> --serve` |
 
 `<App>` is `Calc-U-1600` or `Calc-U-1403`. Without any of them a test fails with `MachineError`
 saying where it looked. An app too old for `--serve` (Calc-U-1600 before 1.0.0, Calc-U-1403 before

@@ -5,7 +5,10 @@
 #    versions; it never downloads or installs one (https://calc-u.org). They
 #    are needed to debug, not to assemble. An installed app older than the
 #    extension's minVersion (extension.js) gets a warning, never more: the app
-#    debugged with may be a newer build started from elsewhere.
+#    debugged with may be a newer build started from elsewhere. It looks where
+#    the test kit does: macOS /Applications, ~/Applications, then Spotlight;
+#    Linux PATH, ~/Applications, ~/AppImages, ~/.local/bin, ~/bin, /opt,
+#    /usr/local/bin, ~/Downloads. Not found and run at a terminal, it asks.
 # 2. Builds the assembler into toolchain/bin (git-ignored), from its pinned
 #    upstream version, and copies its licence to toolchain/licenses/:
 #
@@ -58,30 +61,71 @@ need() { command -v "$1" >/dev/null 2>&1 || { echo "install.sh: $1 is needed" >&
 need curl; need git; need python3
 
 # ── The Calc-U apps (reported, never installed) ───────────────────────────
-# Where calcu_testkit's harness.py looks: $CALCU_APP_<n>, then the installed app.
+# Where calcu_testkit's harness.py looks: $CALCU_APP_<n>, then the installed app, in the same places
+# (installed_apps, LINUX_FOLDERS).
+# app_candidates <app>: the installed copies, one per line, in the order the test kit tries them.
+app_candidates() {
+    app=$1
+    if [ "$(uname -s)" = Darwin ]; then
+        for d in /Applications "$HOME/Applications"; do
+            [ -d "$d/$app.app" ] && echo "$d/$app.app"
+        done
+        if command -v mdfind >/dev/null 2>&1; then      # Spotlight: anywhere else
+            mdfind "kMDItemFSName == '$app.app'" 2>/dev/null | grep "/$app\.app\$" |
+                grep -v -x -e "/Applications/$app.app" -e "$HOME/Applications/$app.app" || true
+        fi
+    else
+        printf '%s\n' "$PATH" | tr ':' '\n' | {
+            cat
+            for d in "$HOME/Applications" "$HOME/AppImages" "$HOME/.local/bin" "$HOME/bin" /opt "/opt/$app" \
+                /usr/local/bin "$HOME/Downloads"; do
+                echo "$d"
+            done
+        } | while IFS= read -r d; do
+            [ -n "$d" ] && [ -d "$d" ] || continue
+            find "$d" -maxdepth 1 -type f \( -iname "$app" -o -iname "$app*.appimage" \) 2>/dev/null | sort
+        done | awk '!seen[$0]++'
+    fi
+}
+
+# app_ask <app>: asks for the app's place when none was found and someone is at the terminal;
+# prints it, or nothing.
+app_ask() {
+    [ -t 0 ] && [ -t 2 ] || return 0
+    while :; do
+        printf '%s: not found. Where is it? (its path; Enter to skip) ' "$1" >&2
+        IFS= read -r answer || return 0
+        [ -z "$answer" ] && return 0
+        case "$answer" in "~"/*) answer="$HOME/${answer#\~/}" ;; esac
+        [ -e "$answer" ] && { echo "$answer"; return 0; }
+        echo "  $answer: no such file" >&2
+    done
+}
+
 app_report() {
     app=$1 var=$2
     eval "given=\${$var:-}"
-    found=""
+    found="" asked=no
     if [ -n "$given" ]; then
         [ -e "$given" ] && found=$given
-    elif [ "$(uname -s)" = Darwin ]; then
-        for d in /Applications "$HOME/Applications"; do
-            [ -d "$d/$app.app" ] && { found="$d/$app.app"; break; }
-        done
     else
-        found=$(command -v "$app" 2>/dev/null || true)
+        found=$(app_candidates "$app" | head -1)
         if [ -z "$found" ]; then
-            for f in $(echo "$PATH" | tr ':' ' ') "$HOME/Applications"; do
-                for g in "$f/$app"*.AppImage "$f/$app"*.appimage; do
-                    [ -f "$g" ] && { found=$g; break 2; }
-                done
-            done
+            found=$(app_ask "$app")
+            [ -n "$found" ] && asked=yes
         fi
     fi
     if [ -z "$found" ]; then
         echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)"
-    elif [ -f "$found/Contents/Info.plist" ]; then
+        if [ "$(uname -s)" = Darwin ]; then
+            echo "  Looked in /Applications, ~/Applications and with Spotlight."
+        else
+            echo "  Looked on PATH and in ~/Applications, ~/AppImages, ~/.local/bin, ~/bin, /opt, /usr/local/bin, ~/Downloads."
+        fi
+        echo "  Elsewhere? Set $var to its path for the test kit; the debugger finds the app by its port."
+        return 0
+    fi
+    if [ -f "$found/Contents/Info.plist" ]; then
         version=$(defaults read "$found/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?')
         echo "$app: $version, $found"
         # The oldest app the extension works with: its minVersion (extension.js).
@@ -95,6 +139,10 @@ app_report() {
         fi
     else
         echo "$app: $found"
+    fi
+    if [ "$asked" = yes ]; then
+        echo "  The test kit does not look there: add this to your shell's profile (~/.zshrc, ~/.bashrc):"
+        echo "  export $var='$found'"
     fi
 }
 if [ "$tools_only" = no ]; then
