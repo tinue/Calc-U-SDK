@@ -343,9 +343,12 @@
               },
               "currentFile": {
                 "enum": [
-                  "pc1403h"
+                  "pc1403h",
+                  "pc1403",
+                  "pc1401",
+                  "pc1402"
                 ],
-                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1403h next to it, else debug.pc1403h in the folder, else a PC-1403H with &8030-&882F free) and stop at its entry."
+                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1403h / .pc1403 / .pc1401 / .pc1402 next to it, else debug.* in the folder, else a plain machine with 2 KB free behind the BASIC start: PC-1403H &8030-&882F, PC-1403 &E030-&E82F, PC-1401 &3800-&3FFF, PC-1402 &2000-&27FF) and stop at its entry."
               },
               "build": {
                 "type": "object",
@@ -417,9 +420,9 @@
             "body": {
               "type": "c1403",
               "request": "attach",
-              "name": "Debug current file on PC-1403H",
+              "name": "Debug current file on ${1|PC-1403H,PC-1403,PC-1401,PC-1402|}",
               "sdkVersion": "0.9.0",
-              "currentFile": "pc1403h"
+              "currentFile": "${2|pc1403h,pc1403,pc1401,pc1402|}"
             }
           },
           {
@@ -728,9 +731,10 @@
               "currentFile": {
                 "enum": [
                   "pc1600",
-                  "pc1500a"
+                  "pc1500a",
+                  "pc1500"
                 ],
-                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1600 / .pc1500a next to it, else debug.* in the folder, else a plain machine) and stop at its entry."
+                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1600 / .pc1500a / .pc1500 next to it, else debug.* in the folder, else a plain machine) and stop at its entry."
               },
               "build": {
                 "type": "object",
@@ -817,9 +821,9 @@
             "body": {
               "type": "c1600",
               "request": "attach",
-              "name": "Debug current file on ${1|PC-1600,PC-1500A|}",
+              "name": "Debug current file on ${1|PC-1600,PC-1500A,PC-1500|}",
               "sdkVersion": "0.9.0",
-              "currentFile": "${2|pc1600,pc1500a|}"
+              "currentFile": "${2|pc1600,pc1500a,pc1500|}"
             }
           },
           {

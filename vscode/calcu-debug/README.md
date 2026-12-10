@@ -14,8 +14,8 @@ extension connects to it and provides:
   PC-1403H, PC-1500/1500A A01/A03/A04, CE-150, CE-158, PC-1600 NEW and OLD, CE-1600P) and adds them to every session's
   `romSources`: stepping into the ROM shows the commented source of the ROM the machine runs, found by its MD5. A
   step into ROM code that no listing or ROM source covers (e.g. the PC-1401's) shows a disassembly made on the fly.
-- **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (cuasm)*, *on
-  PC-1600 (cuasm)*, *on PC-1500A (cuasm)*, and *Reset and stop*; F5 offers only the machines the source's
+- **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (cuasm)*
+  (PC-1403, PC-1401, PC-1402), *on PC-1600 (cuasm)* (PC-1500A, PC-1500), and *Reset and stop*; F5 offers only the machines the source's
   `.machine` names.
 - **Builds** with cuasm (SC61860, LH5801/LH5803, Z80). No `tasks.json` is needed. cuasm runs inside the extension, in
   WebAssembly (the `.vsix` brings it): it assembles what the editors show, saved or not, and **checks cuasm sources

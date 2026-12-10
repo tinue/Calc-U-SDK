@@ -10,7 +10,8 @@ the emulator must be running, with its debug server switched on, before you pres
 
 ## 1. Start the emulator and switch on its debug server
 
-1. Start **Calc-U-1403** (for the PC-1403H) or **Calc-U-1600** (for the PC-1500A and PC-1600). Which model it shows
+1. Start **Calc-U-1403** (for the PC-1403H, PC-1403, PC-1401 and PC-1402) or **Calc-U-1600** (for the PC-1500,
+   PC-1500A and PC-1600). Which model it shows
    doesn't matter: the debugger sets up the machine it needs.
 2. Open the settings: **File ▸ Settings…** on Windows and Linux; on macOS **Calc-U-1600 ▸ Settings…** in the
    application menu, or `Cmd+,`.
@@ -44,8 +45,8 @@ A program the debugger can run says which machines it is for in its first lines,
 
 | Machine | The source says | Debugged in |
 |---|---|---|
-| PC-1403H | `.cpu sc61860` and `.machine pc1403h` | Calc-U-1403 |
-| PC-1500A | `.cpu lh5801` and `.machine pc1500a` | Calc-U-1600 |
+| PC-1403H, PC-1403, PC-1401, PC-1402 | `.cpu sc61860` and `.machine pc1403h` (`pc1403`, `pc1401`, `pc1402`) | Calc-U-1403 |
+| PC-1500A, PC-1500 | `.cpu lh5801` and `.machine pc1500a` (`pc1500`) | Calc-U-1600 |
 | PC-1600 | `.cpu z80` and `.machine pc1600` | Calc-U-1600 |
 
 It also needs an address (`.org`) in memory that BASIC leaves alone. The programs *Create Debug Project…* makes
@@ -64,12 +65,13 @@ With the `.asm` file in the editor, press **F5** (or **Run ▸ Start Debugging**
 VS Code now shows the yellow arrow at that line, the **Debug toolbar** at the top, and the **Run and Debug** view at
 the left with the registers, the call stack and your breakpoints.
 
-**Which machine:** for Calc-U-1403 the answer is always the PC-1403H. For Calc-U-1600, F5 takes the machine of the
-project's settings (a `.calcu/` folder, made by *Create Debug Project…*); without one it asks: **PC-1600** or
-**PC-1500A**. If VS Code first asks which debugger to use, choose *Calc-U-1403* or *Calc-U-1600*.
+**Which machine:** F5 offers the machines the source's `.machine` names, and starts at once when one is left. Of
+several, it takes the one the project has settings for (a `.calcu/` folder, made by *Create Debug Project…*);
+without one it asks. If VS Code first asks which debugger to use, choose *Calc-U-1403* or *Calc-U-1600*.
 
 You can also pick the configuration in the **Run and Debug** view (`Cmd+Shift+D` / `Ctrl+Shift+D`): its list has
-*Calc-U-1403: Debug current file on PC-1403H*, *Calc-U-1600: Debug current file on PC-1600*, *… on PC-1500A*, and
+*Calc-U-1403: Debug current file on PC-1403H* (*… on PC-1403*, *PC-1401*, *PC-1402*), *Calc-U-1600: Debug current
+file on PC-1600* (*… on PC-1500A*, *PC-1500*), and
 *Reset and stop* for each app.
 
 ## 4. Step, run, stop
@@ -172,7 +174,11 @@ machine the extension brings:
 | Machine | Free for your code |
 |---|---|
 | PC-1403H | `&8030` to `&882F`: BASIC is moved behind it |
+| PC-1403 | `&E030` to `&E82F`: BASIC is moved behind it |
+| PC-1401 | `&3800` to `&3FFF`: BASIC is moved behind it |
+| PC-1402 | `&2000` to `&27FF`: BASIC is moved behind it |
 | PC-1500A | a CE-163F memory module is plugged in; `&7C01` up is the usual place (the template's) |
+| PC-1500 | a CE-163F memory module is plugged in; `&0112` up, after its bank code |
 | PC-1600 | a plain machine; `C0C5H` up is the usual place (the template's) |
 
 A program that needs something else (another memory module, a printer, BASIC lines, a ROM extension) needs its own

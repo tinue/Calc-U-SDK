@@ -40,6 +40,9 @@ const calcu1403 = debuggerExtension({
     machines: {
         // `machine`: the source's `.machine` name it debugs.
         pc1403h: { label: 'PC-1403H', machine: 'pc1403h', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
+        pc1403: { label: 'PC-1403', machine: 'pc1403', presets: ['.pc1403'], preset: 'debug-pc1403.pc1403' },
+        pc1401: { label: 'PC-1401', machine: 'pc1401', presets: ['.pc1401'], preset: 'debug-pc1401.pc1401' },
+        pc1402: { label: 'PC-1402', machine: 'pc1402', presets: ['.pc1402'], preset: 'debug-pc1402.pc1402' },
     },
     sources: /\.asm$/i,
     cuasm: cuasm1403,
@@ -69,7 +72,8 @@ const calcu1600 = debuggerExtension({
     machines: {
         // `machine`: the source's `.machine` name it debugs.
         pc1600: { label: 'PC-1600', machine: 'pc1600', presets: ['.pc1600'], preset: 'debug-pc1600.pc1600' },
-        pc1500a: { label: 'PC-1500A', machine: 'pc1500a', presets: ['.pc1500a', '.pc1500'], preset: 'debug-pc1500a.pc1500a' },
+        pc1500a: { label: 'PC-1500A', machine: 'pc1500a', presets: ['.pc1500a'], preset: 'debug-pc1500a.pc1500a' },
+        pc1500: { label: 'PC-1500', machine: 'pc1500', presets: ['.pc1500'], preset: 'debug-pc1500.pc1500' },
     },
     sources: /\.asm$/i,
     cuasm: cuasm1600,
