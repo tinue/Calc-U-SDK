@@ -2,6 +2,9 @@
 
 ## [0.9.3] - work in progress
 
+- **Debug current file without `.entry`:** a source without `.entry` (one started with `CALL &7C01,X`) is loaded
+  only; the debug console shows its `.usage` lines for you to start it, and cuasm 0.9.2's `.breakpoint START` stops
+  there once. `.breakpoint` is highlighted as a directive.
 - **Debug current file offers the source's machines:** F5 lists only the machines its `.machine` names (cuasm 0.9.2
   names each model: `.machine pc1500a`, `.machine pc1500, pc1500a`), and starts at once when one is left; a source
   for a machine without a debug target says so. New targets with their clean-start presets: PC-1500, PC-1403, PC-1401 and PC-1402
