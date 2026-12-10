@@ -69,6 +69,13 @@ the left with the registers, the call stack and your breakpoints.
 several, it takes the one the project has settings for (a `.calcu/` folder, made by *Create Debug Project…*);
 without one it asks. If VS Code first asks which debugger to use, choose *Calc-U-1403* or *Calc-U-1600*.
 
+**The machine stays for the whole session.** A session keeps the machine it started on until you disconnect
+(Shift+F5), even after the program has ended. Running the program again in that session (play in the Debug toolbar,
+or Build & Load) loads it on that machine, whatever `.machine` now says. So after a change to `.machine`, stop the
+session first, then press F5. For example: `memtest.asm` starts on the PC-1500 and runs to its end; without
+disconnecting, you change it to `.machine pc1500a` and press play: the program loads on the PC-1500 again, and fails
+there.
+
 You can also pick the configuration in the **Run and Debug** view (`Cmd+Shift+D` / `Ctrl+Shift+D`): its list has
 *Calc-U-1403: Debug current file on PC-1403H* (*… on PC-1403*, *PC-1401*, *PC-1402*), *Calc-U-1600: Debug current
 file on PC-1600* (*… on PC-1500A*, *PC-1500*), and
@@ -197,5 +204,6 @@ chapters *Presets* and *Debugger* (**Help** menu).
 | Breakpoints can't be set (grey dots) in an `.asm` | another extension took `.asm` files: click the language name in the status bar and choose **cuasm**, or set `"debug.allowBreakpointsEverywhere": true` |
 | An `.include` is not found, or the source isn't checked at all | the source needs its `.cpu` / `.machine` lines: they tell the extension which app it belongs to, and so which SDK includes to search. Your own includes go beside the source, in the project's folder |
 | *… was made by an older Calc-U SDK and no longer works. Delete, then create the project again?* | the SDK's launch configuration format changed: choose **Delete**, then make the project again with *Create Debug Project…* (your `.asm` files stay) |
+| After a change to `.machine`, the program still runs on the old model, and fails | the session still uses the machine it started on: stop it (Shift+F5), then press F5: [Which machine](#3-press-f5) |
 | A key click on the calculator does nothing while stepping | step over the call that reads the key (F10), then click: [Keys on the calculator](#4-step-run-stop) |
 | Stepping into the ROM shows a short disassembly named like `C00E.asm` | no ROM source covers that code (e.g. on a model the SDK has no source for): the extension disassembles the routine on the spot |
