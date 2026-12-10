@@ -31,6 +31,9 @@ debug server.
 (For Calc-U-1403, read `1403` for `1600`.) That is all of Calc-U you need: the app carries the calculators' ROMs.
 You never download or choose a ROM file for it.
 
+Take the app and the SDK of the same release: each carries its own copy of the machines' includes (`PC1600.inc`,
+…), and a release's two copies are the same.
+
 The Linux locations matter only for the SDK's `install.sh` and the Python test kit, which look for the app there; the
 debugger finds the app over the network port, wherever it runs.
 
@@ -44,6 +47,11 @@ If you will use `install.sh` ([route B](#route-b-clone-the-sdk) below), VS Code'
 - **macOS:** in VS Code, `Cmd+Shift+P` ▸ **Shell Command: Install 'code' command in PATH**.
 - **Linux:** the VS Code packages put it there.
 - **Windows with WSL:** install VS Code on Windows and its **WSL** extension; `code` then works inside WSL.
+
+> **Windows is supported through WSL only.** Open your projects in VS Code from WSL (`code .` in a WSL terminal). A
+> project in WSL's own file system is a network path for Windows apps (`\\wsl.localhost\…`), and the emulators
+> cannot assemble a source on a network path: to drop an `.asm` on the Windows app, keep the project on a Windows
+> drive (`/mnt/c/…` in WSL), or run the Linux app inside WSL.
 
 Check it in a new terminal: `code --version`.
 
@@ -145,8 +153,8 @@ There is nothing to set up here unless you want more than the SDK brings:
   "c1600.romSources": ["~/my-rom-sources"]
   ```
 
-- **Your own include folders:** `c1403.includeDirs` and `c1600.includeDirs`. The SDK's includes are always found;
-  these come first.
+- **Your own includes** go into the project's folder, beside the source: the SDK's includes are always found, and
+  no other folder is searched (the emulators would not find it either).
 - **The ROM dumps** (the binary images in [PC-1403-ROM](https://github.com/tinue/PC-1403-ROM),
   [PC-1500-ROM](https://github.com/tinue/PC-1500-ROM) and [PC-1600-ROM](https://github.com/tinue/PC-1600-ROM)) are
   not needed to write or debug programs. Only `tools/check`, which proves that every ROM source reassembles to its

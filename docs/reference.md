@@ -59,7 +59,6 @@ VS Code ▸ **Settings** (`Cmd+,` / `Ctrl+,`) ▸ search for `c1403` or `c1600`.
 | `….liveApply` | `onSave` | when an edit goes into the running machine: `onSave`, `onEdit` (after each change that assembles), `manual` (*Apply Edits*) |
 | `….movedLabels` | `apply` | an edit that moves labels: `apply` with a warning, or `refuse` |
 | `….checkWhileTyping` | `true` | check a source for errors while you type |
-| `….includeDirs` | none | more folders for `.include`, searched before the SDK's |
 | `….romSources` | none | more folders with ROM sources, beside the SDK's |
 | `….romListings`, `….romSymbols` | none | debug info or symbol tables of ROM code you assembled yourself, loaded into every session |
 

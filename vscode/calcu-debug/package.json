@@ -924,14 +924,6 @@
           },
           "markdownDescription": "More folders with ROM sources (`~` for your home folder), beside the Calc-U-SDK disassemblies this extension always adds. Stepping into the ROM shows the annotated disassembly of the ROM the machine runs (matched by the dump's MD5); elsewhere a disassembly made on the fly."
         },
-        "c1403.includeDirs": {
-          "type": "array",
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "markdownDescription": "Folders where `.include` and `.incbin` look for a file (`~` for your home folder), after the including file's own folder and before the Calc-U-SDK's include folder (`PC1403.inc`), which is always searched last. A copy of an include beside the source wins over both. In a terminal, give each with `cuasm -I`."
-        },
         "c1600.port": {
           "type": "number",
           "default": 32168,
@@ -958,14 +950,6 @@
           "enum": ["apply", "refuse"],
           "default": "apply",
           "description": "Edit and continue when an edit moves labels (return addresses on the stack and addresses kept in RAM may then be stale): apply it with a warning, or refuse it."
-        },
-        "c1600.includeDirs": {
-          "type": "array",
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "markdownDescription": "Folders where cuasm's `.include` and `.incbin` look for a file (`~` for your home folder), after the including file's own folder and before the Calc-U-SDK's include folders (`PC1600.inc`, `PC1500.inc`, `PC1600-LH5803.inc`), which are always searched last. A copy of an include beside the source wins over both. In a terminal, give each with `cuasm -I`."
         },
         "c1600.romListings": {
           "type": "array",

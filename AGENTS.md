@@ -17,8 +17,9 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
 - Don't define a ROM or RAM address in a program (`SHOWTEXT = 0x1D58`, `RAM_END_H .equ 0x7864`). If the name you
   need is not in the include, look it up in `disasm/` and say that the include lacks it; don't invent a name.
 - A cuasm project has no copy of its include: the extension searches the SDK's `machines/<machine>/include/` (and
-  the folders of the `c1403.includeDirs` / `c1600.includeDirs` setting); in a terminal,
-  `cuasm -I <SDK>/machines/<machine>/include`. A copy beside the source wins.
+  no other folder); in a terminal, `cuasm -I <SDK>/machines/<machine>/include`. A copy beside the source wins.
+- A project keeps all its files in one folder: the emulators assemble a dropped `.asm` with its own folder and the
+  built-in machine includes only (in the browser, with the built-in includes only).
 
 ## Look routines up in the disassembly
 

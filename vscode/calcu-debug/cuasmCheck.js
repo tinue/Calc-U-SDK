@@ -19,10 +19,12 @@
 //   checked as a main source of its own when it names one of the checker's
 //   CPUs or machines (and the module has it), so the sources of the other
 //   product are left alone.
-// - Includes are found beside the including file, then in the folders of
-//   the setting <type>.includeDirs, then in the SDK's include folder of each
-//   of the product's machines (machines/<m>/include/): a project needs no
-//   copy of PC1403.inc, and a copy beside the source wins.
+// - Includes are found beside the including file, then in the SDK's include
+//   folder of each of the product's machines (machines/<m>/include/): a
+//   project needs no copy of PC1403.inc, and a copy beside the source wins.
+//   No other folder is searched: the emulators assemble a dropped source
+//   with its own folder and their built-in includes only, so a project keeps
+//   all its files in one folder.
 // - Language features from the last assembly that read the file (the check
 //   while typing's, or a build's; one now when there is none): go to
 //   definition (Cmd-click, F12), find all references and hover on a label,
@@ -70,8 +72,7 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
     const module = () => loadedModule ??= cuasm.load(cuasm.folders(extensionPath, sdk.filesRoot()));
 
     function includeDirs() {
-        const own = vscode.workspace.getConfiguration(type).get('includeDirs') || [];
-        return [...own.map(sdk.expandHome), ...machines.map(m => sdk.machineDir(m, 'include'))];
+        return machines.map(m => sdk.machineDir(m, 'include'));
     }
 
     function openText(p) {

@@ -188,7 +188,7 @@ chapters *Presets* and *Debugger* (**Help** menu).
 | F5 asks for a debugger or offers *launch.json* templates | the file in the editor isn't an `.asm`, or VS Code wants a choice: pick *Calc-U-1403* / *Calc-U-1600* |
 | F5 says the file has errors | see the Problems view; the session starts once it assembles |
 | Breakpoints can't be set (grey dots) in an `.asm` | another extension took `.asm` files: click the language name in the status bar and choose **cuasm**, or set `"debug.allowBreakpointsEverywhere": true` |
-| An `.include` is not found, or the source isn't checked at all | the source needs its `.cpu` / `.machine` lines: they tell the extension which app it belongs to, and so which SDK includes to search. Your own includes go beside the source or in a folder of `c1403.includeDirs` / `c1600.includeDirs` |
+| An `.include` is not found, or the source isn't checked at all | the source needs its `.cpu` / `.machine` lines: they tell the extension which app it belongs to, and so which SDK includes to search. Your own includes go beside the source, in the project's folder |
 | *… was made by an older Calc-U SDK and no longer works. Delete, then create the project again?* | the SDK's launch configuration format changed: choose **Delete**, then make the project again with *Create Debug Project…* (your `.asm` files stay) |
 | A key click on the calculator does nothing while stepping | step over the call that reads the key (F10), then click: [Keys on the calculator](#4-step-run-stop) |
 | Stepping into the ROM shows a short disassembly named like `C00E.asm` | no ROM source covers that code (e.g. on a model the SDK has no source for): the extension disassembles the routine on the spot |

@@ -48,7 +48,7 @@ extension connects to it and provides:
   from cuasm (`tools/cuasm-grammar.js`).
 - **Includes:** cuasm finds `PC1403.inc` in the SDK's `machines/pc1403/include/` (Calc-U-1403), `PC1500.inc`,
   `PC1600.inc` and the others in `machines/pc1500/include/` and `machines/pc1600/include/` (Calc-U-1600), after the source's own
-  folder and the folders of `c1403.includeDirs` / `c1600.includeDirs`. Each product checks only its own cuasm
+  folder; no other folder is searched, so a project keeps its own includes beside its sources. Each product checks only its own cuasm
   sources: `.cpu sc61860`/`.machine pc1403` for Calc-U-1403, `.cpu z80`/`lh5801`/`lh5803`, `.machine pc1500`/`pc1600` for
   Calc-U-1600.
 
@@ -93,7 +93,6 @@ never loads such extensions.
 | `c1403.romSources` | more folders with ROM sources, beside the SDK's |
 | `c1600.port` | `32168`, as in the app's Settings ▸ Debugger |
 | `c1600.liveApply`, `c1600.movedLabels`, `c1600.checkWhileTyping` | as for `c1403.*`, for Z80 and LH5801/LH5803 cuasm sources |
-| `c1600.includeDirs` | more folders for cuasm's `.include`, before the SDK's `PC1600.inc`, `PC1500.inc` and LH5803 includes |
 | `c1600.romListings` | listings added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSymbols` | `.SYMBOLS:` tables added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSources` | more folders with ROM sources, beside the SDK's |

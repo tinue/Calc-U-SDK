@@ -117,7 +117,11 @@ source's name.
 
 ### More than one file
 
-`.include "other.asm"` reads a file beside the source (or in a folder of `c1403.includeDirs` / `c1600.includeDirs`).
+`.include "other.asm"` reads a file beside the source. Keep all of a project's files in its one folder, no
+subfolders: the emulators assemble a dropped `.asm` (or a preset's `program: file:`) with that folder and the SDK's
+built-in includes (`PC1600.inc`, …) only. In the browser version of an emulator a source has only itself and the
+built-in includes: put the rest into the one file. Spell an include as its file is named, capitals included: on
+macOS the disk finds `Defs.inc` for `defs.inc`, but the editor's unsaved changes and its error marks do not.
 Errors in an included file show in the Problems view too, and F12 and Find All References work across files.
 
 ## 4. Build files for a real machine
