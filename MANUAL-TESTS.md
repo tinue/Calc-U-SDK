@@ -17,11 +17,16 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 ## cuasm
 
 - [ ] **F5 offers the source's machines.** Setup: four sources in one folder, no `launch.json`: `.cpu lh5803` /
-  `.machine pc1600`; `.cpu lh5801` / `.machine pc1500, pc1500a`; `.cpu lh5801` / `.machine pc1500` at `&0112`;
+  `.machine pc1600`; `.cpu lh5801` / `.machine pc1500, pc1500a`; `.cpu lh5801` / `.machine pc1500` / `.mem ce163f` at `&0112`;
   `.cpu sc61860` / `.machine pc1421`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
-  the second asks PC-1500A or PC-1500; the third starts on the PC-1500 (with a CE-163F) without asking; the fourth
+  the second asks PC-1500A or PC-1500; the third starts on the PC-1500 (with a CE-163F, its `.mem`) without asking; the fourth
   shows "… is for the PC-1421; Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401 and PC-1402." and starts
   nothing. A source without `.machine` still offers every machine.
+- [ ] **F5 plugs in the source's `.mem`.** Setup: a copy of Calc-U's
+  `products/calc-u-1600/examples/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
+  the line to `.mem ce163f` and F5 again. Expected: the Debug Console says "Clean start: preset …, with the source's
+  .mem ce155" and the app's slot 1 holds a CE-155; the test stops at `.breakpoint ENTRY` and, continued, passes. The
+  second run has a CE-163F in slot 1. `.mem ce1600m` (a PC-1600 module) refuses the start with the reason.
 - [ ] **The new clean starts.** F5 on a `.machine pc1401` program at `&3800` (`pc1402` at `&2000`, `pc1403` at
   `&E030`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
 - [ ] **`.entry` under `.machine pc1403`.** Setup: a copy of `PC-1403-ROM/dumper/romcopy.asm` (`.machine pc1403`,
