@@ -84,6 +84,37 @@ function debuggerExtension(product) {
         return doc && doc.uri.scheme === 'file' && product.sources.test(doc.fileName) ? doc.fileName : undefined;
     }
 
+    // The models the source in the editor names with `.machine` ("pc1500a"),
+    // every line's list: in a source that picks them by `.if`, all of them.
+    // Empty: it names none.
+    function editorMachineNames() {
+        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
+        if (!doc || !editorSource()) return [];
+        const names = new Set();
+        for (const m of doc.getText().matchAll(/^[ \t]*\.machine[ \t]+([^;\r\n]*)/gim))
+            for (const n of m[1].split(','))
+                if (n.trim()) names.add(n.trim().toLowerCase());
+        return [...names];
+    }
+
+    // The machines "Debug current file" offers for the source in the editor:
+    // those its `.machine` names, all of them when it names none.
+    function editorMachineIds() {
+        const ids = Object.keys(product.machines);
+        const names = editorMachineNames();
+        return names.length ? ids.filter(id => names.includes(product.machines[id].machine)) : ids;
+    }
+
+    // Why the source in the editor has no machine here, or undefined.
+    function noMachineForEditor() {
+        const names = editorMachineNames();
+        if (!names.length || editorMachineIds().length) return undefined;
+        const label = n => n.toUpperCase().replace(/^PC(?=\d)/, 'PC-');
+        const list = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0];
+        return `${path.basename(editorSource())} is for the ${list(names.map(label))}; ${title} debugs it on the ` +
+            `${list(Object.values(product.machines).map(m => m.label))}.`;
+    }
+
     function editorFile(what) {
         const file = editorSource();
         if (!file) throw new Error(`Open the .asm file to ${what} in the editor first.`);
@@ -173,9 +204,11 @@ function debuggerExtension(product) {
 
     // ── Configurations ──────────────────────────────────────────────────
 
-    function dynamicConfigurations() {
+    // `forEditor`: the machines only that the source in the editor names.
+    function dynamicConfigurations(forEditor) {
+        const ids = forEditor ? editorMachineIds() : Object.keys(product.machines);
         return [
-            ...Object.entries(product.machines).map(([id, m]) => (
+            ...Object.entries(product.machines).filter(([id]) => ids.includes(id)).map(([id, m]) => (
                 { type, request: 'attach', name: `${title}: Debug current file on ${m.label} (${ASSEMBLER})`,
                   sdkVersion: outdated.CONFIG_VERSION, currentFile: id })),
             { type, request: 'attach', name: `${title}: Reset and stop`, sdkVersion: outdated.CONFIG_VERSION, reset: 'reset', stopOnEntry: true },
@@ -202,12 +235,13 @@ function debuggerExtension(product) {
         return projectPresetFor(file, machine) || path.join(extensionPath, 'presets', machine.preset);
     }
 
-    // The machine F5 debugs the file in the editor on without asking: the one
-    // whose preset the project has, else the product's only machine.
+    // The machine F5 debugs the file in the editor on without asking: of
+    // those its `.machine` names, the one whose preset the project has, else
+    // the only one.
     function machineForEditor() {
         const file = editorSource();
         if (!file) return undefined;
-        const ids = Object.keys(product.machines);
+        const ids = editorMachineIds();
         const own = ids.filter(id => projectPresetFor(file, product.machines[id]));
         return own.length === 1 ? own[0] : ids.length === 1 ? ids[0] : undefined;
     }
@@ -259,11 +293,17 @@ function debuggerExtension(product) {
         async resolveDebugConfiguration(folder, config) {
             // F5 without a launch.json: debug the file in the editor when its
             // machine is clear, else offer the ready-made configurations.
-            const machine = !config.type && !config.request && !config.name && machineForEditor();
+            const bare = !config.type && !config.request && !config.name;
+            const none = bare && noMachineForEditor();
+            if (none) {
+                vscode.window.showErrorMessage(none);
+                return undefined;
+            }
+            const machine = bare && machineForEditor();
             if (machine) config = dynamicConfigurations().find(c => c.currentFile === machine);
-            else if (!config.type && !config.request && !config.name) {
+            else if (bare) {
                 const pick = await vscode.window.showQuickPick(
-                    dynamicConfigurations().map(c => ({ label: c.name.replace(`${title}: `, ''), config: c })),
+                    dynamicConfigurations(true).map(c => ({ label: c.name.replace(`${title}: `, ''), config: c })),
                     { placeHolder: `${title}: what to debug` });
                 if (!pick) return undefined;
                 config = pick.config;

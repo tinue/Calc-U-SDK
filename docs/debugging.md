@@ -39,12 +39,13 @@ than a lone file, lets VS Code keep your breakpoints and lets the extension find
 Every `.asm` file gets the **cuasm** language: colours, `Cmd+/` / `Ctrl+/` to comment lines, breakpoints, and errors
 in the **Problems** view while you type (`Cmd+Shift+M` / `Ctrl+Shift+M`).
 
-A program the debugger can run says which machine it is for in its first lines:
+A program the debugger can run says which machines it is for in its first lines, each model by name
+(`.machine pc1500, pc1500a` for both); F5 offers only those, and starts at once when one is left:
 
 | Machine | The source says | Debugged in |
 |---|---|---|
-| PC-1403H | `.cpu sc61860` and `.machine pc1403` | Calc-U-1403 |
-| PC-1500A | `.cpu lh5801` and `.machine pc1500` | Calc-U-1600 |
+| PC-1403H | `.cpu sc61860` and `.machine pc1403h` | Calc-U-1403 |
+| PC-1500A | `.cpu lh5801` and `.machine pc1500a` | Calc-U-1600 |
 | PC-1600 | `.cpu z80` and `.machine pc1600` | Calc-U-1600 |
 
 It also needs an address (`.org`) in memory that BASIC leaves alone. The programs *Create Debug Project…* makes

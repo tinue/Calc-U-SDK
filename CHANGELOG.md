@@ -2,6 +2,9 @@
 
 ## [0.9.3] - work in progress
 
+- **Debug current file offers the source's machines:** F5 lists only the machines its `.machine` names (cuasm 0.9.2
+  names each model: `.machine pc1500a`, `.machine pc1500, pc1500a`), and starts at once when one is left; a source
+  for a machine without a debug target says so. The templates name their model (`pc1403h`, `pc1500a`).
 - **Breaking:** the settings `c1403.includeDirs` and `c1600.includeDirs` are gone. A project keeps all its files in
   one folder, beside its sources, as the emulators need when an `.asm` is dropped on them; the SDK's includes are
   still found without a setting. Move includes from such folders into the project.

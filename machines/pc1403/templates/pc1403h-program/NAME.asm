@@ -22,7 +22,7 @@
 ; shows after loading; {START} is the label's address in hex.
 
           .cpu     sc61860
-          .machine pc1403
+          .machine pc1403h
           .include "PC1403.inc"
 
           .org     0x8030

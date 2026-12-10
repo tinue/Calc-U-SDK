@@ -15,11 +15,12 @@ extension connects to it and provides:
   `romSources`: stepping into the ROM shows the commented source of the ROM the machine runs, found by its MD5. A
   step into ROM code that no listing or ROM source covers (e.g. the PC-1401's) shows a disassembly made on the fly.
 - **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (cuasm)*, *on
-  PC-1600 (cuasm)*, *on PC-1500A (cuasm)*, and *Reset and stop*.
+  PC-1600 (cuasm)*, *on PC-1500A (cuasm)*, and *Reset and stop*; F5 offers only the machines the source's
+  `.machine` names.
 - **Builds** with cuasm (SC61860, LH5801/LH5803, Z80). No `tasks.json` is needed. cuasm runs inside the extension, in
   WebAssembly (the `.vsix` brings it): it assembles what the editors show, saved or not, and **checks cuasm sources
   while typing**, with each error and warning in the Problems view, also in an included file. With `.machine pc1500`
-  the build also writes `<name>.ce158.bin`, the CE-158 file for a real PC-1500, with `.machine pc1600`
+  (or `pc1500a`) the build also writes `<name>.ce158.bin`, the CE-158 file for a real PC-1500, with `.machine pc1600`
   `<name>.pc1600.bin`, the file for a real PC-1600.
 - **Edit and continue** (cuasm: PC-1403, PC-1500, PC-1600): F5 sends the program to the emulator in memory, so a debug session writes
   no files. With the session running, a saved edit goes into the machine at once, in place: RAM, registers and the

@@ -24,7 +24,7 @@
 ; address in hex.
 
             .cpu     lh5801
-            .machine pc1500
+            .machine pc1500a
             .include "PC1500.inc"
 
             .org     0x7C01

@@ -16,6 +16,11 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 ## cuasm
 
+- [ ] **F5 offers the source's machines.** Setup: three sources in one folder, no `launch.json`: `.cpu lh5803` /
+  `.machine pc1600`; `.cpu lh5801` / `.machine pc1500, pc1500a`; `.cpu lh5801` / `.machine pc1500`. Steps: F5 on
+  each. Expected: the first starts on the PC-1600 without asking; the second starts on the PC-1500A without asking
+  (the one target left); the third shows "… is for the PC-1500; Calc-U-1600 debugs it on the PC-1600 and PC-1500A."
+  and starts nothing. A source without `.machine` still offers every machine.
 - [ ] **`.entry` under `.machine pc1403`.** Setup: a copy of `PC-1403-ROM/dumper/romcopy.asm` (`.machine pc1403`,
   `.entry START`). Steps: `cuasm romcopy.asm`; comment out the `.entry` line, `cuasm romcopy.asm -o noentry.tap`;
   `cmp romcopy.tap noentry.tap`. Expected: both assemble without an error; the two tapes are identical.

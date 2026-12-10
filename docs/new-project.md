@@ -64,7 +64,7 @@ Every source starts by naming its CPU and machine, then reads the machine's incl
 
 ```asm
           .cpu     sc61860          ; PC-1403H
-          .machine pc1403
+          .machine pc1403h
           .include "PC1403.inc"
 ```
 

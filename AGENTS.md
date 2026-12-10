@@ -40,6 +40,10 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
 
 ## Build, run and test
 
+- `.machine` names each model the program runs on, one or a list (`pc1401`, `pc1402`, `pc1403`, `pc1403h`,
+  `pc1421`, `pc1500`, `pc1500a`, `pc1600`: `.machine pc1500, pc1500a`); the emulators refuse it on any other model.
+  `.mem`, `.mem1`, `.mem2` name the memory module a slot needs (`.mem ce161`); `machine()` and `mem()` ask for both
+  in a condition, so `.org` can follow from them.
 - Assembler: `toolchain/bin/cuasm` after `./install.sh`. `cuasm --debug X.asm` writes `X.bin`, the debugger's
   `X.dbg.json` and, with `.machine pc1403`, the tape image `X.tap`, with `.machine pc1500` the CE-158 file
   `X.ce158.bin`, with `.machine pc1600` (`.cpu z80`) the PC-1600 file `X.pc1600.bin` (start address from `.entry`).
