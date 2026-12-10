@@ -184,11 +184,16 @@ machine the extension brings:
 | PC-1403 | `&E030` to `&E82F`: BASIC is moved behind it |
 | PC-1401 | `&3800` to `&3FFF`: BASIC is moved behind it |
 | PC-1402 | `&2000` to `&27FF`: BASIC is moved behind it |
-| PC-1500A | a CE-163F memory module is plugged in; `&7C01` up is the usual place (the template's) |
-| PC-1500 | a CE-163F memory module is plugged in; `&0112` up, after its bank code |
-| PC-1600 | a plain machine; `C0C5H` up is the usual place (the template's) |
+| PC-1500A | no memory module unless the source names one; `&7C01` up is the usual place (the template's) |
+| PC-1500 | no memory module unless the source names one; `&40C5` up, or `&0112` up with `.mem ce163f` (after its bank code) |
+| PC-1600 | a plain machine, no modules unless the source names them; `C0C5H` up is the usual place (the template's) |
 
-A program that needs something else (another memory module, a printer, BASIC lines, a ROM extension) needs its own
+The memory module the source names is plugged in before the machine starts: `.mem ce155` puts a CE-155 into the
+PC-1500's slot, `.mem1` and `.mem2` fill the PC-1600's slots 1 and 2. Where a directive lists several modules
+(`.mem ce163f, ce1638`), the first is plugged in. A preset of your own (below) gets the source's module too; it
+replaces whatever the preset puts into that slot.
+
+A program that needs something else (a printer, BASIC lines, a ROM extension) needs its own
 machine description: a **preset** next to it, named like the source (`their.pc1600` beside `their.asm`) or
 `.calcu/debug.pc1600`. Start from the one *Create Debug Project…* writes for a ROM extension, and see the app's help,
 chapters *Presets* and *Debugger* (**Help** menu).

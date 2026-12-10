@@ -1,6 +1,8 @@
 # Clean start for "Debug current file on PC-1600" in VS Code: a plain PC-1600 -- no
-# CE-1600P, no memory modules -- NEW'd, in RUN mode. The debugger then
-# loads the assembled program at its listing's address and types its CALL.
+# CE-1600P, no memory modules -- NEW'd, in RUN mode. The modules the source
+# names with `.mem1` and `.mem2` the debugger plugs into slots 1 and 2 before
+# the machine starts. It then loads the assembled program at its listing's
+# address and types its CALL.
 
 format-version: 2
 model: PC-1600

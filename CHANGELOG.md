@@ -2,6 +2,9 @@
 
 ## [0.9.3] - work in progress
 
+- **Debug current file plugs in the source's memory module:** the PC-1500 and PC-1500A clean-start presets no longer
+  bring a CE-163F; the module the source names with `.mem` (`.mem1`/`.mem2` on the PC-1600) is plugged in before the
+  machine starts, also on top of a project preset of your own. A PC-1500 source at `&0112` needs `.mem ce163f`.
 - **Debug current file without `.entry`:** a source without `.entry` (one started with `CALL &7C01,X`) is loaded
   only; the debug console shows its `.usage` lines for you to start it, and cuasm 0.9.2's `.breakpoint START` stops
   there once. `.breakpoint` is highlighted as a directive.
