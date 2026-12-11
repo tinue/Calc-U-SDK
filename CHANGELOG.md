@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.9.3] - work in progress
+## [0.9.3] - 2026-12-11
 
 - **Debug current file plugs in the source's memory module:** the PC-1500 and PC-1500A clean-start presets no longer
   bring a CE-163F; the module the source names with `.mem` (`.mem1`/`.mem2` on the PC-1600) is plugged in before the
