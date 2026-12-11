@@ -16,17 +16,24 @@ An app whose version is known (a macOS bundle's) and older than the first with `
 (MIN_VERSIONS) is passed over: an older one opens its window and never answers.
 
 The bundled files (ROMs, examples, media) are the app's data folder, or for `calcu` the product's
-folder in the source tree it was built from (found by the build tree's CMakeCache.txt).
+folder in the source tree it was built from (found by the build tree's CMakeCache.txt). An
+AppImage carries its data folder inside it: the kit mounts the image (its runtime's
+`--appimage-mount`) once per process, for as long as the process runs.
 Standard library only.
 """
 
 from __future__ import annotations
 
+import atexit
 import os
 import plistlib
 import re
 import shutil
+import signal
+import subprocess
 import sys
+import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Sequence
@@ -71,8 +78,8 @@ class Harness:
         return f"{self.program} --serve" if self.app else f"{self.program} --product {self.product}"
 
     def layout(self) -> Optional[Layout]:
-        """The bundled files, or None where they cannot be found (an AppImage, a calcu without
-        its build tree)."""
+        """The bundled files, or None where they cannot be found (an AppImage that cannot be
+        mounted, a calcu without its build tree; for an AppImage `layout_problem` says why)."""
         if self.app:
             root = app_data_folder(self.program, self.product)
             if root is None:
@@ -85,13 +92,22 @@ class Harness:
         media = source / "library" / "media"
         return Layout(root, root / "roms", root / "examples", media / "floppies", media / "cassettes")
 
+    def layout_problem(self) -> Optional[str]:
+        """Why `layout` is None, where more than the program's place is known: an AppImage's mount."""
+        if self.app and Path(self.program).suffix.lower() == ".appimage":
+            mounted = _MOUNTS.get(Path(self.program).resolve())
+            if mounted is not None and mounted.point is None:
+                return mounted.problem
+        return None
+
 
 def app_data_folder(program: Path, product: str) -> Optional[Path]:
-    """The app's data folder, by docs/formats/harness.md §9; None for an AppImage, whose files
-    are inside it."""
+    """The app's data folder, by docs/formats/harness.md §9; an AppImage's inside its mount, None
+    where it cannot be mounted."""
     program = Path(program)
     if program.suffix.lower() == ".appimage":
-        return None
+        mount = appimage_mount(program)
+        return mount / "usr" / "share" / ("calc-u-" + product[1:]) if mount else None
     if program.parent.name == "MacOS" and program.parent.parent.name == "Contents":
         return program.parent.parent / "Resources"
     if program.suffix.lower() == ".exe":
@@ -100,6 +116,82 @@ def app_data_folder(program: Path, product: str) -> Optional[Path]:
     if beside.is_dir():                     # a Linux build tree
         return beside
     return program.parent.parent / "share" / ("calc-u-" + product[1:])
+
+
+# How long an AppImage's runtime may take to print its mount point.
+MOUNT_SECONDS = 10.0
+
+
+@dataclass
+class Mount:
+    """An AppImage mounted for this process: where, or why not; the runtime that holds it."""
+
+    point: Optional[Path]
+    problem: str = ""
+    runtime: Optional[subprocess.Popen] = None
+
+
+# Each AppImage mounted in this process, by its resolved path.
+_MOUNTS: dict[Path, Mount] = {}
+
+
+def appimage_mount(image: Path) -> Optional[Path]:
+    """Where the AppImage's files are, mounted by its runtime (`--appimage-mount`) once per
+    process, until the process ends; None where it cannot be mounted (no FUSE, not an AppImage)."""
+    key = Path(image).resolve()
+    if key not in _MOUNTS:
+        _MOUNTS[key] = _mount(key)
+    return _MOUNTS[key].point
+
+
+def _mount(image: Path) -> Mount:
+    # Its messages go to a file: a pipe would stay open as long as the runtime's FUSE process.
+    said = tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace")
+    try:
+        proc = subprocess.Popen([str(image), "--appimage-mount"], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=said, text=True,
+                                preexec_fn=_end_with_parent if sys.platform.startswith("linux") else None)
+    except OSError as e:
+        said.close()
+        return Mount(None, f"{image} --appimage-mount: {e.strerror or e}")
+    first: list[str] = []
+    reader = threading.Thread(target=lambda: first.append(proc.stdout.readline()), daemon=True)
+    reader.start()
+    reader.join(MOUNT_SECONDS)
+    point = Path(first[0].strip()) if first and first[0].strip() else None
+    if point is not None and point.is_dir():
+        said.close()
+        atexit.register(_unmount, proc)
+        return Mount(point, runtime=proc)
+    _unmount(proc)
+    said.seek(0)
+    lines = said.read().strip().splitlines()
+    said.close()
+    why = lines[-1] if lines else (f"no mount point within {MOUNT_SECONDS:g} s" if not first
+                                 else f"printed {first[0].strip()!r}, not a folder")
+    return Mount(None, f"{image} --appimage-mount: {why}")
+
+
+def _unmount(proc: subprocess.Popen) -> None:
+    # SIGTERM to the runtime itself, which unmounts and ends its FUSE process; signalling that
+    # process too would leave the mount behind.
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+def _end_with_parent() -> None:
+    # In the child, before exec: the runtime gets SIGTERM when this process ends, even when it is
+    # killed, so no mount outlives the tests. (The kernel sends it when the thread that started
+    # the runtime ends: the kit mounts from the thread that runs the tests.)
+    import ctypes
+
+    PR_SET_PDEATHSIG = 1
+    ctypes.CDLL(None, use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 
 def source_tree(calcu: Path) -> Optional[Path]:

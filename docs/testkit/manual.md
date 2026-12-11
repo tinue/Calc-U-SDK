@@ -762,7 +762,7 @@ The PC-1421 has its financial keys in place of the function keys: `pct`, `pmt`, 
 |---|---|
 | `$project` | the test project root |
 | `$work` | this machine's work folder, also `machine.workdir` |
-| `$c1600`, `$c1403` | the app's data folder: macOS `<App>.app/Contents/Resources`; Windows `resources\` in the install folder; Linux `share/calc-u-1600` beside `bin/`. With `CALCU`, the product's folder in the Calc-U source tree |
+| `$c1600`, `$c1403` | the app's data folder: macOS `<App>.app/Contents/Resources`; Windows `resources\` in the install folder; Linux `share/calc-u-1600` beside `bin/`, in an AppImage `usr/share/calc-u-1600` inside it. With `CALCU`, the product's folder in the Calc-U source tree |
 | `$roms` | the ROM images: `$c1600` in the app, `$c1600/roms` in the source tree |
 | `$examples` | the examples the app shows in **File ▸ Examples**: `$c1600/examples` |
 | `$floppies`, `$cassettes` | the bundled media: `formatted.floppy.yaml`, `blank.floppy.yaml`, `blank.cassette.yaml` |
@@ -770,8 +770,8 @@ The PC-1421 has its financial keys in place of the function keys: `pct`, `pmt`, 
 | your own | a folder named in `calcu_paths` |
 
 `$roms`, `$examples`, `$floppies` and `$cassettes` name the same files with an app and with `CALCU`, so a test that
-uses them runs on both. An AppImage keeps its files inside it: set `CALCU_PATH_C1600` (and the others a test uses) to
-a copy. An unknown name raises `MachineError`.
+uses them runs on both. An AppImage keeps its files inside it: the Testkit mounts it (`--appimage-mount`) while the
+tests run. An unknown name raises `MachineError`.
 
 A module file is used as the app uses it. One with `template: true` is never written; one without, as `card()` saves
 it, gets the machine's writes back. One without `battery: true` is a ROM module and is never written.
@@ -900,7 +900,7 @@ shipped file and change it, or save one in the app (**Name & Save**) and copy it
 | `… has no about …: too old for the test kit` | The `calcu` build is too old: build a current Calc-U |
 | `expect <text>: Expected <text>; the display shows …` | The screen didn't show the text: read the screen in the message; a blinking character needs `/regex/` ([Steps](#19-steps)) |
 | `$<name>/…: no path name $<name>; the names: …` | Unknown path name: add it to `calcu_paths`, or set `CALCU_PATH_<NAME>` |
-| `$roms: the bundled files of … are not known; set CALCU_PATH_ROMS` | The app's data folder can't be found, e.g. in an AppImage: set the variable to a copy |
+| `$roms: the bundled files of … are not known; set CALCU_PATH_ROMS` | The app's data folder can't be found. An AppImage that can't be mounted names the reason in brackets: FUSE, which starting the AppImage needs too. Or set the variable to a copy of the folder |
 | `$saved: the Calc-U-1600 app has no settings file at …; start the app once` | The app has never run: start it once |
 | `the PC-1401 takes no disk drive; only the PC-1403H and PC-1403 do` | Option the model doesn't take: remove it, or choose another model |
 | `SC61860 did not reach 0x8042 within 5 s` | The CPU never got there: check that the address is the start of an instruction, in the listing |

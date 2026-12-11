@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from calcu_testkit import harness as harness_module
 from calcu_testkit.harness import APP_ENV, Harness, HarnessNotFound, find_harness, source_tree
 from calcu_testkit.serve import Calcu, Refused
 
@@ -60,6 +61,7 @@ def nothing_installed(monkeypatch, tmp_path):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     monkeypatch.setattr("calcu_testkit.harness.installed_apps", lambda app: [tmp_path / "none" / app])
+    monkeypatch.setattr(harness_module, "_MOUNTS", {})
 
 
 def program(path: Path) -> Path:
@@ -105,12 +107,47 @@ def test_an_app_given_by_its_bundle(nothing_installed, monkeypatch, tmp_path):
 @pytest.mark.parametrize("given, data", [
     ("Calc-U-1600/Calc-U-1600.exe", "Calc-U-1600/resources"),
     ("usr/bin/Calc-U-1600", "usr/share/calc-u-1600"),
-    ("bin/Calc-U-1600-1.0.0-x86_64.AppImage", None),
+    ("bin/Calc-U-1600-1.0.0-x86_64.AppImage", None),   # not a program: it cannot be mounted
 ])
 def test_the_data_folder_of_an_app(nothing_installed, monkeypatch, tmp_path, given, data):
     monkeypatch.setenv("CALCU_APP_1600", str(program(tmp_path / given)))
     layout = find_harness("c1600").layout()
     assert (layout.root if layout else None) == (tmp_path / data if data else None)
+
+
+def appimage(path: Path, script: str) -> Path:
+    """A stand-in for an AppImage: a shell script answering its runtime's --appimage-mount."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\n" + script)
+    path.chmod(0o755)
+    return path
+
+
+def test_an_appimage_is_mounted_for_its_files(nothing_installed, monkeypatch, tmp_path):
+    inside = tmp_path / "mount"
+    (inside / "usr" / "share" / "calc-u-1600").mkdir(parents=True)
+    runs = tmp_path / "runs"
+    image = appimage(tmp_path / "bin" / "Calc-U-1600-x86_64.AppImage",
+                     f'[ "$1" = --appimage-mount ] || exit 2\necho run >> {runs}\n'
+                     f'echo {inside}\nexec sleep 600\n')
+    monkeypatch.setenv("CALCU_APP_1600", str(image))
+    found = find_harness("c1600")
+    layout = found.layout()
+    assert layout.root == layout.roms == inside / "usr" / "share" / "calc-u-1600"
+    assert layout.floppies == layout.root / "floppies"
+    assert found.layout() == layout and runs.read_text() == "run\n"   # mounted once
+    assert found.layout_problem() is None
+    mounted = harness_module._MOUNTS[image.resolve()]
+    harness_module._unmount(mounted.runtime)
+    assert mounted.runtime.poll() is not None
+
+
+def test_an_appimage_that_cannot_be_mounted(nothing_installed, monkeypatch, tmp_path):
+    image = appimage(tmp_path / "Calc-U-1600.AppImage", "echo 'fuse: device not found' >&2\nexit 1\n")
+    monkeypatch.setenv("CALCU_APP_1600", str(image))
+    found = find_harness("c1600")
+    assert found.layout() is None
+    assert found.layout_problem() == f"{image.resolve()} --appimage-mount: fuse: device not found"
 
 
 def test_the_installed_app(nothing_installed, monkeypatch, tmp_path):
