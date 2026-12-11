@@ -80,13 +80,26 @@ cd Calc-U-SDK/python
 ./run_tests.sh -q
 ```
 
-The last lines show the three runs:
+It makes three runs, one after the other: the Testkit's own tests, then each example project. Each run prints a dot for
+each test that passes (an `F` for one that fails), then a last line with how many passed and how long it took:
 
 ```text
-84 passed in 1.65s
-37 passed in 1.28s
-9 passed in 0.83s
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 83%]
+..............                                                           [100%]
+86 passed in 3.05s
+bringing up nodes...
+…
+37 passed in 4.32s
+bringing up nodes...
+…
+9 passed in 1.19s
 ```
+
+The counts grow as tests are added, and the times depend on the computer. What counts: all three runs end in
+`passed`, with no `failed` or `error` on their last line.
 
 ### 2 Quick start
 
