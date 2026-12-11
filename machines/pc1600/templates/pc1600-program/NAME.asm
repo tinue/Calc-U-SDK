@@ -8,12 +8,12 @@
 ; pressed, then returns to BASIC.
 ;
 ; In a terminal,
-;   cuasm --debug -I <SDK>/machines/pc1600/include {{name}}.asm
+;   cuasm --debug {{name}}.asm
 ; writes {{name}}.bin and its debug info {{name}}.dbg.json for the
-; debugger, and {{name}}.pc1600.bin, the file for a real PC-1600 (sde put
-; sends it).
+; debugger. For a real PC-1600, sde put {{name}}.asm sends it as the
+; PC-1600 file (sde convert writes {{name}}.pc1600.bin).
 ;
-; .entry puts `start` into the PC-1600 file as its run address: the machine
+; .entry has sde put `start` into the PC-1600 file as its run address: the machine
 ; starts the program as soon as it is loaded. .usage is the line a tool
 ; shows after loading, how to start it again; {start} is the label's
 ; address in hex.

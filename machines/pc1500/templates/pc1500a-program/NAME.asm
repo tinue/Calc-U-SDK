@@ -12,13 +12,13 @@
 ; those with the same address in the ROMs A01, A03 and A04. Take every ROM
 ; or RAM name from there rather than defining it here.
 ;
-; The extension finds PC1500.inc in the SDK. In a terminal,
-;   cuasm --debug -I <SDK>/machines/pc1500/include {{name}}.asm
+; cuasm has PC1500.inc built in. In a terminal,
+;   cuasm --debug {{name}}.asm
 ; writes {{name}}.bin and its debug info {{name}}.dbg.json for the
-; debugger, and {{name}}.ce158.bin, the CE-158 file for a real PC-1500
-; (sde put sends it).
+; debugger. For a real PC-1500, sde put {{name}}.asm sends it as the CE-158
+; file (sde convert writes {{name}}.ce158.bin).
 ;
-; .entry puts ENTRY into the CE-158 file as its run address: the machine
+; .entry has sde put ENTRY into the CE-158 file as its run address: the machine
 ; starts the program as soon as it is loaded. .usage is the line a tool
 ; shows after loading, how to start it again; {ENTRY} is the label's
 ; address in hex.

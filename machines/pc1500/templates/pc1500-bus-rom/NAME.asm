@@ -72,8 +72,8 @@
 ;    those with the same address in A01, A03 and A04. Take every ROM or
 ;    RAM name from there rather than defining it here.
 
-; The extension finds PC1500.inc in the SDK. In a terminal,
-;   cuasm --debug -I <SDK>/machines/pc1500/include {{name}}.asm
+; cuasm has PC1500.inc built in. In a terminal,
+;   cuasm --debug {{name}}.asm
 ; writes {{name}}.bin and its debug info {{name}}.dbg.json for the
 ; debugger.
 
