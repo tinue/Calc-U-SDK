@@ -316,8 +316,9 @@ class Session:
     def _bundled(self, name: str, part: str) -> Path:
         layout: Optional[Layout] = self.harness.layout()
         if layout is None:
-            raise MachineError(f"${name}: the bundled files of {self.harness} are not known; "
-                               f"set CALCU_PATH_{name.upper()}")
+            problem = self.harness.layout_problem()
+            raise MachineError(f"${name}: the bundled files of {self.harness} are not known"
+                               + (f" ({problem})" if problem else "") + f"; set CALCU_PATH_{name.upper()}")
         return getattr(layout, part)
 
     # ── for the product layer ─────────────────────────────────────────

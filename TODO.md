@@ -38,7 +38,7 @@ Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev r
 
 ## Calc-U apps and the test kit
 
-- **Untested:** `--serve` on Windows (stdio) and as an AppImage, and the test kit's search for an installed app on
-  Windows and Linux (coded only, tested on macOS).
+- **Untested:** `--serve` on Windows (stdio), and the test kit's search for an installed app on Windows (coded
+  only; tested on macOS, and on Linux with the AppImages on Ubuntu 26.04 arm64).
 - **Calc-U-59 has no `--serve`.**
 - **The apps bundle only the examples `examples/bundle.yaml` lists**, so the kit's `$examples` holds those alone.
