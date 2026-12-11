@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.4] - 2026-12-11
+
+- **Testkit with an AppImage:** `$roms`, `$examples`, `$floppies`, `$c1600` and `$c1403` name the files inside the
+  AppImage, which the Testkit mounts while the tests run; no `CALCU_PATH_*` needed.
+
 ## [0.9.3] - 2026-12-11
 
 - **Debug current file plugs in the source's memory module:** the PC-1500 and PC-1500A clean-start presets no longer
