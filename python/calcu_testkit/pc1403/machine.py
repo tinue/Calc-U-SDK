@@ -1,5 +1,5 @@
 """The PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1421 as a pytest test machine, on Calc-U-1403's
-harness (calcu_testkit.session). The user guide is docs/testing/README.md of Calc-U-SDK.
+harness (calcu_testkit.session). The user guide is docs/testkit/manual.md of Calc-U-SDK.
 
     machine = Machine(tmp_path, model="PC-1403H", printer="CE-126P")
     machine.type('LPRINT "HELLO"')

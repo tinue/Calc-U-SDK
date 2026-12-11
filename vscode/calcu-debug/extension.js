@@ -29,7 +29,7 @@ function stepInVerbose(session) {
 // `.machine` loads. Its diagnostics go to the
 // Problems view, also while typing. PC1403.inc comes from the SDK's
 // machines/pc1403/include/, the project has no copy.
-const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1403'], cpus: ['sc61860'] });
+const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1401', 'pc1402', 'pc1403', 'pc1403h', 'pc1421'], cpus: ['sc61860'] });
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
@@ -38,7 +38,11 @@ const calcu1403 = debuggerExtension({
     minVersion: '0.2.0',
     presetFormat: 2,
     machines: {
-        pc1403h: { label: 'PC-1403H', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
+        // `machine`: the source's `.machine` name it debugs.
+        pc1403h: { label: 'PC-1403H', machine: 'pc1403h', presets: ['.pc1403h'], preset: 'debug-pc1403h.pc1403h' },
+        pc1403: { label: 'PC-1403', machine: 'pc1403', presets: ['.pc1403'], preset: 'debug-pc1403.pc1403' },
+        pc1401: { label: 'PC-1401', machine: 'pc1401', presets: ['.pc1401'], preset: 'debug-pc1401.pc1401' },
+        pc1402: { label: 'PC-1402', machine: 'pc1402', presets: ['.pc1402'], preset: 'debug-pc1402.pc1402' },
     },
     sources: /\.asm$/i,
     cuasm: cuasm1403,
@@ -52,12 +56,12 @@ const calcu1403 = debuggerExtension({
 // ── Calc-U-1600: Z80, LH5801/LH5803, cuasm ──────────────────────────────
 
 // cuasm as for Calc-U-1403: the PC-1600's Z80 (`.cpu z80`, `.machine
-// pc1600`), LH5801 sources (`.cpu lh5801`, `.machine pc1500`) and the
+// pc1600`), LH5801 sources (`.cpu lh5801`, `.machine pc1500a`) and the
 // PC-1600's LH5803 (`.cpu lh5803`); the build writes the plain bytes, as
 // there (sde adds the PC-1600 or CE-158 header).
 // PC1600.inc, PC1500.inc and the LH5803 includes come from the SDK's
 // machines/pc1600/include/ and machines/pc1500/include/.
-const cuasm1600 = cuasmChecker('c1600', { machines: ['pc1500', 'pc1600'], cpus: ['z80', 'lh5801', 'lh5803'] });
+const cuasm1600 = cuasmChecker('c1600', { machines: ['pc1500', 'pc1500a', 'pc1600'], cpus: ['z80', 'lh5801', 'lh5803'] });
 
 const calcu1600 = debuggerExtension({
     type: 'c1600',
@@ -66,8 +70,10 @@ const calcu1600 = debuggerExtension({
     minVersion: '1.0.0',
     presetFormat: 2,
     machines: {
-        pc1600: { label: 'PC-1600', presets: ['.pc1600'], preset: 'debug-pc1600.pc1600' },
-        pc1500a: { label: 'PC-1500A', presets: ['.pc1500a', '.pc1500'], preset: 'debug-pc1500a.pc1500a' },
+        // `machine`: the source's `.machine` name it debugs.
+        pc1600: { label: 'PC-1600', machine: 'pc1600', presets: ['.pc1600'], preset: 'debug-pc1600.pc1600' },
+        pc1500a: { label: 'PC-1500A', machine: 'pc1500a', presets: ['.pc1500a'], preset: 'debug-pc1500a.pc1500a' },
+        pc1500: { label: 'PC-1500', machine: 'pc1500', presets: ['.pc1500'], preset: 'debug-pc1500.pc1500' },
     },
     sources: /\.asm$/i,
     cuasm: cuasm1600,

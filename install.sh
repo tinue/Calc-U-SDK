@@ -21,6 +21,12 @@
 #                local build instead (Calc-U-Asm's tools/build-wasm.sh:
 #                target/cuasm-wasm); never for a release
 #
+#    For work on cuasm and the SDK together, CUASM_DIR names a Calc-U-Asm
+#    checkout whose target/release/cuasm is copied instead of the pinned
+#    build (ReleaseIt's `release train local` sets both, from Calc-U). Its
+#    pin file says `local:`, so the next run without it builds the pinned
+#    commit again.
+#
 # 3. VS Code: installs the SDK's extension
 #    (tools/install_vscode_extension.sh). Needs the `code` command; without
 #    it this step is skipped with a hint.
@@ -33,12 +39,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=18db4ec72a95ccdb2f2bbe3d7508d91c40082b28df56a3c343147e5e43991398
-CUASM_RELEASE=v0.9.1                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=8bb19b60523685bd48726da2079864b371e074388f26672236f095eac7661526
-CUASM_SHA256_linux_x86_64=d609967666e3b7932f9d14ae235722df9ab528a5e05503c13df5dc03953877ea
-CUASM_SHA256_linux_aarch64=8e659cddda0378444d94f85768fabf9f05fbbf1a42e669b31011f5e0287fd67b
-CUASM_WASM_SHA256=b3eb76437a552035b44769f0ae08c8b2c47924249e4a328bf10dbbdbe6304370   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_COMMIT=a5b17d8de8a7bc900cc9d8e8e310c76a3450947fc61ab1b0071f548f60777427
+CUASM_RELEASE=v0.9.2                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=40ba04151ff177c2de2fe2a74d93ce407de6049b69ec47efdd98deaf5981db4e
+CUASM_SHA256_linux_x86_64=3b3d211e3a4b0f87d4f9476b74d00e9cfec2b40c93276b78d15b9c68eae76663
+CUASM_SHA256_linux_aarch64=0ed15fb762bfde3e96170922d5ce78a596d7519456b1b1a6d5814581618c10c7
+CUASM_WASM_SHA256=ac584959ad5276cebec4083b01682047b938539fab7f59a30b7f0ab3ad32d9db   # cuasm-wasm.tar.gz of CUASM_RELEASE
 
 here=$(cd "$(dirname "$0")" && pwd)
 tc="$here/toolchain"
@@ -129,7 +135,14 @@ download() {
 }
 
 # ── cuasm ─────────────────────────────────────────────────────────────────
-if done_already cuasm "$CUASM_COMMIT"; then
+if [ -n "${CUASM_DIR:-}" ]; then
+    [ -x "$CUASM_DIR/target/release/cuasm" ] ||
+        { echo "cuasm: $CUASM_DIR has no target/release/cuasm (cargo build --release there)" >&2; exit 1; }
+    cp "$CUASM_DIR/target/release/cuasm" "$tc/bin/cuasm"
+    cp "$CUASM_DIR/LICENSE" "$tc/licenses/cuasm.txt"
+    echo "local:$CUASM_DIR" > "$tc/cuasm.pin"
+    echo "cuasm: copied from $CUASM_DIR (CUASM_DIR: a local build, not for a release)"
+elif done_already cuasm "$CUASM_COMMIT"; then
     echo "cuasm: built ($(short "$CUASM_COMMIT"))"
 elif command -v cargo >/dev/null 2>&1; then
     echo "cuasm: building from $CUASM_REPO with cargo"

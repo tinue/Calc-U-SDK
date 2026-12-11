@@ -11,18 +11,18 @@
 ; the routines, the system RAM and the CPU's internal RAM. Take every ROM or
 ; RAM name from there rather than defining it here.
 ;
-; The extension finds PC1403.inc in the SDK. In a terminal,
-;   cuasm --debug -I <SDK>/machines/pc1403/include {{name}}.asm
-; writes {{name}}.bin and its debug info {{name}}.dbg.json for the debugger,
-; and {{name}}.tap: CLOAD M loads it on a real PC-1403H from tape
-; (sde put sends it), then CALL &8030 runs it.
+; cuasm has PC1403.inc built in. In a terminal,
+;   cuasm --debug {{name}}.asm
+; writes {{name}}.bin and its debug info {{name}}.dbg.json for the debugger.
+; For a real PC-1403H, sde put {{name}}.asm sends it as a tape (sde convert
+; writes {{name}}.tap): CLOAD M loads it, then CALL &8030 runs it.
 ;
 ; .entry names the start: a tape has no run address, so on the PC-1403 it
 ; is for tools only (sde's "CALL &8030" hint). .usage is the line a tool
 ; shows after loading; {START} is the label's address in hex.
 
           .cpu     sc61860
-          .machine pc1403
+          .machine pc1403h
           .include "PC1403.inc"
 
           .org     0x8030

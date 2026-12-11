@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.9.3] - 2026-12-11
+
+- **Debug current file plugs in the source's memory module:** the PC-1500 and PC-1500A clean-start presets no longer
+  bring a CE-163F; the module the source names with `.mem` (`.mem1`/`.mem2` on the PC-1600) is plugged in before the
+  machine starts, also on top of a project preset of your own. A PC-1500 source at `&0112` needs `.mem ce163f`.
+- **Debug current file without `.entry`:** a source without `.entry` (one started with `CALL &7C01,X`) is loaded
+  only; the debug console shows its `.usage` lines for you to start it, and cuasm 0.9.2's `.breakpoint START` stops
+  there once. `.breakpoint` is highlighted as a directive.
+- **Debug current file offers the source's machines:** F5 lists only the machines its `.machine` names (cuasm 0.9.2
+  names each model: `.machine pc1500a`, `.machine pc1500, pc1500a`), and starts at once when one is left; a source
+  for a machine without a debug target says so. New targets with their clean-start presets: PC-1500, PC-1403, PC-1401 and PC-1402
+  (`.pc1500` project presets now go with the PC-1500, no longer the PC-1500A). The templates name their model (`pc1403h`, `pc1500a`).
+- **Breaking:** the settings `c1403.includeDirs` and `c1600.includeDirs` are gone. A project keeps all its files in
+  one folder, beside its sources, as the emulators need when an `.asm` is dropped on them; the SDK's includes are
+  still found without a setting. Move includes from such folders into the project.
+- **The documentation is three manuals:** `docs/debugger/manual.md`, `docs/testkit/manual.md` and
+  `docs/agents/manual.md`; the README directs to them. The old pages in `docs/` are gone, and the Testkit's example
+  projects moved to `docs/testkit/`.
+- The documentation says that a session keeps its machine: after a change to `.machine`, disconnect before starting
+  again.
+- The documentation says that Windows is supported through WSL only, and that the emulators cannot assemble a
+  source on a network path (WSL's `\\wsl.localhost\…` included).
+
 ## [0.9.2] - 2026-12-09
 - **The includes come with cuasm:** cuasm (from 0.9.1) builds the machines' include files in, so a program needs no
   `-I` for them. `machines/*/include/` is the pinned cuasm's copy: the cuasm pin writes it, `tools/check` compares it.
