@@ -15,6 +15,9 @@
 - **Breaking:** the settings `c1403.includeDirs` and `c1600.includeDirs` are gone. A project keeps all its files in
   one folder, beside its sources, as the emulators need when an `.asm` is dropped on them; the SDK's includes are
   still found without a setting. Move includes from such folders into the project.
+- **The documentation is three manuals:** `docs/debugger/manual.md`, `docs/testkit/manual.md` and
+  `docs/agents/manual.md`; the README directs to them. The old pages in `docs/` are gone, and the Testkit's example
+  projects moved to `docs/testkit/`.
 - The documentation says that a session keeps its machine: after a change to `.machine`, disconnect before starting
   again.
 - The documentation says that Windows is supported through WSL only, and that the emulators cannot assemble a

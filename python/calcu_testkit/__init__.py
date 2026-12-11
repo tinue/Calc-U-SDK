@@ -11,7 +11,7 @@ and a test makes machines with the fixture `make_machine`:
 
 The machines: calcu_testkit.pc1600.Machine (PC-1500, PC-1500A, PC-1600) and
 calcu_testkit.pc1403.Machine (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421). The guide is
-docs/testing/README.md of Calc-U-SDK.
+docs/testkit/manual.md of Calc-U-SDK.
 """
 
 from .harness import Harness, HarnessNotFound, find_harness

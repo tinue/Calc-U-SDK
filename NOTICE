@@ -14,7 +14,7 @@ Tools built by install.sh (not part of this repository; it keeps its licence, co
   cuasm       Calc-U-Asm, github.com/tinue/Calc-U-Asm (also cuasm-wasm, packed into the .vsix),
               GNU General Public License v3 or later.
 
-Python test kit (python/calcu_testkit/, guide docs/testing/)
+Python test kit (python/calcu_testkit/, manual docs/testkit/)
   Developed together with spellbound. The run report (python/calcu_testkit/report.py) is spellbound's, fitted to
-  the driver, and the example tests in docs/testing/example/ are adapted from spellbound's superRAM r4 regression
+  the driver, and the example tests in docs/testkit/example/ are adapted from spellbound's superRAM r4 regression
   suite. Moved here from Calc-U (GPLv3), with its test data (python/tests/data/README.md).

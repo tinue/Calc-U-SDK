@@ -1,5 +1,5 @@
 """The PC-1500, PC-1500A and PC-1600 as a pytest test machine, on Calc-U-1600's harness
-(calcu_testkit.session). The user guide is docs/testing/README.md of Calc-U-SDK.
+(calcu_testkit.session). The user guide is docs/testkit/manual.md of Calc-U-SDK.
 
     machine = Machine(tmp_path, slot_2="superRAM r4")
     machine.type('PRINT "=";6*7').wait(1)

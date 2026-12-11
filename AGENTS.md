@@ -16,8 +16,8 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
   `cuasm convert --from sc61|sdas|tasm|zasm X.asm -o Y.asm`.
 - Don't define a ROM or RAM address in a program (`SHOWTEXT = 0x1D58`, `RAM_END_H .equ 0x7864`). If the name you
   need is not in the include, look it up in `disasm/` and say that the include lacks it; don't invent a name.
-- A cuasm project has no copy of its include: the extension searches the SDK's `machines/<machine>/include/` (and
-  no other folder); in a terminal, `cuasm -I <SDK>/machines/<machine>/include`. A copy beside the source wins.
+- A cuasm project has no copy of its include: cuasm has the SDK's includes built in (`cuasm include` lists them),
+  in the extension and in a terminal. A copy beside the source wins.
 - A project keeps all its files in one folder: the emulators assemble a dropped `.asm` with its own folder and the
   built-in machine includes only (in the browser, with the built-in includes only).
 
@@ -44,13 +44,14 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
   `pc1421`, `pc1500`, `pc1500a`, `pc1600`: `.machine pc1500, pc1500a`); the emulators refuse it on any other model.
   `.mem`, `.mem1`, `.mem2` name the memory module a slot needs (`.mem ce161`); `machine()` and `mem()` ask for both
   in a condition, so `.org` can follow from them.
-- Assembler: `toolchain/bin/cuasm` after `./install.sh`. `cuasm --debug X.asm` writes `X.bin`, the debugger's
-  `X.dbg.json` and, with `.machine pc1403`, the tape image `X.tap`, with `.machine pc1500` the CE-158 file
-  `X.ce158.bin`, with `.machine pc1600` (`.cpu z80`) the PC-1600 file `X.pc1600.bin` (start address from `.entry`).
+- Assembler: `toolchain/bin/cuasm` after `./install.sh`. `cuasm --debug X.asm` writes the plain bytes `X.bin` and
+  the debugger's `X.dbg.json`. cuasm writes no loadable file: `sde convert X.asm` makes the one its `.machine` loads
+  (`X.tap` for the PC-1403, `X.ce158.bin` for the PC-1500, `X.pc1600.bin` for the PC-1600), `sde put X.asm` sends it.
   A program declares `.entry` (the run address; under `.machine pc1403` for tools only) or, when it is CALLed with
-  arguments, `.usage "…"`, the line `sde put` prints on how to start it.
+  arguments, `.usage "…"`, the line `sde put` prints on how to start it, and `.breakpoint` a label where the
+  debugger stops once.
   The extension assembles with the same cuasm in WebAssembly (`toolchain/wasm`), which writes the same files.
 - Run and debug in Calc-U with the VS Code extension (`vscode/calcu-debug`); test from pytest with `calcu-testkit`
-  (`python/`, guide in `docs/testing/`).
+  (`python/`, manual in `docs/testkit/manual.md`).
 - Machine facts (memory maps, I/O, timing) come from the hardware references PC-1403-Ref and PC-1600-Ref; don't
   invent them.
