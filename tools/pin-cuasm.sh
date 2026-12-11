@@ -2,9 +2,9 @@
 # Pins install.sh to the cuasm release TAG: CUASM_COMMIT, CUASM_RELEASE and the SHA-256 of
 # every asset install.sh downloads. ReleaseIt's `release pin cuasm` runs it (release.yaml, pins).
 #
-# Nothing is taken on trust: COMMIT (64 hex digits, Calc-U-Asm is a SHA-256 repository) must be
-# the tag's commit on Calc-U-Asm, and each asset is downloaded from the URL install.sh uses and
-# its SHA-256 computed here; it must equal GitHub's digest and the release's SHA256SUMS. A
+# Nothing is taken on trust: COMMIT (40 hex digits) must be the tag's commit on Calc-U-Asm, and
+# each asset is downloaded from the URL install.sh uses and its SHA-256 computed here; it must
+# equal GitHub's digest and the release's SHA256SUMS. A
 # move from X.Y.Z-pre to X.Y.Z says whether the digests changed (they should not: the release
 # is the pre-release, promoted).
 #
@@ -21,7 +21,7 @@ sha256() {
     if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1; else sha256sum "$1" | cut -d' ' -f1; fi
 }
 
-printf '%s' "$commit" | grep -Eq '^[0-9a-f]{64}$' || fail "COMMIT must be 64 hex digits (a SHA-256 commit), not $commit"
+printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || fail "COMMIT must be 40 hex digits, not $commit"
 refs=$(git ls-remote "$url.git" "refs/tags/$tag" "refs/tags/$tag^{}")
 have=$(printf '%s\n' "$refs" | awk -v t="refs/tags/$tag^{}" '$2 == t { print $1 }')
 [ -n "$have" ] || have=$(printf '%s\n' "$refs" | awk -v t="refs/tags/$tag" '$2 == t { print $1 }')
