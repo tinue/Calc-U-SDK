@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.9.4] - work in progress
+## [0.9.4] - 2026-12-11
 
 - **Testkit with an AppImage:** `$roms`, `$examples`, `$floppies`, `$c1600` and `$c1403` name the files inside the
   AppImage, which the Testkit mounts while the tests run; no `CALCU_PATH_*` needed.
