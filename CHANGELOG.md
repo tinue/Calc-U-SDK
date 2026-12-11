@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.9.4] - work in progress
+
 ## [0.9.3] - 2026-12-11
 
 - **Debug current file plugs in the source's memory module:** the PC-1500 and PC-1500A clean-start presets no longer

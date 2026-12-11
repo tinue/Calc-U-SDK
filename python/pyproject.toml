@@ -1,6 +1,6 @@
 [project]
 name = "calcu-testkit"
-version = "0.9.3"
+version = "0.9.4"
 description = "pytest test kit for Sharp pocket-computer programs on the Calc-U-1600 and Calc-U-1403 emulators"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
