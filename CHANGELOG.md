@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.9.5] - work in progress
+## [0.9.5] - 2026-12-11
 
 - **Testkit from git:** `uv add "calcu-testkit @ git+https://github.com/tinue/Calc-U-SDK#subdirectory=python"`, as
   the Testkit manual's Quick start has it, works: the repository is SHA-1, which uv can fetch.
