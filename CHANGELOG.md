@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.9.8] - work in progress
+
 ## [0.9.7] - 2026-12-12
 
 - **Protocol versions:** the debugger and the Testkit check the version of the protocol they speak with the app (both
