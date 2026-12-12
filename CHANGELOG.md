@@ -2,6 +2,10 @@
 
 ## [0.9.8] - work in progress
 
+- **Testkit:** `listing()` uses the harness's common `list-basic`. **Breaking:** pre-releases of Calc-U-1600 1.0.0 and
+  Calc-U-1403 0.2.0 without that command refuse it: install the current ones. In your own tests,
+  `send("c1600 list-basic")` and `send("c1403 list-basic")` become `send("list-basic")`.
+
 ## [0.9.7] - 2026-12-12
 
 - **Protocol versions:** the debugger and the Testkit check the version of the protocol they speak with the app (both
