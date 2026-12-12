@@ -7,6 +7,8 @@
   `send("c1600 list-basic")` and `send("c1403 list-basic")` become `send("list-basic")`.
 - **PC-1403 ROM sources:** comments corrected in the internal ROM and all four banks; `LDX_LCD_AA` (129D) is now
   `LDX_NUMTEXT`.
+- **PC-1600 ROM sources:** jump targets inside a routine have names (local labels, `.next_row`) instead of `Lxxxx`, in
+  all Z-80 images, new and old; shorter titles, also in the PC-1500 and CE-158 sources.
 
 ## [0.9.7] - 2026-12-12
 
