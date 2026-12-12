@@ -7903,7 +7903,7 @@ L1492:
 WAIT_KEY_DISP:
 	lia   0x03                    ; 1494  0203       5F := 03: DIS on, CL (counter reset)
 	cal   SET_CTRL                ; 1496  E4BA
-	test  0x01                    ; 1498  6B01       no effect: Z is never tested
+	test  0x01                    ; 1498  6B01       clears a pending 512 ms flag; Z not used
 
 
 
