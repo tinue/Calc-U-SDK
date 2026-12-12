@@ -2,7 +2,7 @@
 ;
 ; F5 assembles it, sets up a PC-1403H with &8030-&882F kept free of BASIC,
 ; loads it at &8030 and stops at START. An edit saved goes into the running
-; machine in place; Build & Load (Cmd+Alt+L / Ctrl+Alt+L) starts it again.
+; machine in place; Restart (Cmd+Shift+F5 / Ctrl+Shift+F5) starts it again.
 ;
 ; It shows HELLO, WORLD! with the ROM's display routine until a key is
 ; pressed on the calculator, then returns to BASIC.

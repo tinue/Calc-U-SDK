@@ -1,6 +1,6 @@
 # The machine for {{name}}.asm: a PC-1500A with {{name}}.bin at &8800 on
 # the 60-pin bus, answering while PV is low (the code E1xxH in its keyword
-# table says so). Every clean start (F5, Build & Load) reads the file
+# table says so). Every clean start (F5, Restart) reads the file
 # again, so the machine always runs the latest build. A bus ROM also
 # shadows a bundled ROM at the same place. Paths are relative to this
 # file, in .calcu/.

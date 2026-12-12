@@ -41,7 +41,7 @@ templates. Other manuals cover the tools around it:
   [9 Debug a ROM extension](#9-debug-a-rom-extension) ·
   [10 Debug a program you didn't write](#10-debug-a-program-you-didnt-write) ·
   [11 Debug a program that BASIC starts with arguments](#11-debug-a-program-that-basic-starts-with-arguments) ·
-  [12 Debug with a launch configuration](#12-debug-with-a-launch-configuration) ·
+  [12 Prepare the machine that F5 starts](#12-prepare-the-machine-that-f5-starts) ·
   [13 Put the program on a real calculator](#13-put-the-program-on-a-real-calculator) ·
   [14 Assemble from a terminal](#14-assemble-from-a-terminal) ·
   [15 Add ROM sources of your own](#15-add-rom-sources-of-your-own) ·
@@ -71,7 +71,8 @@ templates. Other manuals cover the tools around it:
   [37 Why a debug session writes no files](#37-why-a-debug-session-writes-no-files) ·
   [38 Why a key click gets lost between two steps](#38-why-a-key-click-gets-lost-between-two-steps) ·
   [39 Why a project keeps its files in one folder](#39-why-a-project-keeps-its-files-in-one-folder) ·
-  [40 Why ROM addresses come from the include](#40-why-rom-addresses-come-from-the-include)
+  [40 Why ROM addresses come from the include](#40-why-rom-addresses-come-from-the-include) ·
+  [41 Which files VS Code and the extension write](#41-which-files-vs-code-and-the-extension-write)
 - Appendices.
   [A Troubleshooting](#a-troubleshooting) ·
   [B Words used in this manual](#b-words-used-in-this-manual)
@@ -107,20 +108,25 @@ two copies match.
 
 #### 1.2 VS Code
 
-Install [Visual Studio Code](https://code.visualstudio.com), version 1.90 or later.
+Install [Visual Studio Code](https://code.visualstudio.com), version 1.90 or later, or
+[VSCodium](https://vscodium.com), its build without Microsoft's telemetry. Everything in this manual works the same
+in both.
 
-If you install from a clone of the SDK ([1.3](#13-the-extension), route B), the `code` command must be on your
-`PATH`:
+If you install from a clone of the SDK ([1.3](#13-the-extension), route B), `install.sh` needs the editor's command.
+It takes the first it finds: `$CALCU_CODE`, `code`, `codium`, the Flatpak `com.visualstudio.code`, the Flatpak
+`com.vscodium.codium`.
 
 - **macOS:** in VS Code, `Cmd+Shift+P` ▸ **Shell Command: Install 'code' command in PATH**.
-- **Linux:** the VS Code packages put it there.
+- **Linux:** the VS Code and VSCodium packages put `code` or `codium` there; a Flatpak is found by its name. For an
+  editor started some other way, name its command: `CALCU_CODE="flatpak run com.vscodium.codium" ./install.sh`.
 - **Windows:** install VS Code on Windows and its **WSL** extension. `code` then works inside WSL.
 
 Windows is supported through WSL only. Open your projects from a WSL terminal (`code .`). To also drop an `.asm` file
 on the Windows app, keep the project on a Windows drive (`/mnt/c/…` in WSL): a folder in WSL's own file system is a
 network path for Windows apps (`\\wsl.localhost\…`), and the emulators can't assemble a source on a network path.
 
-Check it in a new terminal:
+Check it in a new terminal (`codium --version` for VSCodium,
+`flatpak run com.vscodium.codium --version` for its Flatpak):
 
 ```sh
 code --version
@@ -133,7 +139,7 @@ There are two routes. Route A is one download and works on every system VS Code 
 | | Route A: release download | Route B: clone the SDK |
 |---|---|---|
 | You get | the extension, with Calc-U-Asm, the includes, the templates and the ROM sources inside | route A, plus `cuasm` on the command line and `tools/check` |
-| Needs | VS Code | `git`, `curl`, `python3`, the `code` command; macOS or Linux (Windows: WSL) |
+| Needs | VS Code or VSCodium | `git`, `curl`, `python3`, the editor's command; macOS or Linux (Windows: WSL) |
 
 If the old **Calc-U-1403 Debugger** or **Calc-U-1600 Debugger** extension is installed, uninstall it first: it
 clashes with Calc-U Debugger. In the Extensions view, search for **Calc-U**, or run:
@@ -196,7 +202,8 @@ read and search, the Testkit and `install.sh`. You don't need it to debug.
 3. **Open a folder** for your projects in VS Code: **File ▸ Open Folder…**.
 4. **Make a project.** Run **Calc-U-1600: Create Debug Project…** from the Command Palette (`Cmd+Shift+P` /
    `Ctrl+Shift+P`), choose **PC-1600 program** and type the name `hello`. VS Code opens `hello/main.asm`.
-5. **Press F5.** The emulator starts a clean PC-1600, and VS Code stops at the program's first line, with a yellow
+5. **Press F5.** VS Code asks **Select debugger**, once per source: choose **Calc-U-1600**. The emulator starts a
+   clean PC-1600, and VS Code stops at the program's first line, with a yellow
    arrow beside it.
 6. **Press F5 again.** The calculator shows HELLO, WORLD! until you click a key on it.
 
@@ -241,7 +248,8 @@ The program's first lines name its CPU, its machine and its include file:
 
 #### Step 3: Start the program
 
-With `main.asm` in the editor, press **F5**.
+With `main.asm` in the editor, press **F5**. VS Code asks **Select debugger**, the first time only: choose
+**Calc-U-1403**.
 
 The emulator sets up a clean PC-1403H in RUN mode, loads the program at &8030 and types `CALL &8030`. VS Code stops
 at the line `START:    lp   XREG`, with a yellow arrow beside it. The **Run and Debug** view on the left shows
@@ -279,7 +287,7 @@ over a call that waits for a key instead of stepping into it.
 
 #### Step 7: Change the program while it runs
 
-Press **Cmd+Alt+L** (`Ctrl+Alt+L`), **Build & Load**. The machine starts clean, and VS Code stops at `START` again.
+Press **Cmd+Shift+F5** (`Ctrl+Shift+F5`), **Restart**. The machine starts clean, and VS Code stops at `START` again.
 
 In the line `TEXT:     .db  "HELLO, WORLD!"`, change the text to `"HELLO, SHARP!"` and save the file (`Cmd+S` /
 `Ctrl+S`). The status bar says *Applied main.asm*: the new bytes are in the machine, and the registers and RAM are as
@@ -367,7 +375,7 @@ To pick the machine yourself, open the **Run and Debug** view (`Cmd+Shift+D` / `
 list, for example *Calc-U-1403: Debug current file on PC-1401 (cuasm)*.
 
 A session keeps the machine it started on until you stop it with **Shift+F5**, even after the program has ended.
-Build & Load, and the restart button of the Debug toolbar, load the program on that machine again, whatever
+**Restart** in the Debug toolbar loads the program on that machine again, whatever
 `.machine` now says. After you change `.machine`, stop the session, then press **F5**.
 
 If the program needs a memory module, name it in the source: `.mem ce155` puts a CE-155 into the PC-1500's slot,
@@ -429,7 +437,7 @@ source, plugs `main.bin` into the bus and powers the machine on.
 3. Press **F5**.
 
 Edits don't go into the running machine here: the ROM is a file the machine reads at power-on. After a change, press
-**Build & Load** (`Cmd+Alt+L` / `Ctrl+Alt+L`), which builds the ROM again and powers on.
+**Restart** (`Cmd+Shift+F5` / `Ctrl+Shift+F5`), which builds the ROM again and powers on.
 
 The `debug:` block of `.calcu/debug.*` says what happens after power-on. [Project presets](#29-project-presets) and
 the [Calc-U-1600 help, chapter Debugger](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/help/07-debugger.md)
@@ -450,9 +458,9 @@ describe its keys.
    on](#6-choose-the-machine-a-program-runs-on)).
 5. Press **F5**.
 
-If the program needs more than that, such as a printer, BASIC lines or a ROM module, give it a preset of its own:
-a file named like the source, `their.pc1600` beside `their.asm`. Start from the preset in a ROM extension's
-`.calcu/` folder, and see [Project presets](#29-project-presets).
+If the program needs more than that, such as a printer, a disk or BASIC lines, give it a preset of its own,
+`their.pc1600` beside `their.asm` ([A preset beside the source](#122-advanced-a-preset-beside-the-source)). For a ROM
+module, start from a ROM extension project ([Debug a ROM extension](#9-debug-a-rom-extension)).
 
 ### 11 Debug a program that BASIC starts with arguments
 
@@ -470,32 +478,148 @@ START:    ...
 Press **F5**. The debugger loads the program without starting it, and the Debug Console shows the `.usage` line. Type
 the command on the calculator. The machine stops once at `START`.
 
-### 12 Debug with a launch configuration
+### 12 Prepare the machine that F5 starts
 
-F5 needs no launch configuration. Write one when the setup is fixed: a preset of your own, a program that a Makefile
-builds, a machine set up by a BASIC command.
+Every session starts on a machine set up from scratch. Most programs need nothing from you for that: the source says
+it all. A printer, a floppy disk or a BASIC program in memory needs one more file, a preset beside the source. You
+press **F5** in both cases.
 
-1. Run **Run ▸ Add Configuration…** and choose a *Calc-U-1403* or *Calc-U-1600* entry.
-2. Change the keys you need ([Launch configurations](#28-launch-configurations)). To build with a task of your own,
-   such as a Makefile target, name it in `buildTask`:
+| Your program needs | You write | See |
+|---|---|---|
+| a model, and memory modules | the source, nothing else | [12.1](#121-simple-the-source-is-enough) |
+| a printer, a floppy disk, a host folder, a BASIC program in memory | a preset beside the source | [12.2](#122-advanced-a-preset-beside-the-source) |
+| a build of your own, or several set-ups to choose from | a launch configuration | [12.3](#123-rare-a-launch-configuration) |
 
-   ```json
-   {
-       "type": "c1600",
-       "request": "attach",
-       "name": "Debug the Makefile build",
-       "sdkVersion": "0.9.0",
-       "buildTask": "make",
-       "program": { "bin": "${workspaceFolder}/build/prog.bin",
-                    "listing": "${workspaceFolder}/build/prog.dbg.json",
-                    "after": "stopOnEntry" }
-   }
+#### 12.1 Simple: the source is enough
+
+Name the model, and the memory module if the program needs one:
+
+```asm
+          .cpu     lh5801
+          .machine pc1500a
+          .mem     ce155          ; leave it out if the program needs no module
+```
+
+Press **F5**. The first time you do this for a source, VS Code asks **Select debugger**: choose **Calc-U-1403** for
+the PC-14xx models, **Calc-U-1600** for the PC-1500, PC-1500A and PC-1600. After a session has started, it remembers
+the answer for that file.
+
+The debugger starts from the preset it brings along for the model, the *clean start*: no printer, no drive, an empty
+BASIC program, RUN mode. It plugs in the modules from `.mem`, `.mem1` and `.mem2`, then loads your program.
+[Machines](#19-machines) lists the memory the clean start leaves free, and
+[The bundled presets](#291-the-bundled-presets) says where these files are.
+
+#### 12.2 Advanced: a preset beside the source
+
+Put a preset next to the source, with the source's name and the model as its extension: `main.pc1600` beside
+`main.asm`. F5 then uses it instead of the clean start. No `launch.json` is involved.
+
+1. Copy the clean start of your model, and work from that. On macOS or Linux, in the project's folder:
+
+   ```sh
+   cp ~/.vscode/extensions/calcu.calcu-debug-*/presets/debug-pc1600.pc1600 main.pc1600
    ```
 
-3. Choose it in the **Run and Debug** view, and press **F5**.
+   If `cp` complains because an older version's folder is still there, put the version in place of the `*`. The files
+   are also [on GitHub](https://github.com/tinue/Calc-U-SDK/tree/main/vscode/calcu-debug/presets).
+2. Add what the program needs. This `main.pc1600` has the plotter with its floppy drive, a disk with files on it, and
+   a BASIC program in memory:
 
-Keep the `"sdkVersion"` the extension wrote. When a later SDK changes the format of launch configurations, VS Code
-offers to delete the old ones when you open the folder; make them again. Your sources are never touched.
+   ```yaml
+   format-version: 2
+   model: PC-1600
+   printer: CE-1600P                           # the plotter, with the floppy drive
+
+   keys:
+     - floppy: { file: Progs.floppy.yaml }     # beside this file
+     - key: mode                               # to PRO mode
+     - type: NEW0
+
+   program:
+     text: |
+       10 REM TEST DATA
+       20 A=5:END
+
+   keys:
+     - key: mode                               # back to RUN mode
+   ```
+
+3. Press **F5**. The Debug Console names the preset it used:
+
+   ```text
+   Clean start: preset /Users/me/projects/hello/main.pc1600
+   Loaded main.asm at C0C5-C0E6; start with CALL &C0C5
+   ```
+
+Keep three things from the clean start:
+
+- The `keys:` that set up BASIC. On the PC-1403H, PC-1403, PC-1401 and PC-1402 they move BASIC behind your program's
+  memory.
+- RUN mode at the end, because the debugger types the program's `CALL` there.
+- No line for your own machine code. The debugger loads the source itself.
+
+These are the usual additions:
+
+| To get | Add | Models |
+|---|---|---|
+| the CE-150 printer | `printer: CE-150` | PC-1500, PC-1500A |
+| the CE-1600P plotter and floppy drive | `printer: CE-1600P` | PC-1600 |
+| the CE-126P printer | `printer: CE-126P` | all of Calc-U-1403 |
+| the CE-140F disk drive | `disk-drive: CE-140F` | PC-1403H, PC-1403 |
+| a disk in the drive | the step `- floppy: { file: … }`, in `keys:` | with one of the two drives |
+| a folder of your computer as a drive | `host-drive: { folder: … }` | PC-1600, PC-1403H, PC-1403 |
+| a BASIC program | `program:` with `text:`, or with `file:` and a `.bas` | all |
+
+Paths start at the preset's folder. An empty, formatted disk for the PC-1600 is `- floppy: { name: Formatted }`.
+
+To make a disk with files on it, fill it in Calc-U-1600 by hand: choose the **Formatted** disk in the control bar,
+save your files to it on the calculator, and press **Name & Save**. Copy the `<name>.floppy.yaml` from the app's
+save folder (**Settings ▸ Storage**, by default `~/Calc-U-1600`) to the source.
+
+[Project presets](#29-project-presets) lists the other places a preset may be in. The emulator's help, chapter
+*Presets*, describes every key of the format.
+
+#### 12.3 Rare: a launch configuration
+
+Two cases need an entry in `.vscode/launch.json`:
+
+- **Several set-ups for one source**, to choose from by name. Each configuration names its preset:
+
+  ```json
+  {
+      "type": "c1600",
+      "request": "attach",
+      "name": "With the disk",
+      "sdkVersion": "0.9.0",
+      "currentFile": "pc1600",
+      "preset": "${workspaceFolder}/with-disk.pc1600"
+  }
+  ```
+
+- **A build of your own**, such as a Makefile target. Name the task in `buildTask`, and the files it makes:
+
+  ```json
+  {
+      "type": "c1600",
+      "request": "attach",
+      "name": "Debug the Makefile build",
+      "sdkVersion": "0.9.0",
+      "buildTask": "make",
+      "program": { "bin": "${workspaceFolder}/build/prog.bin",
+                   "listing": "${workspaceFolder}/build/prog.dbg.json",
+                   "after": "stopOnEntry" }
+  }
+  ```
+
+To add one:
+
+1. Run **Run ▸ Add Configuration…** and choose *Calc-U-1403* or *Calc-U-1600*.
+2. Replace the entry VS Code writes with one of the two above, and change its paths.
+3. Choose it in the **Run and Debug** view, and press **F5**. From now on F5 starts this entry ([What a launch configuration is](#412-what-a-launch-configuration-is)).
+
+Keep the `"sdkVersion"` line. When a later SDK changes the format of launch configurations, VS Code offers to delete
+the old ones when you open the folder; make them again. Your sources are never touched.
+[Launch configurations](#28-launch-configurations) lists every key.
 
 ### 13 Put the program on a real calculator
 
@@ -621,7 +745,8 @@ The `.vsix` carries `machines/` and the assembler, so the extension needs nothin
 | PC-1500 | `lh5801` | `pc1500` | Calc-U-1600 | from &40C5; from &0112 with `.mem ce163f` |
 | PC-1600 | `z80` | `pc1600` | Calc-U-1600 | from C0C5H |
 
-The *clean start* is the bundled preset that F5 uses when the project has none of its own:
+The *clean start* is the [bundled preset](#291-the-bundled-presets) that F5 uses when the project has none of its
+own:
 
 - **PC-1403H, PC-1403, PC-1401, PC-1402:** a cold start with no printer and no drive, then BASIC moved 2 KB up, behind
   the free area, in RUN mode. The debugger loads the program and types its `CALL`.
@@ -646,9 +771,8 @@ z80`, `lh5801`, `lh5803` and the PC-1500 and PC-1600 models. Each app's settings
 | **F11** | Step Into | one line, into a call |
 | **Shift+F11** | Step Out | run to the return of the current routine |
 | **Shift+Alt+F11** | Step Into (Verbose), the ⇩ in a circle | as Step Into, and also stops in the ROM's switching between banks |
-| **Cmd+Shift+F5** (`Ctrl+Shift+F5`) | Restart | set up the machine again and start the program again |
+| **Cmd+Shift+F5** (`Ctrl+Shift+F5`) | Restart | assemble the source again, set up a clean machine, load and start the program |
 | **Shift+F5** | Stop | end the session; the machine runs on in the app |
-| **Cmd+Alt+L** (`Ctrl+Alt+L`) | | Build & Load |
 
 On the PC-1403, Step Into on a far call goes through the ROM's bank switching and stops in the routine it calls;
 Step Out of that routine stops right after the far call. Step Into (Verbose) is the same as Step Into on the PC-1500
@@ -661,10 +785,7 @@ Each command exists twice, once per app: **Calc-U-1403: …** and **Calc-U-1600:
 | Command | Does | Needs |
 |---|---|---|
 | **Create Debug Project…** | a new project from a template ([Start a new project](#5-start-a-new-project)) | an open folder |
-| **Build & Load** | assemble again, set up a clean machine, load and start the program, in the same session | a session |
-| **Apply Edits** | put the current edits into the running machine ([Edit and continue](#25-edit-and-continue)) | a session started with F5 on a source |
-| **Reset & Stop** | the calculator's reset, then stop at its first instruction | a session |
-| **All Reset & Stop** | a cold start, memory cleared, then stop at its first instruction | a session |
+| **Debug ROM Reset** | a cold start with the memory cleared, stopped at the ROM's first instruction. Without a session, it starts one, on the model the app shows | the app's debug server on |
 | **Step Into (Verbose)** | see [Keys and the Debug toolbar](#20-keys-and-the-debug-toolbar) | a stopped session |
 
 The build task **cuasm: build current file** (**Terminal ▸ Run Build Task…**) assembles the source in the editor and
@@ -748,14 +869,14 @@ ADDR is an expression; `$pc` is the current PC. `asm` writes RAM only and refuse
 During a session started with F5 on a source, an edit goes into the running machine in place. RAM, registers and the
 stack stay as they are.
 
-- **When:** on saving the file, by default. The setting `liveApply` chooses `onSave`, `onEdit` (half a second after
-  each edit that assembles) or `manual` (only with **Apply Edits**).
+- **When:** on saving the file, by default. The setting `liveApply` chooses `onSave` or `onEdit` (half a second after
+  each edit that assembles).
 - **The PC:** if the machine is stopped in your program, the yellow arrow moves with its line. An edit that deletes or
   changes the line the machine stands on is refused, and the old code stays.
 - **Moved labels:** if an edit moves labels, the Debug Console says from which label on. Return addresses on the
   stack and addresses your program stored in RAM still point to the old places. With `movedLabels: refuse` such an
-  edit is refused. **Build & Load** starts cleanly.
-- **Where:** only into RAM. A program in a ROM module (a ROM extension) is rebuilt with **Build & Load**.
+  edit is refused. **Restart** starts cleanly.
+- **Where:** only into RAM. A program in a ROM module (a ROM extension) is rebuilt with **Restart**.
 - **Status:** the status bar says *Applied main.asm*, with the new PC when it moved. A refusal while saving shows as a
   warning *Not applied: …*; while typing, in the status bar.
 
@@ -780,11 +901,12 @@ includes it. The check reads open editors first, so it sees what is on the scree
 ### 27 Settings
 
 VS Code ▸ **Settings** (`Cmd+,` / `Ctrl+,`) ▸ search for `c1403` or `c1600`. Each setting exists for both apps.
+[Where VS Code keeps settings](#411-where-vs-code-keeps-settings) names the files.
 
 | Setting | Default | Values |
 |---|---|---|
 | `c1403.port`, `c1600.port` | `32140`, `32168` | the app's debug server port, as in its **Settings ▸ Debugger** |
-| `….liveApply` | `onSave` | `onSave`, `onEdit`, `manual` ([Edit and continue](#25-edit-and-continue)) |
+| `….liveApply` | `onSave` | `onSave`, `onEdit` ([Edit and continue](#25-edit-and-continue)) |
 | `….movedLabels` | `apply` | `apply`: with a warning; `refuse` |
 | `….checkWhileTyping` | `true` | check sources while you type |
 | `….romSources` | none | more folders of ROM sources; `~` is your home folder |
@@ -801,14 +923,15 @@ An entry of `romListings` or `romSymbols` is a path, or an object with the path 
 ### 28 Launch configurations
 
 A launch configuration lives in `.vscode/launch.json` and has `"request": "attach"`: the debugger attaches to the
-running app. These keys come from the extension:
+running app ([What a launch configuration is](#412-what-a-launch-configuration-is)). These keys come from the
+extension:
 
 | Key | Value |
 |---|---|
 | `type` | `c1403` or `c1600` |
 | `sdkVersion` | the format of the configuration, written by the extension; a missing or older one is offered for deleting |
 | `currentFile` | debug the `.asm` in the editor on this model: `pc1403h`, `pc1403`, `pc1401`, `pc1402`; `pc1600`, `pc1500a`, `pc1500` |
-| `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Build & Load |
+| `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart |
 | `buildTask` | the name of a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if not the `port` setting |
 | `romSources` | more folders of ROM sources, added to the setting's |
@@ -857,13 +980,29 @@ For **Debug current file**, the debugger takes the first of these that exists, f
 1. `<name>.<model>` beside the source, e.g. `their.pc1600` beside `their.asm`;
 2. `.calcu/debug.<model>` in the source's folder, as *Create Debug Project…* writes it;
 3. `debug.<model>` in the workspace folder;
-4. the bundled clean start ([Machines](#19-machines)).
+4. the clean start, [bundled with the extension](#291-the-bundled-presets).
 
 The memory modules the source names with `.mem`, `.mem1` and `.mem2` are plugged in on top of any of them, and
 replace what the preset puts into that slot.
 
 A preset with a `debug:` block decides what is loaded, for example a ROM on the bus. The debugger then builds the
 source into files beside it (`<name>.bin`, `<name>.dbg.json`), and the preset names them.
+
+#### 29.1 The bundled presets
+
+The extension brings one preset per model, the *clean start*, in its `presets/` folder:
+
+| Model | File |
+|---|---|
+| PC-1403H, PC-1403 | `debug-pc1403h.pc1403h`, `debug-pc1403.pc1403` |
+| PC-1401, PC-1402 | `debug-pc1401.pc1401`, `debug-pc1402.pc1402` |
+| PC-1500A, PC-1500 | `debug-pc1500a.pc1500a`, `debug-pc1500.pc1500` |
+| PC-1600 | `debug-pc1600.pc1600` |
+
+They are in `~/.vscode/extensions/calcu.calcu-debug-<version>/presets/`
+([Where VS Code keeps settings](#411-where-vs-code-keeps-settings) has the folder for other systems), and in a clone
+of the SDK in `vscode/calcu-debug/presets/`. An update of the extension replaces them, so change a copy, not the
+original ([A preset beside the source](#122-advanced-a-preset-beside-the-source)).
 
 ### 30 Include files
 
@@ -931,13 +1070,18 @@ Each `main.asm` starts with a header that explains the program. The templates ar
 | `--tools-only` | step 2 only |
 
 1. **Apps.** It reports the Calc-U apps it finds, with their versions, and warns about one older than the extension
-   needs. It never installs an app.
+   needs. It never installs an app. It looks in `/Applications` and `~/Applications` on macOS; on Linux on the `PATH`,
+   for the program or its AppImage, and in `~/Applications`. For an app elsewhere, `CALCU_APP_1403` and
+   `CALCU_APP_1600` name it, as they do for the Testkit. The Debugger itself never needs to know where the app is:
+   it connects to the running app.
 2. **Assembler.** It puts `cuasm` into `toolchain/bin/`: built with `cargo` from the pinned commit of Calc-U-Asm when
    Rust is installed, else the release binary for macOS on Apple silicon, Linux x86_64 or Linux aarch64, checked
    against its pinned SHA-256. It downloads the extension's WebAssembly assembler into `toolchain/wasm/`, checked
    the same way, and copies the licences to `toolchain/licenses/`.
-3. **VS Code.** It packages the extension and installs it with `code --install-extension`. Without the `code`
-   command it skips this step and says how to fix it. `tools/install_vscode_extension.sh` does this step alone.
+3. **VS Code.** It packages the extension into `toolchain/vsix/` and installs it with the editor's
+   `--install-extension`, into VS Code or VSCodium, also as a Flatpak; [1.2](#12-vs-code) says which editor it
+   takes, and `CALCU_CODE` names another. Without an editor it skips this step and says how to fix it.
+   `tools/install_vscode_extension.sh` does this step alone.
 
 For work on Calc-U-Asm and the SDK together, `CUASM_DIR` names a Calc-U-Asm checkout whose `target/release/cuasm`
 is copied instead of the pinned build, and `CUASM_WASM_DIR` its WebAssembly build. Never release with them.
@@ -971,15 +1115,12 @@ Messages from the extension:
 
 | Message | Cause |
 |---|---|
-| `Build: <file>: <n> error(s); see the Problems view` | the source doesn't assemble; no session starts |
+| `Build: <file>: <n> error(s); see the Problems view` | the source doesn't assemble. On F5 no session starts; on Restart the session goes on with the old program |
 | `<file> is for the PC-1500A; Calc-U-1403 debugs it on the PC-1403H, …` | the source's `.machine` names no model of this app |
 | `Open the .asm file to debug in the editor first.` | F5 or a *Debug current file* configuration without a source in the editor |
 | `Calc-U-1600 <version> is older than 1.0.0, which this extension needs: update the app.` | the app is too old |
 | `Calc-U-1600 did not say its version: it is older than 1.0.0, …` | an app from before version 1.0.0 (Calc-U-1403: 0.2.0) |
 | `Calc-U-1600 <version> reads presets of format <n>; the extension's presets and templates are format 2.` | the app and the extension come from different releases |
-| `Build & Load needs a running Calc-U-1600 debug session.` | Build & Load without a session |
-| `Apply Edits needs a session started with F5 on a cuasm source.` | the session has no program from a source |
-| `<file>: nothing changed since it was loaded` | Apply Edits without a change (status bar) |
 | `Not applied: <why>` | an edit was refused ([Edit and continue](#25-edit-and-continue)) |
 | `… was made by an older Calc-U SDK and no longer works. Delete, then create the project again?` | an old launch configuration in `.vscode/launch.json` |
 | `Open a folder first (File ▸ Open Folder…): the project is made in it.` | *Create Debug Project…* without a folder |
@@ -1089,6 +1230,147 @@ routine. On the PC-1500, `PC1500.inc` holds only the names whose addresses agree
 program that uses it runs on every PC-1500. A `SHOWTEXT = 0x1D58` in your own source throws all of that away, and
 nobody notices when the address is wrong for one revision.
 
+### 41 Which files VS Code and the extension write
+
+Installing the extension changes none of your VS Code settings and puts nothing into your projects. Files appear in a
+project when you run a command that makes them. The diagram shows each action and the files it writes.
+
+```mermaid
+%% pdf: scale=0.75
+flowchart LR
+    I["Install the extension"] --> X["VS Code's extensions folder"]
+    S["Change a setting"] --> U["settings.json,<br/>yours or the project's"]
+    C["Create Debug Project…"] --> P["hello/: main.asm, .gitignore,<br/>.calcu/ for a ROM extension"]
+    L["Add Configuration…"] --> J[".vscode/launch.json"]
+    B["Build task"] --> O["main.bin, main.dbg.json"]
+    F["F5 on a program"] --> N["no file"]
+```
+
+#### 41.1 Where VS Code keeps settings
+
+VS Code reads a setting from three places. A later one wins over an earlier one:
+
+1. **The default**, which the extension declares in its own `package.json`. `c1600.port` is 32168 without any file of
+   yours saying so.
+2. **Your user settings**, one `settings.json` for all projects.
+3. **The workspace settings**, `.vscode/settings.json` in the folder you opened. They hold for that folder only, and
+   go under version control with it if you like.
+
+The Settings editor has a tab for each of the two files, **User** and **Workspace**. It writes a setting into the file
+when you change it there, so a `settings.json` holds only what differs from the default. A workspace with several
+folders keeps its settings in its `.code-workspace` file instead of `.vscode/settings.json`.
+
+| System | User settings | Extensions folder |
+|---|---|---|
+| macOS | `~/Library/Application Support/Code/User/settings.json` | `~/.vscode/extensions/` |
+| Linux | `~/.config/Code/User/settings.json` | `~/.vscode/extensions/` |
+| Windows with WSL | `%APPDATA%\Code\User\settings.json`, on Windows | `~/.vscode-server/extensions/`, in WSL |
+
+VSCodium has `VSCodium` in place of `Code`, and `~/.vscode-oss/extensions/`. A Flatpak keeps its files under
+`~/.var/app/`. With a VS Code profile other than the default, the user settings are in `User/profiles/<id>/`. To open
+the right file on any system, run **Preferences: Open User Settings (JSON)** from the Command Palette.
+
+Not everything VS Code remembers is a setting. Your breakpoints, watch expressions and the configuration you chose
+last are in a database in `User/workspaceStorage/`, one per folder you open. They never show up in the project.
+
+#### 41.2 What a launch configuration is
+
+A *launch configuration* is a named set of answers to the question "what does F5 start?": which debugger, which
+machine, which program, how to build it. It's a JSON object, one entry in the `configurations` list of
+`.vscode/launch.json`, in the folder you opened. This is the one VS Code writes for a PC-1600 source:
+
+```json
+{
+    "type": "c1600",
+    "request": "attach",
+    "name": "Calc-U-1600: Debug current file on PC-1600 (cuasm)",
+    "sdkVersion": "0.9.0",
+    "currentFile": "pc1600"
+}
+```
+
+`type` picks the debugger: VS Code hands every `c1403` and `c1600` configuration to Calc-U Debugger. `name` is what the
+list in the **Run and Debug** view shows. With `request` set to `attach`, the debugger connects to an app that
+already runs; it doesn't start one. `currentFile` says to assemble the `.asm` in the editor and debug it on that
+model. Other keys say what to build and load
+([Launch configurations](#28-launch-configurations)).
+
+The configuration does nothing until you start it. The extension then builds the program, adds the port and the ROM
+source folders from your settings, and sends the result to the app. It doesn't write them back into `launch.json`.
+
+A setting and a launch configuration answer different questions. `c1600.port` says how your computer is set up, for
+every session. A configuration describes one way to debug one project. Where both can give a value, as with `port`,
+the configuration wins.
+
+Calc-U Debugger works without a `launch.json`, because the extension makes the configuration itself, in memory, from
+the source in the editor: that's **Debug current file**. For a printer, a disk or a BASIC program you don't need one
+either: a preset beside the source does it ([Prepare the machine that F5
+starts](#12-prepare-the-machine-that-f5-starts)). The list in the **Run and Debug** view offers these configurations
+too.
+
+**A `launch.json` changes what F5 does.** Once the file has a configuration, F5 starts the one selected in the **Run
+and Debug** view, on the model or with the files it names, and no longer looks at the source's `.machine`. To go back,
+delete `launch.json`, or choose the *Debug current file* entry for the model in that list.
+
+#### 41.3 What the installation writes
+
+Both routes of the [installation](#13-the-extension) end with VS Code unpacking the `.vsix`:
+
+| File | Change |
+|---|---|
+| `calcu.calcu-debug-<version>/` in the extensions folder | added: the extension, with the assembler, the includes, the templates, the ROM sources and the clean-start presets (27 MB) |
+| `extensions.json` in the extensions folder | modified: VS Code adds the extension to its list |
+
+The commands, the key bindings, the defaults of the settings and the **cuasm** language come from the `package.json`
+inside that folder. Your `settings.json`, `keybindings.json` and `launch.json` stay as they are.
+
+Route B also writes into your clone of the SDK, in `toolchain/`, which git ignores:
+
+| File | Holds |
+|---|---|
+| `toolchain/bin/cuasm` | the assembler for the terminal |
+| `toolchain/wasm/` | the assembler for the extension: `cuasm_wasm.js`, `cuasm_wasm_bg.wasm`, `LICENSE`, `version.json` |
+| `toolchain/licenses/cuasm.txt` | the assembler's licence |
+| `toolchain/cuasm.pin`, `toolchain/cuasm-wasm.pin` | which versions are installed, so that the next run can skip them |
+| `toolchain/vsix/` | the `.vsix` while `install.sh` installs it; empty afterwards |
+
+`install.sh` doesn't touch your shell's start-up file: the `PATH` line in `~/.zshrc` or `~/.bashrc` is yours to add.
+
+Uninstalling the extension removes its folder and its entry in `extensions.json`. Any `c1403.*` and `c1600.*` lines in
+a `settings.json`, and every `launch.json`, stay until you delete them.
+
+#### 41.4 What adding a launch configuration writes
+
+**Run ▸ Add Configuration…** writes one file, `.vscode/launch.json` in the folder you opened:
+
+- **Without a `launch.json`**, VS Code asks which debugger to use, then makes `.vscode/` and the file, with the
+  configuration shown [above](#412-what-a-launch-configuration-is).
+- **With a `launch.json`**, VS Code opens it and offers the entries in a list. Your choice goes into the editor, and
+  into the file when you save it.
+
+Nothing else is added. The new configuration does what F5 did before, fixed to one model: the one the source in the
+editor names with `.machine`, or the app's first model if it names none. Change it for the two cases that need it
+([A launch configuration](#123-rare-a-launch-configuration)).
+
+The extension itself changes `launch.json` in one case only: when it finds configurations of an older SDK and you
+answer its question with **Delete**. It removes those entries and leaves the others and your comments
+([A launch configuration](#123-rare-a-launch-configuration)).
+
+#### 41.5 What the other actions write
+
+| Action | Files |
+|---|---|
+| *Create Debug Project…*, a program | added: `<project>/main.asm` and `<project>/.gitignore` |
+| *Create Debug Project…*, a ROM extension | the same, and `<project>/.calcu/debug.pc1600` or `debug.pc1500a` |
+| **cuasm: build current file** | `<name>.bin` and `<name>.dbg.json` beside the source, added or replaced |
+| **F5** or **Restart** on a program | none ([Why a debug session writes no files](#37-why-a-debug-session-writes-no-files)) |
+| **F5** or **Restart** with a preset that has a `debug:` block, as in a ROM extension | `<name>.bin` and `<name>.dbg.json`, as the build task |
+| A launch configuration with `build` | `<name>.bin` and `<name>.dbg.json`, as the build task |
+| A launch configuration with `buildTask` | whatever your task writes |
+| Changing a setting in the Settings editor | your `settings.json`, or `.vscode/settings.json` on the **Workspace** tab |
+
+The extension never writes a `tasks.json`: VS Code asks it for the build task each time.
+
 ## Appendices
 
 ### A Troubleshooting
@@ -1097,9 +1379,10 @@ nobody notices when the address is wrong for one revision.
 |---|---|
 | `connect ECONNREFUSED 127.0.0.1:32168` (or `:32140`) | No debug server: start the app and switch it on ([Switch on the emulator's debug server](#4-switch-on-the-emulators-debug-server)). Check that the app and `c1403.port` / `c1600.port` have the same port |
 | `… is older than …, which this extension needs` | Old app: install the current one from [calc-u.org](https://calc-u.org) |
-| F5 asks which debugger to use, or offers `launch.json` templates | No `.asm` in the editor, or VS Code wants a choice: open the source, pick *Calc-U-1403* or *Calc-U-1600* |
+| F5 asks **Select debugger** | Normal on the first F5 of each source: choose *Calc-U-1403* for the PC-14xx, *Calc-U-1600* for the PC-1500 and PC-1600. If it offers other debuggers only, open the `.asm` in the editor first |
+| F5 starts the wrong program or the wrong model | The folder has a `launch.json`: delete it, or choose a *Debug current file* entry in the **Run and Debug** view ([What a launch configuration is](#412-what-a-launch-configuration-is)) |
 | `Build: main.asm: 1 error; see the Problems view` | The source doesn't assemble: fix the errors the Problems view lists |
-| `<file> is for the PC-1500A; Calc-U-1403 debugs it on …` | Wrong app for the source: F5 with the source in the editor picks the right one; check `.cpu` and `.machine` |
+| `<file> is for the PC-1500A; Calc-U-1403 debugs it on …` | Wrong answer to **Select debugger**: press **F5** again and choose the other app; check `.cpu` and `.machine` |
 | After a change to `.machine`, the program runs on the old model and fails | The session keeps its machine: press **Shift+F5**, then **F5** ([Choose the machine](#6-choose-the-machine-a-program-runs-on)) |
 | Breakpoints can't be set (grey dots) in an `.asm` | Another extension took `.asm` files: click the language in the status bar and choose **cuasm**, or set `"debug.allowBreakpointsEverywhere": true` |
 | An `.include` isn't found | The file isn't beside the source: move it into the project's folder ([Keep a program in several files](#8-keep-a-program-in-several-files)) |
@@ -1109,10 +1392,10 @@ nobody notices when the address is wrong for one revision.
 | `… was made by an older Calc-U SDK and no longer works. Delete, …?` | Old launch configuration: choose **Delete**, then make the project again; your `.asm` files stay |
 | Two *Create Debug Project…* commands per app, or odd errors | An old *Calc-U-1403 Debugger* or *Calc-U-1600 Debugger* is installed: uninstall it, reload the window |
 | The commands don't show up after installing | Window not reloaded: run **Developer: Reload Window** and check that the extension is enabled |
-| `install.sh: code is needed`, or it skips the VS Code step | No `code` command: install it ([VS Code](#12-vs-code)), open a new terminal, run `./install.sh` again |
+| `found no VS Code or VSCodium`, and the VS Code step is skipped | No editor command: install it ([VS Code](#12-vs-code)), open a new terminal, run `./install.sh` again; for an editor started otherwise, set `CALCU_CODE` |
 | `cuasm: no release binary for …` | No binary for this system (e.g. an Intel Mac): install Rust from [rustup.rs](https://rustup.rs) and run `./install.sh` again |
 | `… the download's SHA-256 is …, expected …: not installed` | Damaged download: run `./install.sh` again; if it repeats, [report it](https://github.com/tinue/Calc-U-SDK/issues) |
-| `install.sh` says an app is *not found* | Fine if you don't need it: the debugger finds the app by its port, wherever it runs |
+| `install.sh` says an app is *not found* | Fine for the debugger: it finds the app by its port, wherever it runs. For the Testkit, name it: `CALCU_APP_1403=~/Apps/Calc-U-1403.AppImage` |
 | `Calc-U-1600 already has a debugger attached.` | Another session holds the app: stop it with **Shift+F5**, or **Disconnect** in the app's **Settings ▸ Debugger** |
 
 ### B Words used in this manual
@@ -1127,6 +1410,7 @@ nobody notices when the address is wrong for one revision.
 | extension | Calc-U Debugger, the SDK's VS Code extension |
 | far call | on the PC-1403 and PC-1600, a call that switches the ROM bank before it jumps |
 | include | a file such as `PC1403.inc` that a program reads with `.include`: the ROM's routines and RAM by name |
+| launch configuration | an entry in `.vscode/launch.json` that says what F5 starts and how |
 | preset | a file that describes a machine: the model, its modules, its memory, and what to load at start |
 | project preset | a preset of the project's own, in `.calcu/` or beside the source, that replaces the clean start |
 | ROM extension | code in a ROM module on the 60-pin bus, which the calculator's ROM calls |

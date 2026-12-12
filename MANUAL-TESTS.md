@@ -123,11 +123,17 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `ld a, (ix + 0x05)`), lower case, `0x` numbers; code no listing or ROM source covers (e.g. the PC-1401's ROM) opens
   as a disassembly named by its address (`C00E.asm`).
 - [ ] **Edit and continue.** Steps: F5 a template, stop at its first line; add an instruction above the stopped line
-  and save; change a line below; delete the stopped line and save; add a label above another label; set
-  `c1403.liveApply` to `manual`, edit, *Calc-U-1403: Apply Edits*. Expected: the edit goes in without a restart; the PC
+  and save; change a line below; delete the stopped line and save; add a label above another label. Expected: the edit goes in without a restart; the PC
   moves with its line; deleting or changing the stopped line is refused, the old code stays; moved labels give a note
-  in the Debug Console (refused with `movedLabels: refuse`); `manual` applies only with *Apply Edits*; *Build & Load*
-  (`Cmd+Alt+L`) starts again from a clean machine.
+  in the Debug Console (refused with `movedLabels: refuse`).
+- [ ] **Restart builds again.** Steps: F5 a template; change its text, *Restart* (`Cmd+Shift+F5`); break a line,
+  *Restart*; mend it, *Restart*; the same with the PC-1600 ROM extension. Expected: each restart runs the source as
+  the editor shows it, from a clean machine; with the error, "Build: main.asm: 1 error; …", and the session goes on.
+- [ ] **Debug ROM Reset.** Steps: the command without a session, then in one, on both apps. Expected: both stop at the
+  ROM's first instruction, in the ROM source; without a session, one starts on the model the app shows.
+- [ ] **A new launch.json.** Steps: with a PC-1500A source in the editor and no `launch.json`, *Run ▸ Add
+  Configuration…* ▸ *Calc-U-1600*; F5 on the source. Expected: one configuration, *Debug current file on PC-1500A*; it
+  runs as it is.
 - [ ] **Debug Console `asm`.** Steps (PC-1403H template, stopped): `asm 0x8030 lia 5; rtn`; `asm 0x8030` alone, then
   `lia 7`, `loop: jrnzm loop`, `.`; `asm undo`; `asm undo all`; `asm 0x0100 lia 5`. PC-1600 template:
   `asm 0xC100 ld a, 5; ret`; `asm 0xC100 cpu=z80u sll a`; `asm 0x0100 nop`. Expected: each instruction with its

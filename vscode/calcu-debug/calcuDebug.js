@@ -1,9 +1,9 @@
 // The debugger glue for VS Code, one instance per Calc-U product
 // (extension.js describes each and activates both). The debug adapter
 // itself runs inside the emulator (a DAP server on 127.0.0.1); the
-// extension connects to it and adds what makes it usable in any folder
-// without copied files: ready-made configurations (debug the current
-// file, reset and stop), the builds, the Build & Load / reset commands,
+// extension connects to it (appAdapter.js: a restart builds again) and adds
+// what makes it usable in any folder without copied files: ready-made
+// configurations (debug the current file, debug the ROM's reset), the builds,
 // user settings for the ROM listings, the SDK's ROM disassemblies as ROM
 // sources, and "Create Debug Project…" (scaffold.js).
 //
@@ -36,6 +36,7 @@ const path = require('path');
 const scaffold = require('./scaffold');
 const sdk = require('./sdk');
 const outdated = require('./outdated');
+const appAdapter = require('./appAdapter');
 const { sourceChanges } = require('./cuasm');
 
 // The assembler a configuration's `build` and the build tasks name.
@@ -173,8 +174,7 @@ function debuggerExtension(product) {
 
     // The texts each program in memory was assembled from, by its main
     // source: what `<type>/apply`'s `changes` are counted from. Set when the
-    // program goes to the emulator (a session's start or restart, Build &
-    // Load, an apply).
+    // program goes to the emulator (a session's start or restart, an apply).
     const loaded = new Map();
 
     // Assembles `file` in memory for a debug session; throws on errors.
@@ -202,6 +202,15 @@ function debuggerExtension(product) {
         }
     }
 
+    // Builds a configuration's program: resolves to the configuration to send,
+    // with the program when it is in memory, and `sent`, to call once it went.
+    async function withBuild(config) {
+        const built = await build(config);
+        if (!config.build || !config.build.inMemory) return { configuration: config, sent() {} };
+        return { configuration: { ...config, program: { ...config.program, ...built.program } },
+                 sent: () => loaded.set(config.build.file, built.texts) };
+    }
+
     // ── Configurations ──────────────────────────────────────────────────
 
     // `forEditor`: the machines only that the source in the editor names.
@@ -211,8 +220,14 @@ function debuggerExtension(product) {
             ...Object.entries(product.machines).filter(([id]) => ids.includes(id)).map(([id, m]) => (
                 { type, request: 'attach', name: `${title}: Debug current file on ${m.label} (${ASSEMBLER})`,
                   sdkVersion: outdated.CONFIG_VERSION, currentFile: id })),
-            { type, request: 'attach', name: `${title}: Reset and stop`, sdkVersion: outdated.CONFIG_VERSION, reset: 'reset', stopOnEntry: true },
+            romResetConfiguration(),
         ];
+    }
+
+    // A cold boot, stopped at the ROM's first instruction, on the machine the app runs.
+    function romResetConfiguration() {
+        return { type, request: 'attach', name: `${title}: Debug ROM Reset`, sdkVersion: outdated.CONFIG_VERSION,
+                 reset: 'allReset', stopOnEntry: true };
     }
 
     // The project's own preset for "Debug current file", if it has one:
@@ -290,6 +305,12 @@ function debuggerExtension(product) {
     }
 
     const resolver = {
+        // What VS Code writes into a new launch.json: the source in the
+        // editor, on a machine it names.
+        provideDebugConfigurations() {
+            const id = machineForEditor() || editorMachineIds()[0] || Object.keys(product.machines)[0];
+            return dynamicConfigurations().filter(c => c.currentFile === id);
+        },
         async resolveDebugConfiguration(folder, config) {
             // F5 without a launch.json: debug the file in the editor when its
             // machine is clear, else offer the ready-made configurations.
@@ -329,11 +350,9 @@ function debuggerExtension(product) {
             if (config.port === undefined) config.port = productSetting('port');
             config = withRomListings(config);
             try {
-                const built = await build(config);
-                if (config.build && config.build.inMemory) {
-                    config = { ...config, program: { ...config.program, ...built.program } };
-                    loaded.set(config.build.file, built.texts);
-                }
+                const built = await withBuild(config);
+                config = built.configuration;
+                built.sent();
             } catch (err) {
                 vscode.window.showErrorMessage(`Build: ${err.message || err}`);
                 return undefined;
@@ -378,27 +397,6 @@ function debuggerExtension(product) {
         return s && s.type === type ? s : undefined;
     }
 
-    async function buildAndLoad() {
-        const session = activeCalcuSession();
-        if (!session) {
-            vscode.window.showWarningMessage(`Build & Load needs a running ${title} debug session.`);
-            return;
-        }
-        try {
-            const config = session.configuration;
-            const built = await build(config);
-            // The app loads the configuration's program (maybe from the project
-            // preset's debug: block), or without one sets the machine up again;
-            // a program in memory goes with the request.
-            const args = built && config.build.inMemory ? { program: { ...config.program, ...built.program } } : {};
-            const result = await session.customRequest(`${type}/load`, args);
-            if (args.program) loaded.set(config.build.file, built.texts);
-            vscode.window.setStatusBarMessage(result && result.start ? `Loaded ${result.start}-${result.end}` : 'Reloaded', 4000);
-        } catch (err) {
-            vscode.window.showErrorMessage(`Build & Load: ${err.message || err}`);
-        }
-    }
-
     // ── Edit and continue ───────────────────────────────────────────────
 
     // The sessions of this type, for the edits to go to.
@@ -415,16 +413,12 @@ function debuggerExtension(product) {
     // Puts the edited program into the session's machine in place
     // (`<type>/apply`, Calc-U's docs/DAP.md, *Edit and continue*): the
     // changes are counted from the texts of the program loaded last. `how`:
-    // `command` (says when nothing changed), `save` or `edit` (an error or a
-    // refusal goes to the status bar only while typing).
+    // `save` or `edit` (an error or a refusal goes to the status bar only
+    // while typing).
     async function applyEdits(session, how) {
         const main = inMemoryMain(session);
         const before = main && loaded.get(main);
-        if (!before) {
-            if (how === 'command')
-                vscode.window.showWarningMessage(`Apply Edits needs a session started with F5 on a ${ASSEMBLER} source.`);
-            return;
-        }
+        if (!before) return;
         const quiet = how === 'edit';
         const tell = (text, warn) => quiet || !warn ? vscode.window.setStatusBarMessage(text, 6000)
                                                     : vscode.window.showWarningMessage(text);
@@ -436,10 +430,7 @@ function debuggerExtension(product) {
             return;
         }
         const changes = sourceChanges(before, built.texts);
-        if (!changes.length) {
-            if (how === 'command') tell(`${path.basename(main)}: nothing changed since it was loaded`, false);
-            return;
-        }
+        if (!changes.length) return;
         try {
             const result = await session.customRequest(`${type}/apply`,
                 { ...built.program, changes, movedLabels: productSetting('movedLabels') || 'apply' });
@@ -488,11 +479,15 @@ function debuggerExtension(product) {
             { dispose: () => timers.forEach(t => clearTimeout(t)) });
     }
 
-    function reset(kind) {
+    // In a session: the cold boot there. Else one is started for it.
+    async function debugRomReset() {
         const session = activeCalcuSession();
-        if (!session) return;
-        session.customRequest(`${type}/reset`, { kind, stop: true })
-            .then(undefined, err => vscode.window.showErrorMessage(`Reset: ${err.message || err}`));
+        try {
+            if (session) await session.customRequest(`${type}/reset`, { kind: 'allReset', stop: true });
+            else await vscode.debug.startDebugging((vscode.workspace.workspaceFolders || [])[0], romResetConfiguration());
+        } catch (err) {
+            vscode.window.showErrorMessage(`Debug ROM Reset: ${err.message || err}`);
+        }
     }
 
     function activate(context) {
@@ -505,7 +500,7 @@ function debuggerExtension(product) {
             vscode.debug.registerDebugAdapterDescriptorFactory(type, {
                 createDebugAdapterDescriptor(session) {
                     // resolveDebugConfigurationWithSubstitutedVariables filled in the port.
-                    return new vscode.DebugAdapterServer(session.configuration.port || product.port, '127.0.0.1');
+                    return appAdapter.connect(session.configuration.port || product.port, withBuild);
                 }
             }),
             vscode.debug.registerDebugConfigurationProvider(type, resolver),
@@ -520,18 +515,12 @@ function debuggerExtension(product) {
                     return new vscode.Task(task.definition, task.scope, task.name, type, t.execution, t.problemMatchers);
                 },
             }),
-            vscode.commands.registerCommand(`${type}.buildAndLoad`, buildAndLoad),
-            vscode.commands.registerCommand(`${type}.applyEdits`, () => {
-                const session = activeCalcuSession();
-                if (session) queueApply(session, 'command');
-            }),
             ...Object.entries(product.commands || {}).map(([name, run]) =>
                 vscode.commands.registerCommand(`${type}.${name}`, () => {
                     const session = activeCalcuSession();
                     if (session) run(session);
                 })),
-            vscode.commands.registerCommand(`${type}.resetAndStop`, () => reset('reset')),
-            vscode.commands.registerCommand(`${type}.allResetAndStop`, () => reset('allReset')),
+            vscode.commands.registerCommand(`${type}.debugRomReset`, debugRomReset),
             vscode.commands.registerCommand(`${type}.createProject`, () => scaffold.createProject(product))
         );
     }

@@ -5,7 +5,7 @@
 ; 43H,16H at 4000H in banks 1-7 and calls each module's +02H entry with a
 ; function code in A. With `boot: debug` in debug.pc1600, F5 runs that
 ; boot under the debugger: set a breakpoint in MODRESET and it stops there.
-; Build & Load (Cmd+Alt+L / Ctrl+Alt+L) rebuilds the ROM and powers the
+; Restart (Cmd+Shift+F5 / Ctrl+Shift+F5) rebuilds the ROM and powers the
 ; machine on again with it.
 ;
 ; The header layout is the one the ROM modules in banks 3 and 5 use; the

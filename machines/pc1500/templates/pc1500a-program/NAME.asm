@@ -2,8 +2,8 @@
 ;
 ; F5 assembles it, sets up a PC-1500A (debug.pc1500a), loads it at &7C01
 ; (the machine-language area every PC-1500A has) and stops at ENTRY.
-; An edit saved goes into the running machine in place; Build & Load
-; (Cmd+Alt+L / Ctrl+Alt+L) starts it again.
+; An edit saved goes into the running machine in place; Restart
+; (Cmd+Shift+F5 / Ctrl+Shift+F5) starts it again.
 ;
 ; It shows HELLO, WORLD! with the ROM's display routine until a key is
 ; pressed, then returns to BASIC.

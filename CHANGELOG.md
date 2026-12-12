@@ -2,6 +2,18 @@
 
 ## [0.9.6] - work in progress
 
+- **Restart assembles again:** *Restart* (`Cmd+Shift+F5`) runs the source as the editor shows it, from a clean
+  machine; it ran the program of the session's start. **Breaking:** *Build & Load* (`Cmd+Alt+L`), which loaded that
+  old program too, is gone.
+- **Debug ROM Reset** replaces *Reset & Stop* and *All Reset & Stop*: a cold boot, stopped at the ROM's first
+  instruction. It starts a session when there is none.
+- **Breaking:** *Apply Edits* and the value `manual` of `c1403.liveApply` and `c1600.liveApply` are gone; edits go in
+  on saving or while typing.
+- **A new `launch.json` works as it is:** it debugs the source in the editor, on the model its `.machine` names. The
+  *project* entries of *Add Configuration…* are gone; a project preset beside the source needs no configuration.
+- **VSCodium and Flatpak:** `install.sh` installs the extension into VSCodium and the Flatpaks of both editors too;
+  `CALCU_CODE` names another editor command.
+
 ## [0.9.5] - 2026-12-11
 
 - **Testkit from git:** `uv add "calcu-testkit @ git+https://github.com/tinue/Calc-U-SDK#subdirectory=python"`, as

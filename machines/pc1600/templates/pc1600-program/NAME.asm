@@ -2,7 +2,7 @@
 ;
 ; F5 assembles it, sets up a plain PC-1600 (debug.pc1600), loads it at
 ; C0C5H and stops at `start`. An edit saved goes into the running machine
-; in place; Build & Load (Cmd+Alt+L / Ctrl+Alt+L) starts it again.
+; in place; Restart (Cmd+Shift+F5 / Ctrl+Shift+F5) starts it again.
 ;
 ; It shows HELLO, WORLD! with the ROM's display routines until a key is
 ; pressed, then returns to BASIC.

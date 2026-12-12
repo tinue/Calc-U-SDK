@@ -22,13 +22,11 @@
     "workspaceContains:.vscode/launch.json",
     "onDebugDynamicConfigurations:c1403",
     "onDebugResolve:c1403",
-    "onCommand:c1403.buildAndLoad",
     "onCommand:workbench.action.tasks.runTask",
     "onCommand:workbench.action.tasks.build",
     "onCommand:c1403.createProject",
     "onDebugDynamicConfigurations:c1600",
     "onDebugResolve:c1600",
-    "onCommand:c1600.buildAndLoad",
     "onCommand:c1600.createProject"
   ],
   "contributes": {
@@ -87,24 +85,8 @@
         "enablement": "debugType == 'c1403' && debugState == 'stopped'"
       },
       {
-        "command": "c1403.buildAndLoad",
-        "title": "Build & Load",
-        "category": "Calc-U-1403"
-      },
-      {
-        "command": "c1403.applyEdits",
-        "title": "Apply Edits",
-        "category": "Calc-U-1403",
-        "enablement": "debugType == 'c1403'"
-      },
-      {
-        "command": "c1403.resetAndStop",
-        "title": "Reset & Stop",
-        "category": "Calc-U-1403"
-      },
-      {
-        "command": "c1403.allResetAndStop",
-        "title": "All Reset & Stop",
+        "command": "c1403.debugRomReset",
+        "title": "Debug ROM Reset",
         "category": "Calc-U-1403"
       },
       {
@@ -120,24 +102,8 @@
         "enablement": "debugType == 'c1600' && debugState == 'stopped'"
       },
       {
-        "command": "c1600.buildAndLoad",
-        "title": "Build & Load",
-        "category": "Calc-U-1600"
-      },
-      {
-        "command": "c1600.applyEdits",
-        "title": "Apply Edits",
-        "category": "Calc-U-1600",
-        "enablement": "debugType == 'c1600'"
-      },
-      {
-        "command": "c1600.resetAndStop",
-        "title": "Reset & Stop",
-        "category": "Calc-U-1600"
-      },
-      {
-        "command": "c1600.allResetAndStop",
-        "title": "All Reset & Stop",
+        "command": "c1600.debugRomReset",
+        "title": "Debug ROM Reset",
         "category": "Calc-U-1600"
       },
       {
@@ -162,21 +128,9 @@
     },
     "keybindings": [
       {
-        "command": "c1403.buildAndLoad",
-        "key": "ctrl+alt+l",
-        "mac": "cmd+alt+l",
-        "when": "debugType == 'c1403'"
-      },
-      {
         "command": "c1403.stepInVerbose",
         "key": "shift+alt+f11",
         "when": "debugType == 'c1403' && debugState == 'stopped'"
-      },
-      {
-        "command": "c1600.buildAndLoad",
-        "key": "ctrl+alt+l",
-        "mac": "cmd+alt+l",
-        "when": "debugType == 'c1600'"
       },
       {
         "command": "c1600.stepInVerbose",
@@ -238,7 +192,7 @@
               },
               "program": {
                 "type": "object",
-                "description": "A program to load, with its listing (Build & Load).",
+                "description": "A program to load, with its listing.",
                 "properties": {
                   "bin": {
                     "type": "string"
@@ -339,7 +293,7 @@
               },
               "buildTask": {
                 "type": "string",
-                "description": "A task run before the session and on Build & Load, when \"build\" isn't enough (e.g. a Makefile)."
+                "description": "A task run before the session and on Restart, when \"build\" isn't enough (e.g. a Makefile)."
               },
               "currentFile": {
                 "enum": [
@@ -352,7 +306,7 @@
               },
               "build": {
                 "type": "object",
-                "description": "Assemble this file with cuasm before the session and on Build & Load.",
+                "description": "Assemble this file with cuasm before the session and on Restart.",
                 "required": [
                   "assembler",
                   "file"
@@ -385,35 +339,7 @@
             }
           }
         },
-        "initialConfigurations": [
-          {
-            "type": "c1403",
-            "request": "attach",
-            "name": "Calc-U-1403: project",
-            "sdkVersion": "0.9.0",
-            "project": "${workspaceFolder}/debug.pc1403h",
-            "build": {
-              "assembler": "cuasm",
-              "file": "${workspaceFolder}/main.asm"
-            }
-          }
-        ],
         "configurationSnippets": [
-          {
-            "label": "Calc-U-1403: project (PC-1403H, cuasm)",
-            "description": "A project preset with a debug: block; builds one source file.",
-            "body": {
-              "type": "c1403",
-              "request": "attach",
-              "name": "${1:Debug the project}",
-              "sdkVersion": "0.9.0",
-              "project": "^\"\\${workspaceFolder}/debug.pc1403h\"",
-              "build": {
-                "assembler": "cuasm",
-                "file": "^\"\\${workspaceFolder}/${2:main}.asm\""
-              }
-            }
-          },
           {
             "label": "Calc-U-1403: debug the current file",
             "description": "Assemble the .asm in the editor and stop at its entry.",
@@ -426,14 +352,14 @@
             }
           },
           {
-            "label": "Calc-U-1403: reset and stop (firmware)",
-            "description": "Stop on the reset vector's first instruction.",
+            "label": "Calc-U-1403: debug the ROM's reset",
+            "description": "A cold boot, stopped at the ROM's first instruction.",
             "body": {
               "type": "c1403",
               "request": "attach",
-              "name": "Reset and stop",
+              "name": "Debug ROM Reset",
               "sdkVersion": "0.9.0",
-              "reset": "reset",
+              "reset": "allReset",
               "stopOnEntry": true
             }
           }
@@ -490,7 +416,7 @@
               },
               "program": {
                 "type": "object",
-                "description": "A program to load, with its listing (Build & Load).",
+                "description": "A program to load, with its listing.",
                 "properties": {
                   "bin": {
                     "type": "string"
@@ -726,7 +652,7 @@
               },
               "buildTask": {
                 "type": "string",
-                "description": "A task run before the session and on Build & Load, when \"build\" isn't enough (e.g. a Makefile)."
+                "description": "A task run before the session and on Restart, when \"build\" isn't enough (e.g. a Makefile)."
               },
               "currentFile": {
                 "enum": [
@@ -738,7 +664,7 @@
               },
               "build": {
                 "type": "object",
-                "description": "Assemble this file with cuasm before the session and on Build & Load.",
+                "description": "Assemble this file with cuasm before the session and on Restart.",
                 "required": [
                   "assembler",
                   "file"
@@ -771,50 +697,7 @@
             }
           }
         },
-        "initialConfigurations": [
-          {
-            "type": "c1600",
-            "request": "attach",
-            "name": "Calc-U-1600: project",
-            "sdkVersion": "0.9.0",
-            "project": "${workspaceFolder}/debug.pc1600",
-            "build": {
-              "assembler": "cuasm",
-              "file": "${workspaceFolder}/main.asm"
-            }
-          }
-        ],
         "configurationSnippets": [
-          {
-            "label": "Calc-U-1600: project (PC-1600, cuasm)",
-            "description": "A project preset with a debug: block; builds one source file.",
-            "body": {
-              "type": "c1600",
-              "request": "attach",
-              "name": "${1:Debug the project}",
-              "sdkVersion": "0.9.0",
-              "project": "^\"\\${workspaceFolder}/debug.pc1600\"",
-              "build": {
-                "assembler": "cuasm",
-                "file": "^\"\\${workspaceFolder}/${2:main}.asm\""
-              }
-            }
-          },
-          {
-            "label": "Calc-U-1600: project (PC-1500, cuasm)",
-            "description": "A project preset with a debug: block; builds one source file.",
-            "body": {
-              "type": "c1600",
-              "request": "attach",
-              "name": "${1:Debug the project}",
-              "sdkVersion": "0.9.0",
-              "project": "^\"\\${workspaceFolder}/debug.pc1500a\"",
-              "build": {
-                "assembler": "cuasm",
-                "file": "^\"\\${workspaceFolder}/${2:main}.asm\""
-              }
-            }
-          },
           {
             "label": "Calc-U-1600: debug the current file",
             "description": "Assemble the .asm in the editor and stop at its entry.",
@@ -827,14 +710,14 @@
             }
           },
           {
-            "label": "Calc-U-1600: reset and stop (firmware)",
-            "description": "Stop on the reset vector's first instruction.",
+            "label": "Calc-U-1600: debug the ROM's reset",
+            "description": "A cold boot, stopped at the ROM's first instruction.",
             "body": {
               "type": "c1600",
               "request": "attach",
-              "name": "Reset and stop",
+              "name": "Debug ROM Reset",
               "sdkVersion": "0.9.0",
-              "reset": "reset",
+              "reset": "allReset",
               "stopOnEntry": true
             }
           }
@@ -856,11 +739,10 @@
         },
         "c1403.liveApply": {
           "type": "string",
-          "enum": ["onSave", "onEdit", "manual"],
+          "enum": ["onSave", "onEdit"],
           "enumDescriptions": [
             "When a file of the program is saved",
-            "Shortly after each edit that assembles without errors",
-            "Only with the command Calc-U-1403: Apply Edits"
+            "Shortly after each edit that assembles without errors"
           ],
           "default": "onSave",
           "description": "Edit and continue: when an edited program goes into the machine of a running debug session (started with F5 on a cuasm source), in place, the machine keeping its RAM and registers. Stopped, the PC moves with its line; an edit that deletes or changes the PC's line is refused."
@@ -940,11 +822,10 @@
         },
         "c1600.liveApply": {
           "type": "string",
-          "enum": ["onSave", "onEdit", "manual"],
+          "enum": ["onSave", "onEdit"],
           "enumDescriptions": [
             "When a file of the program is saved",
-            "Shortly after each edit that assembles without errors",
-            "Only with the command Calc-U-1600: Apply Edits"
+            "Shortly after each edit that assembles without errors"
           ],
           "default": "onSave",
           "description": "Edit and continue: when an edited program goes into the machine of a running debug session (started with F5 on a cuasm source), in place, the machine keeping its RAM and registers. Stopped, the PC moves with its line; an edit that deletes or changes the PC's line is refused."
