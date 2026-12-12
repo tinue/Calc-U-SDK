@@ -13392,6 +13392,9 @@ L7986:
 ; for numbers; len 1-80 or 16 for strings), data cleared to 00.
 ; Elements are stored row by row. 30BE-30BF keep the name meanwhile,
 ; as in VAR_LOCATE.
+; *** len is evaluated before FF4F-FF50 are read (79A7), and an array
+; element in it overwrites them: DIM A$(3)*B(1) creates A$(1). Read
+; from the code, not run. The PC-1401 (BD6F) has the same order.
 ; Errors: 1 syntax; 3 the array exists, a bad dimension, len outside
 ; 1-80; 6 no room; 9 a fixed variable, a string as a number.
 ;
@@ -13416,7 +13419,7 @@ DIM_STMT:
 	ixl                           ; 799A  24         '*' length given?
 	cpia  0x2A                    ; 799B  672A
 	jrnzp L7A0B                   ; 799D  286D       no: length 16 (7A0B)
-	cal   EVAL_EXPR               ; 799F  EB28       length expression
+	cal   EVAL_EXPR               ; 799F  EB28       length; may overwrite FF4F-FF50 ***
 	jrcp  L7A0A                   ; 79A1  3A68       error: return C
 	cal   BCD_TO_W06              ; 79A3  F5EE       -> (18), 1-80, else ERROR 3
 	jrcp  L7A0A                   ; 79A5  3A64       error: return C

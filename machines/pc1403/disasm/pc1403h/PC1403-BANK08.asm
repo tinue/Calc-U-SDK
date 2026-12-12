@@ -6022,14 +6022,15 @@ L5A4D:
 ; FF34 = B0. Clears FF12 b0, b2, b4, b5, (37) b6-b7 and (32) b4-b6. When
 ; an INPUT waits ((35) b4 set, b0 clear, b1 numeric or b2 string
 ; variable) the line is rebuilt: with FF34 = B0 (no prompt text) "?"
-; alone; else the text is cut at FE(FF34), the end of the prompt, and
-; FE(FF3F)+1..FEFF filled with CR, then shown with the cursor
-; (B09:SHOW_INBUF_TXT). In every other state ROM:SHOW_PROMPT shows '>'.
+; alone; else FE(FF34)..FEFF, all behind the prompt, is filled with CR
+; and the cursor FF3F set to the end of the prompt. Then it is shown
+; with the cursor (B09:SHOW_INBUF_TXT). In every other state
+; ROM:SHOW_PROMPT shows '>'.
 ;
 ;   Entry parameters: FF34 = end of the INPUT prompt in the buffer (low
-;                     byte), FF3F = cursor
-; Modified registers: FF12, (32), (37), input buffer FEB0-FEFF, FF55,
-;                     LCD; A, B, Y, P, DP
+;                     byte)
+; Modified registers: FF12, (32), (37), input buffer FEB0-FEFF, FF3F,
+;                     FF55, LCD; A, B, Y, P, DP
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LINE_CLEAR:
@@ -6056,9 +6057,9 @@ LINE_CLEAR:
 	iys                           ; 5A73  26         CR at FE(FF34): cut after the prompt
 	lidp  0xFF3F                  ; 5A74  10FF3F
 	lp    0x06                    ; 5A77  86
-	mvdm                          ; 5A78  53         Y := FE(FF3F), the cursor
+	mvdm                          ; 5A78  53         cursor FF3F := Y low, the prompt end
 
-; CR from the cursor + 1 up to FEFF.
+; CR behind the prompt up to FEFF.
 L5A79:
 	cpim  0xFF                    ; 5A79  63FF       Y low = FF: buffer end?
 	jrzp  L5A80                   ; 5A7B  3804
@@ -11209,8 +11210,9 @@ L7167:
 ; KW_GOSUB (734D).
 ;
 ;   Entry parameters: X -> before the byte that ends the statement; Y
-; Modified registers: (Y+1, Y+2); Y + 1, DP; (38-39) := the stored
-;                     pointer (X + 1 when nothing is stored); A, P, Q
+; Modified registers: (Y+1, Y+2); Y + 1, DP; (38-39) := the old bytes
+;                     of (Y+1, Y+2), as EXBD swaps (X + 1 when nothing
+;                     is stored); A, P, Q; X kept
 ;------------------------------------------------------------------------------
 SAVE_NEXTSTMT:
 	cal   ST_X_R38                ; 716F  F593       (38-39) := X

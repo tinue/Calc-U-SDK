@@ -5,6 +5,8 @@
 - **Testkit:** `listing()` uses the harness's common `list-basic`. **Breaking:** pre-releases of Calc-U-1600 1.0.0 and
   Calc-U-1403 0.2.0 without that command refuse it: install the current ones. In your own tests,
   `send("c1600 list-basic")` and `send("c1403 list-basic")` become `send("list-basic")`.
+- **PC-1403 ROM sources:** comments corrected in the internal ROM and all four banks; `LDX_LCD_AA` (129D) is now
+  `LDX_NUMTEXT`.
 
 ## [0.9.7] - 2026-12-12
 

@@ -7088,7 +7088,7 @@ L5FF5:
 	jrnzm L5FF3                   ; 5FFD  290B       checksum wrong: error 8
 	jrm   L5F3D                   ; 5FFF  2DC3       next variable
 
-; INPUT# A(*) with no A(27..) yet: read items below VAR_PTR and
+; INPUT# A* or A(n)* with no A(27..) yet: read items below VAR_PTR and
 ; build the A() extension from them.
 L6001:
 	lidp  VAR_PTR                 ; 6001  10FF07     Y := VAR_PTR (bottom of the variable area)
@@ -7208,7 +7208,7 @@ L6084:
 	cal   CP_Y_TO_X               ; 60A7  F58E       X := Y = new bottom
 	cal   SET_VARPTR              ; 60A9  EAFD       VAR_PTR := header start
 	lidl  0x18                    ; 60AB  1118
-	exbd                          ; 60AD  1B         FF18 := old VAR_PTR (A(27) and up)
+	exbd                          ; 60AD  1B         FF18 := Y: start of the A() entry
 L60AE:
 	cal   DP_FF13                 ; 60AE  E836
 	orid  0x08                    ; 60B0  D508       mark A() as extended
@@ -7327,9 +7327,12 @@ L6131:
 ; ID 74, the name in 20-27. Then a 1 bit and the label FE 00 00 00 00
 ; with its fixed checksum 1D, sent high nibble first as D1 (fixed
 ; variables A-Z, A(n)).
-;   Entry parameters: X -> first variable - 8, (20-27) = name
-; Modified registers: X += 8, A, B, I, P, Q
-;   Error conditions: None
+;   Entry parameters: X -> first byte of the first variable; (20-27) =
+;                     name; (30) b2 = 1: same file, label only
+; Modified registers: X += 8 (TAPE_WRVAR sends the 8 bytes before X);
+;                     A, B, I, P, Q; with the header also K, M, N, DP,
+;                     FF12 b0 := 1, FF52
+;   Error conditions: BRK during the leader: TAPE_BREAK
 ;------------------------------------------------------------------------------
 TAPE_WRFIXHDR:
 	lp    0x30                    ; 6141  B0         continuing a file?

@@ -79,7 +79,7 @@ BCD_SUB          = 0x10D8   ; in PC1403-INTROM
 CLR_KL           = 0x1150   ; in PC1403-INTROM
 DISPBUF_CLR      = 0x1226   ; in PC1403-INTROM
 PRTBUF_CLR       = 0x1234   ; in PC1403-INTROM
-LDX_LCD_AA       = 0x129D   ; in PC1403-INTROM
+LDX_NUMTEXT      = 0x129D   ; in PC1403-INTROM
 SUB_A_M          = 0x12AA   ; in PC1403-INTROM
 TAKE_DIGIT       = 0x12B0   ; in PC1403-INTROM
 DIGITS_TO_DOT    = 0x12B7   ; in PC1403-INTROM
@@ -1631,7 +1631,7 @@ LINENO_ASCII:
 	ldm                           ; 4882  59
 	lp    0x0E                    ; 4883  8E
 	exam                          ; 4884  DB
-	cal   BIN8_TO_BCD             ; 4885  EE35       then the low byte: BCD in 12-14
+	cal   BIN8_TO_BCD             ; 4885  EE35       then the high byte: BCD in 12-14
 	sc                            ; 4887  D0         C = suppress leading zeros
 	lp    0x12                    ; 4888  92         ten-thousands digit
 	ldm                           ; 4889  59
@@ -3492,7 +3492,7 @@ L5168:
 	lp    0x08                    ; 5172  88         value < 1?
 	tsim  0x40                    ; 5173  6240
 	jrnzp L5196                   ; 5175  2820       yes: 5196
-	cal   LDX_LCD_AA              ; 5177  F29D       X := 30:(A9 - exponent): sign position
+	cal   LDX_NUMTEXT             ; 5177  F29D       X := 30:(A9 - exponent): sign position
 	dx                            ; 5179  05         one before the sign
 	lp    0x0A                    ; 517A  8A
 	ldm                           ; 517B  59
@@ -3579,7 +3579,7 @@ L51D6:
 	lp    0x08                    ; 51DB  88         value < 1?
 	tsim  0x40                    ; 51DC  6240
 	jrnzp L521A                   ; 51DE  283B       yes: 521A
-	cal   LDX_LCD_AA              ; 51E0  F29D       X := 30:(A9 - exponent): sign position
+	cal   LDX_NUMTEXT             ; 51E0  F29D       X := 30:(A9 - exponent): sign position
 	dx                            ; 51E2  05         one before the sign
 	cal   CP_X_TO_Y               ; 51E3  F589
 	cal   SET_M_YLOW              ; 51E5  F6DD       mark (0A) := YL, before the sign

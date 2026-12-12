@@ -3820,7 +3820,8 @@ LBL_LEN:
 
 ;------------------------------------------------------------------------------
 ; $095E - Computes X := (FF18) - VAR_PTR
-; Used by the PRINT#/INPUT# tape code (bank 0A 60CE); what FF18-FF19 points to is not traced.
+; FF18-FF19 = start of the A() extension entry: 0 = it is the lowest entry. Used by INPUT#
+; (bank 0A 60CE).
 ;------------------------------------------------------------------------------
 VAR_DIST:
 	lidp  VAR_PTR                 ; 095E  10FF07
@@ -3837,7 +3838,8 @@ VAR_DIST:
 ;------------------------------------------------------------------------------
 ; $0969 - Steps X over the entry at (FF18) and sets L from FF17
 ; X := p + 4 + the length word at p+2 (high byte first), p = (FF18-FF19); L := (FF17) - 1B.
-; Used by the PRINT#/INPUT# tape code; the meaning of FF17 and FF18 is not traced.
+; FF18-FF19 = start of the A() extension entry, FF17 = size of A(). Used by the PRINT#/INPUT#
+; tape code.
 ;------------------------------------------------------------------------------
 SKIP_ENTRY:
 	cal   DP_FF17                 ; 0969  E868
@@ -7179,12 +7181,13 @@ CLR_USING:
 
 
 ;------------------------------------------------------------------------------
-; $129D - Points X into the LCD RAM: X := 30xx - 1 with xx = AA - (0D)
+; $129D - Points X into the number text at 30A0-30B8: X := 30xx - 1 with xx = AA - (0D)
+; FMT_FIXED builds the text there, in a part of the LCD RAM that is not displayed.
 ; Called from B09 5177, 51E0.
 ;
 ; Modified registers: X, DP = X; A = AA - (0D), B = 30, P, Q
 ;------------------------------------------------------------------------------
-LDX_LCD_AA:
+LDX_NUMTEXT:
 	lia   0xAA                    ; 129D  02AA       B := AA
 	exab                          ; 129F  DA
 	lp    0x0D                    ; 12A0  8D         A := (0D)
