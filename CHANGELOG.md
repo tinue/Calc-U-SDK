@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.9.7] - work in progress
+
 ## [0.9.6] - 2026-12-12
 
 - **Restart assembles again:** *Restart* (`Cmd+Shift+F5`) runs the source as the editor shows it, from a clean
