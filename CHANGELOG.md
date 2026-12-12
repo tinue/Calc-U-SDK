@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.9.7] - work in progress
+## [0.9.7] - 2026-12-12
 
 - **Protocol versions:** the debugger and the Testkit check the version of the protocol they speak with the app (both
   0.9), not only the app's release. One that does not fit ends the debug session, or fails the test, and the message
