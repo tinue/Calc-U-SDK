@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.9.6] - work in progress
+
 ## [0.9.5] - 2026-12-11
 
 - **Testkit from git:** `uv add "calcu-testkit @ git+https://github.com/tinue/Calc-U-SDK#subdirectory=python"`, as
