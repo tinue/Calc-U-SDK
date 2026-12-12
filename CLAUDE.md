@@ -27,6 +27,10 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   `CONFIG_VERSION` in `outdated.js`, raised only when the format changes), and an older one is offered for deleting,
   never converted. Calc-U's `docs/DAP.md` is the binding specification of the protocol; a change to what the
   extension sends or expects updates it there first.
+- **The SDK has no pin on the emulators; the protocols have versions.** `DAP_VERSION` (`calcuDebug.js`) and
+  `HARNESS_VERSION` (`python/calcu_testkit/harness.py`) are what the SDK needs of the app. When they are raised is in
+  Calc-U's `docs/DAP.md` and `docs/formats/harness.md` ("Protocol version"): both stay 0.9 until the 1.0.0 releases.
+  An SDK that needs a new version is released after the apps that have it.
 - **`tools/check` passes before every commit** (`./install.sh --tools-only` first). It reassembles every ROM source,
   assembles every template with its includes and checks every include's names against the sources. It compares
   each source with its dump when it finds the ROM repositories (here: `../../sharp/PC-1403/PC-1403-ROM`,

@@ -29,7 +29,7 @@ import weakref
 from pathlib import Path
 from typing import Any, Optional
 
-from .harness import APPS, Harness, HarnessNotFound, Layout, find_harness
+from .harness import APPS, Harness, HarnessNotFound, Layout, find_harness, protocol_problem
 from .serve import Calcu, Refused
 
 TIMEOUT_SECONDS = 300
@@ -201,7 +201,7 @@ class Session:
         return self.send("display")
 
     def about(self) -> dict[str, Any]:
-        """Which release runs: product, version, presetFormat, model, variant, and the ROM files of
+        """Which release runs: product, version, harnessVersion, presetFormat, model, variant, and the ROM files of
         the machine as built, each {file, md5, user, place}."""
         return self.send("about")
 
@@ -365,10 +365,10 @@ class Session:
 
     def _probe(self, harness: Harness) -> None:
         # An app older than its --serve opens its window and never answers; a calcu older than
-        # `about` refuses it. Either is too old for the kit.
+        # `about` refuses it. Either is too old for the kit; any other says its protocol's version.
         assert self._calcu is not None
         try:
-            self._calcu.send("about", timeout=PROBE_SECONDS)
+            about = self._calcu.send("about", timeout=PROBE_SECONDS)["result"]
         except TimeoutError:
             _SILENT[str(harness)] = (f"{harness} did not answer within {PROBE_SECONDS} s: an app without "
                                      "--serve? Install a newer one, or set CALCU or CALCU_APP_<1600|1403>")
@@ -377,6 +377,8 @@ class Session:
             raise MachineError(f"{harness} has no `about` ({e}): too old for the test kit") from None
         except RuntimeError as e:
             raise MachineError(str(e)) from None
+        if problem := protocol_problem(about):
+            raise MachineError(f"{harness}: {problem}")
 
     def _send(self, line: str) -> dict[str, Any]:
         if self._calcu is None:

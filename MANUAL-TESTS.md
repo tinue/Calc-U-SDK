@@ -128,6 +128,10 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **Restart builds again.** Steps: F5 a template; change its text, *Restart* (`Cmd+Shift+F5`); break a line,
   *Restart*; mend it, *Restart*; the same with the PC-1600 ROM extension. Expected: each restart runs the source as
   the editor shows it, from a clean machine; with the error, "Build: main.asm: 1 error; …", and the session goes on.
+- [ ] **An app without a protocol version.** Setup: the Calc-U-1600 1.0.0 prerelease of 2026-12-08. Steps: F5 a
+  PC-1600 template; run a Testkit test with `CALCU_APP_1600` set to that app. Expected: "Calc-U-1600 1.0.0 names no
+  debug protocol version; this extension needs 0.9. Update the app (https://calc-u.org)." and the session ends; the
+  test fails with "… names no harness protocol version; the test kit needs 0.9: update Calc-U".
 - [ ] **Debug ROM Reset.** Steps: the command without a session, then in one, on both apps. Expected: both stop at the
   ROM's first instruction, in the ROM source; without a session, one starts on the model the app shows.
 - [ ] **A new launch.json.** Steps: with a PC-1500A source in the editor and no `launch.json`, *Run ▸ Add

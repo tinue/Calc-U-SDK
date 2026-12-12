@@ -38,6 +38,9 @@ Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev r
 
 ## Calc-U apps and the test kit
 
+- **Protocol versions to 1.0** for the release of Calc-U-1600 1.0.0: `DAP_VERSION` (`vscode/calcu-debug/calcuDebug.js`)
+  and `HARNESS_VERSION` (`python/calcu_testkit/harness.py`), with the same two in Calc-U (its TODO.md). 0.9 and 1.0
+  refuse each other: the apps and the SDK go out together.
 - **Untested:** `--serve` on Windows (stdio), and the test kit's search for an installed app on Windows (coded
   only; tested on macOS, and on Linux with the AppImages on Ubuntu 26.04 arm64).
 - **Calc-U-59 has no `--serve`.**

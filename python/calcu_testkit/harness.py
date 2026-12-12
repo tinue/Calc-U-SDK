@@ -36,13 +36,16 @@ import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
 
 # The products with a test kit, by product word: their app's name.
 APPS = {"c1600": "Calc-U-1600", "c1403": "Calc-U-1403"}
 APP_ENV = {product: "CALCU_APP_" + product[1:] for product in APPS}
 # The first version of each app with --serve (Calc-U's products/*/CHANGELOG.md).
 MIN_VERSIONS = {"c1600": "1.0.0", "c1403": "0.2.0"}
+# The version of the harness protocol the kit needs (Calc-U docs/formats/harness.md, "Protocol
+# version"): the harness's has the same major and at least this minor.
+HARNESS_VERSION = "0.9"
 
 
 class HarnessNotFound(RuntimeError):
@@ -240,6 +243,18 @@ def _too_old(product: str, program: Path) -> Optional[str]:
         return (f"{APPS[product]} {version} ({program}) is older than {minimum}, the first with --serve: "
                 f"update it, or set CALCU to a calcu program")
     return None
+
+
+def protocol_problem(about: dict[str, Any], needed: str = HARNESS_VERSION) -> Optional[str]:
+    """Why the harness with this `about` does not fit the kit, with the side to update, or None."""
+    version = about.get("harnessVersion")
+    parts = re.fullmatch(r"(\d+)\.(\d+)", version or "")
+    major, minor = (int(n) for n in needed.split("."))
+    if parts and int(parts[1]) == major and int(parts[2]) >= minor:
+        return None
+    speaks = f"speaks harness protocol {version}" if version else "names no harness protocol version"
+    update = "the Calc-U SDK's test kit" if parts and int(parts[1]) > major else "Calc-U"
+    return f"{about.get('product')} {about.get('version')} {speaks}; the test kit needs {needed}: update {update}"
 
 
 def installed_apps(app: str) -> list[Path]:

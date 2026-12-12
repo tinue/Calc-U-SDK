@@ -27,8 +27,9 @@
 //   romMachines  the SDK machines whose disasm/ folders are this product's
 //                ROM sources (machines/<machine>/disasm)
 //   targets      what "Create Debug Project…" writes (scaffold.js)
-//   minVersion   the oldest app this extension works with: the first that
-//                sends the <type>/hello event after `initialized`
+//   minVersion   the oldest app release this extension works with: the first
+//                that sends the <type>/hello event after `initialized`. Which
+//                app fits is told by the protocol's version (DAP_VERSION)
 //   presetFormat the preset format the bundled presets and templates use
 const vscode = require('vscode');
 const fs = require('fs');
@@ -41,6 +42,21 @@ const { sourceChanges } = require('./cuasm');
 
 // The assembler a configuration's `build` and the build tasks name.
 const ASSEMBLER = 'cuasm';
+
+// The version of the debug protocol this extension needs, of both apps
+// (Calc-U docs/DAP.md, "Protocol version"): the app's has the same major and
+// at least this minor.
+const DAP_VERSION = '0.9';
+
+// Which side to update when the app's protocol version does not fit: 'app',
+// 'sdk', or undefined when it fits. An app that names none is too old.
+function protocolMismatch(version) {
+    const parts = /^(\d+)\.(\d+)$/.exec(version || '');
+    if (!parts) return 'app';
+    const [major, minor] = parts.slice(1).map(Number), [needMajor, needMinor] = DAP_VERSION.split('.').map(Number);
+    if (major !== needMajor) return major < needMajor ? 'app' : 'sdk';
+    return minor < needMinor ? 'app' : undefined;
+}
 
 // liveApply onEdit: how long after the last keystroke an edit goes in.
 const APPLY_DELAY_MS = 500;
@@ -364,13 +380,17 @@ function debuggerExtension(product) {
     // ── The app's version ───────────────────────────────────────────────
 
     // The app says who it is right after `initialized` (<type>/hello:
-    // product, version, presetFormat). An app that says nothing is older
-    // than the first that does.
+    // product, version, dapVersion, presetFormat). An app that says nothing
+    // is older than the first that does. A session with an app whose protocol
+    // does not fit ends.
     const greeted = new Set();
-    function checkHello(hello) {
-        if (outdated.older(hello.version, product.minVersion))
-            vscode.window.showWarningMessage(`${title} ${hello.version} is older than ${product.minVersion}, which this extension needs: update the app.`);
-        else if (product.presetFormat && hello.presetFormat !== product.presetFormat)
+    function checkHello(session, hello) {
+        const update = protocolMismatch(hello.dapVersion);
+        if (update) {
+            const speaks = hello.dapVersion ? `speaks debug protocol ${hello.dapVersion}` : 'names no debug protocol version';
+            vscode.window.showErrorMessage(`${title} ${hello.version} ${speaks}; this extension needs ${DAP_VERSION}. Update ${update === 'app' ? 'the app (https://calc-u.org)' : 'the Calc-U SDK'}.`);
+            vscode.debug.stopDebugging(session);
+        } else if (product.presetFormat && hello.presetFormat !== product.presetFormat)
             vscode.window.showWarningMessage(`${title} ${hello.version} reads presets of format ${hello.presetFormat}; the extension's presets and templates are format ${product.presetFormat}.`);
     }
     function watchHello(context) {
@@ -378,7 +398,7 @@ function debuggerExtension(product) {
             vscode.debug.onDidReceiveDebugSessionCustomEvent(e => {
                 if (e.session.type !== type || e.event !== `${type}/hello`) return;
                 greeted.add(e.session.id);
-                checkHello(e.body || {});
+                checkHello(e.session, e.body || {});
             }),
             vscode.debug.onDidStartDebugSession(session => {
                 if (session.type !== type) return;
