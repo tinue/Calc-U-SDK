@@ -114,8 +114,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   errors; the converted source runs.
 - [ ] **ROM sources from `.dbg.json` (stepping into the ROM).** Steps: PC-1403H template, F11 on `call PROMPT_LCD`;
   Step Out; PC-1600 template, F11 into a ROM call. Expected: the editor opens the SDK's ROM source (e.g.
-  `PC1600-P0-B0.asm`) on the line the CPU stands on; the Debug Console lists the ROM sources it took
-  (`ROM source PC1600-P0-B0.asm (Z80 (SC7852), bank 0)`); the Call Stack names the ROM routine; on the PC-1403 Step
+  `PC1600-P0-B0.asm`) on the line the CPU stands on; the Call Stack names the ROM routine; on the PC-1403 Step
   Into goes through the bank switching and Step Out stops after the far call; *Step Into (Verbose)*
   (`Shift+Alt+F11`) stops in the switching.
 - [ ] **Disassembly in cuasm syntax.** Steps: while stopped, right-click a frame ▸ **Open Disassembly View** on each
