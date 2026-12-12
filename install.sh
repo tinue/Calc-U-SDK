@@ -27,9 +27,10 @@
 #    pin file says `local:`, so the next run without it builds the pinned
 #    commit again.
 #
-# 3. VS Code: installs the SDK's extension
-#    (tools/install_vscode_extension.sh). Needs the `code` command; without
-#    it this step is skipped with a hint.
+# 3. VS Code: installs the SDK's extension into VS Code or VSCodium
+#    (tools/install_vscode_extension.sh): through the code or codium command,
+#    their Flatpak, or $CALCU_CODE; without one this step is skipped with a
+#    hint.
 #
 # Usage: ./install.sh [--force] [--tools-only]
 #   --force       rebuild the tools that are already built
@@ -86,7 +87,8 @@ app_report() {
         fi
     fi
     if [ -z "$found" ]; then
-        echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)"
+        echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)."
+        echo "  Installed elsewhere? $var names it, e.g. $var=~/Apps/$app.AppImage (the Testkit reads it too)."
     elif [ -f "$found/Contents/Info.plist" ]; then
         version=$(defaults read "$found/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?')
         echo "$app: $version, $found"
@@ -200,14 +202,17 @@ ls "$tc/bin"
 [ "$tools_only" = yes ] && exit 0
 
 # ── VS Code ───────────────────────────────────────────────────────────────
-if ! command -v code >/dev/null 2>&1; then
-    echo "VS Code: the code command is not on the PATH, so the extension is not installed."
+rc=0
+"$here/tools/install_vscode_extension.sh" || rc=$?
+if [ "$rc" = 2 ]; then
+    echo "VS Code: the extension is not installed."
     if [ "$(uname -s)" = Darwin ]; then
         echo "  In VS Code: Command Palette ▸ Shell Command: Install 'code' command in PATH; then run ./install.sh again."
     else
-        echo "  Install VS Code (it brings the code command), then run ./install.sh again."
+        echo "  Install VS Code or VSCodium, then run ./install.sh again; for an editor started otherwise:"
+        echo "  CALCU_CODE=\"flatpak run com.vscodium.codium\" ./install.sh"
     fi
     exit 0
 fi
-"$here/tools/install_vscode_extension.sh"
-echo "VS Code: done; reload any open VS Code window (Developer: Reload Window)."
+[ "$rc" = 0 ] || exit "$rc"
+echo "VS Code: done; reload any open editor window (Developer: Reload Window)."
