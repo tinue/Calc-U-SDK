@@ -13,6 +13,12 @@
   *project* entries of *Add Configuration…* are gone; a project preset beside the source needs no configuration.
 - **VSCodium and Flatpak:** `install.sh` installs the extension into VSCodium and the Flatpaks of both editors too;
   `CALCU_CODE` names another editor command.
+- **Old launch configurations go where they are:** *Delete* also removes one from the user settings or the
+  `.code-workspace` file; it said *Deleted*, left it there and wrote an empty `launch.json`.
+- **A leftover `liveApply: "manual"`** works as `onSave`; it stopped every edit without a message.
+- **In a folder that isn't trusted,** the extension's page says why the extension is off.
+- **The Debugger manual assumes no knowledge of VS Code:** a tutorial that explains every step, a part on VS Code, and
+  what to do when old settings get in the way. Its sections from 4 on have new numbers.
 
 ## [0.9.5] - 2026-12-11
 

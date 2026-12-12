@@ -449,9 +449,10 @@ function debuggerExtension(product) {
         return next;
     }
 
-    // The sessions an edit of `doc` goes to (by <type>.liveApply).
+    // The sessions an edit of `doc` goes to (by <type>.liveApply; any value but
+    // onEdit, such as 0.9.5's "manual", is the default).
     function sessionsOf(doc, mode) {
-        if (doc.uri.scheme !== 'file' || (productSetting('liveApply') || 'onSave') !== mode) return [];
+        if (doc.uri.scheme !== 'file' || (productSetting('liveApply') === 'onEdit' ? 'onEdit' : 'onSave') !== mode) return [];
         return [...sessions].filter(s => {
             const texts = loaded.get(inMemoryMain(s));
             return texts && texts.has(doc.uri.fsPath);

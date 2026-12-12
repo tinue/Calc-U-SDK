@@ -16,13 +16,14 @@ the include files, the commented ROM sources and the project templates.
 
 1. Install Calc-U-1403 or Calc-U-1600 from [calc-u.org](https://calc-u.org), start it, open **Settings… ▸
    Debugger** and turn **Debug server (DAP)** on.
-2. Open a folder in VS Code and run **Calc-U-1600: Create Debug Project…** (or **Calc-U-1403: …**) from the Command
-   Palette. Choose a program and type a name.
+2. Open a folder in VS Code. If it shows *Restricted Mode*, click **Manage ▸ Trust**: the extension is off until then.
+   Run **Calc-U-1600: Create Debug Project…** (or **Calc-U-1403: …**) from the Command Palette, choose a program and
+   type a name.
 3. With `main.asm` in the editor, press **F5**. VS Code stops at the program's first line.
 
 ## Documentation
 
 The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md) covers the
-installation, a tutorial, the tasks, and every
-[setting](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#27-settings), command and
-[launch configuration key](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#28-launch-configurations).
+installation, a tutorial that needs no knowledge of VS Code, the tasks, troubleshooting, and every
+[setting](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#33-settings), command and
+[launch configuration key](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#34-launch-configurations).

@@ -16,6 +16,12 @@
     "Debuggers"
   ],
   "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Calc-U Debugger builds and runs the folder's programs and its build tasks. Trust the folder to use it."
+    }
+  },
   "activationEvents": [
     "onStartupFinished",
     "onDebug",

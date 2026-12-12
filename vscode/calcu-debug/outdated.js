@@ -21,29 +21,59 @@ function isOutdated(config) {
     return !!config && config.type in TYPES && (!config.sdkVersion || older(config.sdkVersion, CONFIG_VERSION));
 }
 
-// The folder's outdated launch configurations (its launch.json).
-function outdatedIn(folder) {
-    const configurations = vscode.workspace.getConfiguration('launch', folder.uri).get('configurations') || [];
-    return configurations.filter(isOutdated);
+// Where launch configurations that reach the folder are kept: its launch.json,
+// the .code-workspace file, and the "launch" block of the user settings. Each
+// place has its own list; the merged value would name an entry without saying
+// which file it is in.
+function places(folder) {
+    const T = vscode.ConfigurationTarget;
+    const found = vscode.workspace.getConfiguration(undefined, folder.uri).inspect('launch') || {};
+    return [
+        { target: T.WorkspaceFolder, launch: found.workspaceFolderValue, where: '' },
+        // Without a .code-workspace file this is the folder's launch.json again.
+        { target: T.Workspace, launch: vscode.workspace.workspaceFile && found.workspaceValue, where: ' (workspace file)' },
+        { target: T.Global, launch: found.globalValue, where: ' (user settings)' },
+    ].map(p => ({ ...p, all: (p.launch && p.launch.configurations) || [] }))
+        .map(p => ({ ...p, stale: p.all.filter(isOutdated) }))
+        .filter(p => p.stale.length > 0);
+}
+
+// Removes a place's outdated configurations; its other ones stay.
+async function remove(folder, place) {
+    const kept = place.all.filter(c => !isOutdated(c));
+    if (place.target === vscode.ConfigurationTarget.Global) {
+        // In settings.json "launch" is one setting: written whole, or removed
+        // when nothing but its version is left.
+        const launch = { ...place.launch, configurations: kept };
+        const empty = !kept.length && Object.keys(launch).every(k => k === 'version' || k === 'configurations');
+        await vscode.workspace.getConfiguration().update('launch', empty ? undefined : launch, place.target);
+    } else {
+        await vscode.workspace.getConfiguration('launch', folder.uri).update('configurations', kept, place.target);
+    }
 }
 
 const asked = new Set();
 
-// Offers to delete the folder's outdated configurations, then to create the
-// project again. Resolves when the user has answered.
+// Offers to delete the outdated configurations that reach the folder, each
+// where it is, then to create the project again. Resolves when the user has answered.
 async function offer(folder) {
-    const stale = outdatedIn(folder);
+    const found = places(folder);
+    const stale = found.flatMap(p => p.stale);
     if (stale.length === 0) return;
     asked.add(folder.uri.toString());
-    const names = stale.map(c => `"${c.name}"`).join(', ');
+    const names = found.flatMap(p => p.stale.map(c => `"${c.name}"${p.where}`)).join(', ');
     const answer = await vscode.window.showWarningMessage(
         `${folder.name}: the launch configuration${stale.length > 1 ? 's' : ''} ${names} ${stale.length > 1 ? 'were' : 'was'} ` +
         `made by an older Calc-U SDK and no longer work${stale.length > 1 ? '' : 's'}. Delete, then create the project again?`,
         'Delete', 'Later');
     if (answer !== 'Delete') return;
-    const launch = vscode.workspace.getConfiguration('launch', folder.uri);
-    const kept = (launch.get('configurations') || []).filter(c => !isOutdated(c));
-    await launch.update('configurations', kept, vscode.ConfigurationTarget.WorkspaceFolder);
+    try {
+        // Read again: the question may have been open for a while.
+        for (const place of places(folder)) await remove(folder, place);
+    } catch (err) {
+        vscode.window.showErrorMessage(`Could not delete ${names}: ${err.message}`);
+        return;
+    }
     const type = stale[0].type;
     const again = await vscode.window.showInformationMessage(
         `Deleted ${names}.`, `${TYPES[type]}: Create Debug Project…`);
