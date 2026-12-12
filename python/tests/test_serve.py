@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from calcu_testkit import harness as harness_module
-from calcu_testkit.harness import APP_ENV, Harness, HarnessNotFound, find_harness, source_tree
+from calcu_testkit.harness import APP_ENV, Harness, HarnessNotFound, find_harness, protocol_problem, source_tree
 from calcu_testkit.serve import Calcu, Refused
 
 
@@ -202,4 +202,24 @@ def test_a_harness_that_did_not_answer_fails_at_once(nothing_installed, monkeypa
     monkeypatch.setenv("CALCU_APP_1403", str(program(tmp_path / "app" / "Calc-U-1403")))
     monkeypatch.setitem(session._SILENT, str(find_harness("c1403")), "silent before")
     with pytest.raises(session.MachineError, match="silent before"):
+        Machine(tmp_path / "m").run()
+
+
+@pytest.mark.parametrize("version, update", [
+    ("1.2", None), ("1.3", None), ("1.10", None),
+    ("1.1", "update Calc-U"), ("0.9", "update Calc-U"), (None, "update Calc-U"),
+    ("2.0", "update the Calc-U SDK's test kit"),
+])
+def test_the_protocol_version_names_the_side_to_update(version, update):
+    about = {"product": "Calc-U-1600", "version": "1.0.0", "harnessVersion": version}
+    problem = protocol_problem(about, needed="1.2")
+    assert problem is None if update is None else problem.endswith(update)
+
+
+def test_a_harness_of_another_protocol_is_refused(monkeypatch, tmp_path):
+    from calcu_testkit import session
+    from calcu_testkit.pc1600 import Machine
+
+    monkeypatch.setattr(session, "protocol_problem", lambda about: protocol_problem(about, needed="99.0"))
+    with pytest.raises(session.MachineError, match=r"the test kit needs 99\.0: update Calc-U"):
         Machine(tmp_path / "m").run()

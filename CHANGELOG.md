@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.7] - 2026-12-12
+
+- **Protocol versions:** the debugger and the Testkit check the version of the protocol they speak with the app (both
+  0.9), not only the app's release. One that does not fit ends the debug session, or fails the test, and the message
+  says whether to update the app or the SDK. **Breaking:** pre-releases of Calc-U-1600 1.0.0 and Calc-U-1403 0.2.0
+  from before 2026-12-12 name no protocol version and are refused: install the current ones.
+
 ## [0.9.6] - 2026-12-12
 
 - **Restart assembles again:** *Restart* (`Cmd+Shift+F5`) runs the source as the editor shows it, from a clean

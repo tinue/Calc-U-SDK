@@ -660,7 +660,7 @@ A read runs the collected steps first, then returns its result.
 | `lcd` | the screen's text lines; `[]` while the display is off |
 | `indicators` | the names of the screen's indicators that are on: `RUN`, `PRO`, `SHIFT`, … |
 | `display()` | the screen's dots or segments, e.g. 156 × 32 dots on the PC-1600 |
-| `about()` | which release runs: `product`, `version`, `presetFormat`, `model`, `variant`, and the ROM files, each `{file, md5, user, place}` |
+| `about()` | which release runs: `product`, `version`, `harnessVersion`, `presetFormat`, `model`, `variant`, and the ROM files, each `{file, md5, user, place}` |
 | `peek(target, space, address, count=1, bank=, vbank=)` | memory bytes, read without side effects |
 | `poke(target, space, address, values, bank=, vbank=)` | writes memory bytes |
 | `expect_memory(target, space, address, values, …)` | raises `MachineError` unless the bytes match |
@@ -911,6 +911,8 @@ shipped file and change it, or save one in the app (**Name & Save**) and copy it
 | `no harness for Calc-U-1600: set CALCU to a calcu program or CALCU_APP_1600 to the app, or install Calc-U-1600` | No app found: install it, or set `CALCU_APP_1600` ([Environment variables](#17-environment-variables)) |
 | `… did not answer within 30 s: an app without --serve? …` | The app is older than its `--serve`: install Calc-U-1600 1.0.0 or Calc-U-1403 0.2.0 or later |
 | `… has no about …: too old for the test kit` | The `calcu` build is too old: build a current Calc-U |
+| `… the test kit needs 0.9: update Calc-U` | The app or the `calcu` build is too old for the Testkit: install the current app, or build a current Calc-U |
+| `… the test kit needs 0.9: update the Calc-U SDK's test kit` | The Testkit is too old for the app: run `uv sync --upgrade-package calcu-testkit` in your test project |
 | `expect <text>: Expected <text>; the display shows …` | The screen didn't show the text: read the screen in the message; a blinking character needs `/regex/` ([Steps](#19-steps)) |
 | `$<name>/…: no path name $<name>; the names: …` | Unknown path name: add it to `calcu_paths`, or set `CALCU_PATH_<NAME>` |
 | `$roms: the bundled files of … are not known; set CALCU_PATH_ROMS` | The app's data folder can't be found. An AppImage that can't be mounted names the reason in brackets: FUSE, which starting the AppImage needs too. Or set the variable to a copy of the folder |

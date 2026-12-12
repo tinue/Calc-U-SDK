@@ -53,13 +53,13 @@ def project_commit(root) -> str:
 
 
 def calcu_facts(abouts: Iterable[dict[str, Any]]) -> dict[str, str]:
-    """What the machines ran on, from their `about`: per product its version and harness, per ROM
+    """What the machines ran on, from their `about`: per product its versions and harness, per ROM
     file its MD5 (a file with two MD5s in one run is listed with both)."""
     facts: dict[str, str] = {}
     roms: dict[str, set[str]] = defaultdict(set)
     for about in abouts:
         product = about["product"]
-        facts.setdefault(product, f"{about['version']}, preset format {about['presetFormat']}")
+        facts.setdefault(product, f"{about['version']}, harness protocol {about['harnessVersion']}, preset format {about['presetFormat']}")
         facts.setdefault(f"{product} harness", about["harness"])
         for rom in about.get("roms", []):
             roms[rom["file"]].add(rom["md5"])

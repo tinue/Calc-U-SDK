@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from calcu_testkit.report import KEEP_REPORTS, LATEST, calcu_facts, incomplete_reasons, project_commit, render, store
 
 ABOUT = {"harness": "/Applications/Calc-U-1600.app/Contents/MacOS/Calc-U-1600 --serve", "product": "Calc-U-1600",
-         "productWord": "c1600", "version": "1.0.0", "presetFormat": 2, "model": "PC-1600", "variant": "new",
+         "productWord": "c1600", "version": "1.0.0", "harnessVersion": "0.9", "presetFormat": 2, "model": "PC-1600", "variant": "new",
          "roms": [{"file": "A.bin", "md5": "aa", "user": "PC-1600", "place": None},
                   {"file": "B.bin", "md5": "bb", "user": "CE-1600P", "place": "printer"}]}
 
@@ -72,7 +72,7 @@ def test_facts_name_the_harness_version_and_roms(tmp_path):
     other = dict(ABOUT, model="PC-1500", roms=[{"file": "A.bin", "md5": "cc", "user": "PC-1500", "place": None}])
     facts = calcu_facts([ABOUT, other, ABOUT])
     assert facts == {
-        "Calc-U-1600": "1.0.0, preset format 2",
+        "Calc-U-1600": "1.0.0, harness protocol 0.9, preset format 2",
         "Calc-U-1600 harness": ABOUT["harness"],
         "ROM A.bin": "aa cc",
         "ROM B.bin": "bb",

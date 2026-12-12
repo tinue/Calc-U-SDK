@@ -1604,7 +1604,8 @@ Messages from the extension:
 | `Build: <file>: <n> error(s); see the Problems view` | the source doesn't assemble. On F5 no session starts; on Restart the session goes on with the old program |
 | `<file> is for the PC-1500A; Calc-U-1403 debugs it on the PC-1403H, …` | the source's `.machine` names no model of this app |
 | `Open the .asm file to debug in the editor first.` | F5 or a *Debug current file* configuration without a source in the editor |
-| `Calc-U-1600 <version> is older than 1.0.0, which this extension needs: update the app.` | the app is too old |
+| `Calc-U-1600 <version> names no debug protocol version; this extension needs 0.9. Update the app …` | the app is too old; the session ends |
+| `Calc-U-1600 <version> speaks debug protocol <n>; this extension needs 0.9. Update …` | the app and the extension don't fit together; the session ends. The message names the one to update |
 | `Calc-U-1600 did not say its version: it is older than 1.0.0, …` | an app from before version 1.0.0 (Calc-U-1403: 0.2.0) |
 | `Calc-U-1600 <version> reads presets of format <n>; the extension's presets and templates are format 2.` | the app and the extension come from different releases |
 | `Not applied: <why>` | an edit was refused ([Edit and continue](#31-edit-and-continue)) |
@@ -1659,8 +1660,8 @@ sequenceDiagram
    ([Choose the machine a program runs on](#12-choose-the-machine-a-program-runs-on)).
 2. **Assembly.** The extension runs Calc-U-Asm, compiled to WebAssembly, on the source and its includes, as the
    editors show them. An error stops here, before VS Code talks to the emulator.
-3. **Connection.** VS Code opens the port of the app's debug server. The app says its version, and the extension
-   warns when the app is older than it needs.
+3. **Connection.** VS Code opens the port of the app's debug server. The app says its version and the version of
+   the debug protocol it speaks. If that version doesn't fit the extension, the session ends here.
 4. **Set-up.** The extension sends the configuration: the preset for the clean start, the memory modules, the
    program's bytes and debug info, and the folders of the ROM sources. The app builds the machine from the preset,
    writes the bytes at the program's address, binds the debug info to them, and picks the ROM sources by the MD5s
@@ -1963,7 +1964,8 @@ Debugger** in the Extensions view, reload the window and install the `.vsix` aga
 | **F5** starts the wrong program, the wrong model or another debugger | There is a `launch.json` in the folder, or a `"launch"` block in your user settings: remove it, or start *Debug current file* by name ([What a launch configuration is](#8-what-a-launch-configuration-is)) |
 | `… was made by an older Calc-U SDK and no longer works. Delete, …?` | Old launch configuration: choose **Delete**, then make the project again; your `.asm` files stay |
 
-| `… is older than …, which this extension needs` | Old app: install the current one from [calc-u.org](https://calc-u.org) |
+| `… this extension needs 0.9. Update the app …` | Old app: install the current one from [calc-u.org](https://calc-u.org) |
+| `… this extension needs 0.9. Update the Calc-U SDK.` | Old extension: install the current one ([Update](#23-update-or-uninstall)) |
 | `Build: main.asm: 1 error; see the Problems view` | The source doesn't assemble: fix the errors the Problems view lists |
 | `<file> is for the PC-1500A; Calc-U-1403 debugs it on …` | Wrong answer to **Select debugger**: press **F5** again and choose the other app; check `.cpu` and `.machine` |
 | After a change to `.machine`, the program runs on the old model and fails | The session keeps its machine: press **Shift+F5**, then **F5** ([Choose the machine](#12-choose-the-machine-a-program-runs-on)) |
