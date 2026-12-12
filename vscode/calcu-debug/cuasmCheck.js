@@ -10,7 +10,7 @@
 // - program(file): assembles `file` for a debug session, writing nothing:
 //   {answer, program: {debugInfo, debugInfoDir} (the record with its bytes,
 //   cuasm.js inMemoryProgram; undefined after an error), texts: Map of each
-//   file read → the text or bytes the assembly read}. F5, Build & Load and
+//   file read → the text or bytes the assembly read}. F5, Restart and
 //   edit and continue go this way (calcuDebug.js).
 // - While typing (the setting <type>.checkWhileTyping, default on): shortly
 //   after an edit, each main source the edited file belongs to is assembled

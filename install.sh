@@ -27,9 +27,10 @@
 #    pin file says `local:`, so the next run without it builds the pinned
 #    commit again.
 #
-# 3. VS Code: installs the SDK's extension
-#    (tools/install_vscode_extension.sh). Needs the `code` command; without
-#    it this step is skipped with a hint.
+# 3. VS Code: installs the SDK's extension into VS Code or VSCodium
+#    (tools/install_vscode_extension.sh): through the code or codium command,
+#    their Flatpak, or $CALCU_CODE; without one this step is skipped with a
+#    hint.
 #
 # Usage: ./install.sh [--force] [--tools-only]
 #   --force       rebuild the tools that are already built
@@ -39,12 +40,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=892ac431dd11cf0ec9e8fea68f8bbe68440e6b22
-CUASM_RELEASE=v0.9.3                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=980ddfd699478aec9fdfa5ca5a30666e1a38497b40d905c7bb55a7fe6223786f
-CUASM_SHA256_linux_x86_64=939fddb56ff6289787b06d9dce8f8d1ab8a8ac0aacf7898a0eb8f51f8207a55e
-CUASM_SHA256_linux_aarch64=7c2b1eb8051864c672dfd74e8a4fa45cd268a28ccdc4f3d5a4161091efdc859e
-CUASM_WASM_SHA256=0bfd90e0e5aaa5633608eabd9675bcee86c12b39848df55f6e892927ba033c13   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_COMMIT=2ef137202b28a94c02d7791eece28e0dad403a66
+CUASM_RELEASE=v0.9.4                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=0f305c1ab9b937e93225b5638c018371ab4c102747ba30ed783178854c3b6ae2
+CUASM_SHA256_linux_x86_64=62a13d5f88c27226122dee77af7472417c2caf34cb13b89ee4d2723d86f1c6f9
+CUASM_SHA256_linux_aarch64=70d783a34aa8e3db5462b84015358634cca2e76b04403fbcd1e25951b243d666
+CUASM_WASM_SHA256=4a9d2798681ff39bfebb368de048dc9ea93ac01314f502ef65084416dc4c150a   # cuasm-wasm.tar.gz of CUASM_RELEASE
 
 here=$(cd "$(dirname "$0")" && pwd)
 tc="$here/toolchain"
@@ -86,7 +87,8 @@ app_report() {
         fi
     fi
     if [ -z "$found" ]; then
-        echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)"
+        echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)."
+        echo "  Installed elsewhere? $var names it, e.g. $var=~/Apps/$app.AppImage (the Testkit reads it too)."
     elif [ -f "$found/Contents/Info.plist" ]; then
         version=$(defaults read "$found/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?')
         echo "$app: $version, $found"
@@ -200,14 +202,17 @@ ls "$tc/bin"
 [ "$tools_only" = yes ] && exit 0
 
 # ── VS Code ───────────────────────────────────────────────────────────────
-if ! command -v code >/dev/null 2>&1; then
-    echo "VS Code: the code command is not on the PATH, so the extension is not installed."
+rc=0
+"$here/tools/install_vscode_extension.sh" || rc=$?
+if [ "$rc" = 2 ]; then
+    echo "VS Code: the extension is not installed."
     if [ "$(uname -s)" = Darwin ]; then
         echo "  In VS Code: Command Palette ▸ Shell Command: Install 'code' command in PATH; then run ./install.sh again."
     else
-        echo "  Install VS Code (it brings the code command), then run ./install.sh again."
+        echo "  Install VS Code or VSCodium, then run ./install.sh again; for an editor started otherwise:"
+        echo "  CALCU_CODE=\"flatpak run com.vscodium.codium\" ./install.sh"
     fi
     exit 0
 fi
-"$here/tools/install_vscode_extension.sh"
-echo "VS Code: done; reload any open VS Code window (Developer: Reload Window)."
+[ "$rc" = 0 ] || exit "$rc"
+echo "VS Code: done; reload any open editor window (Developer: Reload Window)."

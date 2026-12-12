@@ -5,7 +5,7 @@
 ; Debugging it: F5 assembles the ROM, starts the machine with it, enters
 ; debug.pc1500a's sample program and types its `command:` (RENUM 100,,10).
 ; Set a breakpoint first, on RENUM, RENSCAN, RENFIX or RENNUMBER, or on
-; any line below. Build & Load (Cmd+Alt+L / Ctrl+Alt+L) rebuilds it and
+; any line below. Restart (Cmd+Shift+F5 / Ctrl+Shift+F5) rebuilds it and
 ; sets the machine up again. `boot: debug` in debug.pc1500a stops at INIT
 ; instead, the code the firmware calls at power-on.
 ;
