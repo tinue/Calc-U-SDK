@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.9.8] - work in progress
+## [0.9.8] - 2026-12-13
 
 - **Testkit:** `listing()` uses the harness's common `list-basic`. **Breaking:** pre-releases of Calc-U-1600 1.0.0 and
   Calc-U-1403 0.2.0 without that command refuse it: install the current ones. In your own tests,
