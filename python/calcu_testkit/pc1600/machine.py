@@ -83,7 +83,7 @@ class Machine(Session):
 
     def listing(self) -> list[str]:
         """The BASIC program as listing lines, as the detokenizer writes them (MODE 0 only)."""
-        return list(self.send("c1600 list-basic"))
+        return list(self.send("list-basic"))
 
     def card(self, slot: int) -> bytes:
         """The byte image of the module in a slot, now; also saved as $work/slot-<n>.module.yaml."""

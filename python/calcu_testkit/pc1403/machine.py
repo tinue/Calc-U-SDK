@@ -114,7 +114,7 @@ class Machine(Session):
 
     def listing(self) -> list[str]:
         """The BASIC program as listing lines, de-tokenized (`10 PRINT "A"`)."""
-        return list(self.send("c1403 list-basic"))
+        return list(self.send("list-basic"))
 
     def save_basic(self, path) -> Path:
         """Writes the BASIC program to a file: a CSAVE tape image when it ends in .tap (named by

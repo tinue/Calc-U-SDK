@@ -5,10 +5,6 @@ Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev r
 
 ## PC-1600 (PC-1600-ROM-Dev)
 
-- **Same names in B3 and B6:** LCDRDY, LCDPAGE, LCDBUSY, LCDFREE, COMPUTC, T_BON, T_BONOFF, T_BOUT, T_BUZON, T_SOUT,
-  T_SWAIT name different routines in the two banks. They are left out of `PC1600*.inc` (listed in its header); rename
-  one of each pair, then they can go in.
-- **CE-1600P banks B4 and B5** are not in the includes.
 - **OLD `TIMESTOK`:** NEW has it at 37EC (`PC1600-NEW.inc`); its address in the OLD ROM is not identified.
 
 ## PC-1500 (PC-1600-ROM-Dev)
