@@ -6,7 +6,8 @@
   Calc-U-1403 0.2.0 without that command refuse it: install the current ones. In your own tests,
   `send("c1600 list-basic")` and `send("c1403 list-basic")` become `send("list-basic")`.
 - **PC-1403 ROM sources:** comments corrected in the internal ROM and all four banks; `LDX_LCD_AA` (129D) is now
-  `LDX_NUMTEXT`.
+  `LDX_NUMTEXT`. Every jump target has a name (local labels, `.next_row`) instead of `Lxxxx`, and every banked routine
+  that is called through the internal ROM has its interface described.
 - **PC-1600 ROM sources:** jump targets inside a routine have names (local labels, `.next_row`) instead of `Lxxxx`, in
   all Z-80 images, new and old; shorter titles, also in the PC-1500 and CE-158 sources.
 - **PC-1500, CE-150, CE-158 and PC-1600 ROM sources:** the PC-1500, CE-150 and CE-158 sources are commented throughout and

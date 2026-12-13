@@ -62,22 +62,19 @@ ANSWER           = 0xFFF8
 
 
 ;------------------------------------------------------------------------------
-; $0000 - Reset: test-input check, ROM bank check, cold start in bank 0A
+; $0000 - Reset: test-input check, then ROM bank check and cold start
 ; CPU reset entry, also the target of the unused vector slots of bank 0A
 ; (4048, 406F, 4072, 4081-4087). Control port := 01, then 00 (LCD off,
-; everything else off). TEST 40 clear (the normal case) -> 009F: R := 5C,
-; J := 01, banks 09 and 0B must both carry 55 at 7FFE (08 and 0A are not
-; checked); bank 0A is then selected and B0A:COLD_START (V0A_00, 4000)
-; runs. A missing marker shows the fault star (V0A_1A) and waits in
-; FAULT_WAIT.
+; everything else off). TEST 40 clear (the normal case) -> BANK_CHECK,
+; which starts B0A:COLD_START.
 ; TEST 40 set on two reads (a factory test input? the Ref calls it RESET,
-; unverified): R := 5C; IA = 01 runs a display and RAM pattern test
-; stepped with DEF (004B), which restarts here when TEST 40 drops.
-; Otherwise the byte at 0000 of the external bus (DP cannot read the
-; internal ROM) sets the control port: below 02 unchanged, 02 -> 60 (LCD
-; off, Xin to Xout), 04/08/0C -> as read (HLT/OFF bits), anything else
-; -> 11 (LCD on, Xout high) with IA, IB, FO := FF through PORTS_HI_RESET.
-; These wait at 003E until TEST 40 reads 0, then restart here.
+; unverified): R := 5C; IA = 01 runs the display and RAM pattern test
+; (PATTERN_TEST), which restarts here when TEST 40 drops. Otherwise the
+; byte at 0000 of the external bus (DP cannot read the internal ROM) sets
+; the control port: below 02 unchanged, 02 -> 60 (LCD off, Xin to Xout),
+; 04/08/0C -> as read (HLT/OFF bits), anything else -> 11 (LCD on, Xout
+; high) with IA, IB, FO := FF through PORTS_HI_RESET. All of these wait
+; until TEST 40 reads 0, then restart here.
 ;
 ;   Entry parameters: None
 ; Modified registers: All; does not return
@@ -89,47 +86,44 @@ RESET:
 	lip   0x5F                    ; 0004  125F
 	exam                          ; 0006  DB
 	outc                          ; 0007  DF
-L0008:
+.ctrl_off:
 	wait  0xE0                    ; 0008  4EE0       settle
 	anim  0x00                    ; 000A  6000       control port := 00: LCD off
 	outc                          ; 000C  DF
 	test  0x40                    ; 000D  6B40       TEST 40 (test input?) set?
-	jpz   L009F                   ; 000F  7E009F     no: normal start
+	jpz   BANK_CHECK              ; 000F  7E009F     no: BANK_CHECK, the normal start
 	wait  0xE0                    ; 0012  4EE0       settle, then test again
 	test  0x40                    ; 0014  6B40
-	jrzm  L0008                   ; 0016  390F       cleared meanwhile: start over
+	jrzm  .ctrl_off               ; 0016  390F       cleared meanwhile: start over
 	lia   0x5C                    ; 0018  025C       R := 5C: empty stack
 	str                           ; 001A  32
 	ina                           ; 001B  4C         read IA: 01?
 	cpia  0x01                    ; 001C  6701
-	jrzp  L004B                   ; 001E  382C       yes: display and RAM pattern test
+	jrzp  PATTERN_TEST            ; 001E  382C       yes: display and RAM pattern test
 	lip   0x5F                    ; 0020  125F       P -> control-port latch (5F)
 	lidp  0x0000                  ; 0022  100000     byte at external 0000 (test jig?)
 	ldd                           ; 0025  57
 	cpia  0x02                    ; 0026  6702       below 02: port unchanged, wait
-	jrcp  L003E                   ; 0028  3A15
-	jrzp  L0045                   ; 002A  381A       02: (5F) := 60
+	jrcp  PORTS_HI_RESET.wait_test ; 0028  3A15
+	jrzp  PORTS_HI_RESET.ctrl_60  ; 002A  381A       02: (5F) := 60
 	tsia  0xF3                    ; 002C  66F3       04, 08, 0C: (5F) := A (HLT/OFF bits)
-	jrzp  L0047                   ; 002E  3818
+	jrzp  PORTS_HI_RESET.ctrl_a   ; 002E  3818
 	lia   0x11                    ; 0030  0211       else (5F) := 11: LCD on, Xout high
 	exam                          ; 0032  DB
-	lii   0x02                    ; 0033  0002       I := 02: latches 5C-5E for PORTS_HI_RESET
+	lii   0x02                    ; 0033  0002       I := 02: latches 5C-5E
 
 
 
 ;------------------------------------------------------------------------------
 ; $0035 - Sets all port lines high, waits for TEST 40 low, restarts at RESET
 ; No image calls it; only the test path of RESET falls into it (I = 02,
-; (5F) = 11). Fills I+1 latches from 5C with FF (5C-5E with I = 02),
-; outputs IA, IB, FO and the control port from (5F), then waits at 003E
-; until TEST 40 reads 0 and jumps to RESET. The OFF bit (5F) b3 is not
-; set on that path, so on a running machine (TEST 40 low) the routine is
-; a restart through the cold start, not a power-off. Only an I of 03 or
-; more would also fill (5F) with FF and switch off (OFF bit)?
-; *** PC-1403-Ref ROM-Routines line 106 (after Schulze p.181) calls 0035
-; "power off" and gives the fill as 5C-5E; the fill length is I+1.
+; (5F) = 11). Fills I+1 latches from 5C with FF (5C-5E: IA, IB, FO),
+; outputs them and the control port from (5F), then waits until TEST 40
+; reads 0 and jumps to RESET. The OFF bit (5F) b3 is not set on that path,
+; so it is a restart, not a power-off.
+; The books (Schulze p.181, Fischel p.41) call it "power off".
 ;
-;   Entry parameters: I = number of latches - 1 (02: 5C-5E)
+;   Entry parameters: I = number of latches - 1 (02: 5C-5E), (5F)
 ; Modified registers: All; does not return
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
@@ -141,21 +135,35 @@ PORTS_HI_RESET:
 	outb                          ; 003B  DD
 	outf                          ; 003C  5F
 	outc                          ; 003D  DF         control port := (5F)
-L003E:
+.wait_test:
 	inca                          ; 003E  42         A counts the wait (unused)
 	test  0x40                    ; 003F  6B40       TEST 40 still set?
-	jrnzm L003E                   ; 0041  2904       yes: wait
+	jrnzm .wait_test              ; 0041  2904       yes: wait
 	jrm   RESET                   ; 0043  2D44       no: restart
-L0045:
+.ctrl_60:
 	lia   0x60                    ; 0045  0260       02: Xin passed through to Xout
-L0047:
+.ctrl_a:
 	exam                          ; 0047  DB         (5F) := A
 	outc                          ; 0048  DF         control port := it, then wait
-	jrm   L003E                   ; 0049  2D0C       wait for TEST 40 low
+	jrm   .wait_test              ; 0049  2D0C       wait for TEST 40 low
 
-; Pattern test (TEST 40 set, IA = 01): blank the LCD, LCD on, internal
-; RAM 08-57 := 96.
-L004B:
+
+
+;------------------------------------------------------------------------------
+; $004B - Display and RAM pattern test (TEST 40 set, IA = 01)
+; Reached from RESET (001E) with R = 5C. Blanks the LCD, turns it on and
+; fills internal RAM 08-57 with 96; then runs one pattern step at once
+; and one more at each 512 ms flag that finds DEF down (held: it repeats):
+; shifts the RAM one digit right, adds and subtracts 30-53 into 0C-2F four
+; times each (BCD) and copies 10-4F to the LCD RAM 3000-303F and back. Each
+; of these steps also toggles the tone between 4 kHz and 2 kHz (the first
+; DEF gives 4 kHz). TEST 40 low restarts at RESET.
+;
+;   Entry parameters: R = 5C
+; Modified registers: All; does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+PATTERN_TEST:
 	lidp  LCD_RAM                 ; 004B  103000     LCD RAM 3000-30BF := 00
 	lii   0xBF                    ; 004E  00BF
 	lia   0x00                    ; 0050  0200
@@ -169,24 +177,24 @@ L004B:
 
 ; Next pattern: 08-57 one digit right, 4 x (0C-2F += 30-53) and
 ; 4 x (0C-2F -= 30-53) in BCD, then 10-4F into LCD 3000-303F and back.
-L005D:
+.next_pattern:
 	lp    0x08                    ; 005D  88         08-57 one digit right
 	lii   0x4F                    ; 005E  004F
 	srw                           ; 0060  1C
 	lii   0x23                    ; 0061  0023       36 bytes, loop count 03: 4 passes
 	lia   0x03                    ; 0063  0203
 	push                          ; 0065  34
-L0066:
+.add_pass:
 	lp    0x2F                    ; 0066  AF         0C-2F += 30-53 (BCD)
 	liq   0x53                    ; 0067  1353
 	adw                           ; 0069  0E
-	loop  L0066                   ; 006A  2F05
+	loop  .add_pass               ; 006A  2F05
 	push                          ; 006C  34         4 passes again
-L006D:
+.sub_pass:
 	lp    0x2F                    ; 006D  AF         0C-2F -= 30-53 (BCD)
 	liq   0x53                    ; 006E  1353
 	sbw                           ; 0070  0F
-	loop  L006D                   ; 0071  2F05
+	loop  .sub_pass               ; 0071  2F05
 	lii   0x3F                    ; 0073  003F       64 bytes: 10-4F <-> LCD 3000-303F
 	lidp  LCD_RAM                 ; 0075  103000
 	lp    0x10                    ; 0078  90
@@ -195,30 +203,43 @@ L006D:
 	lp    0x10                    ; 007C  90         10-4F := the LCD read back
 	mvwd                          ; 007D  18
 
-; Wait for DEF, looked for every 512 ms; TEST 40 low restarts.
-L007E:
+; Wait for DEF, looked for on every 512 ms flag; TEST 40 low restarts.
+.wait_def:
 	test  0x40                    ; 007E  6B40       TEST 40 cleared?
 	jrzm  RESET                   ; 0080  3981       yes: restart
 	test  0x01                    ; 0082  6B01       512 ms flag (TEST 01)?
-	jrzm  L007E                   ; 0084  3907       no: wait
+	jrzm  .wait_def               ; 0084  3907       no: wait
 	lij   0x01                    ; 0086  0101       J := 01 (KEY_SCAN does not use it)
 	cal   KEY_SCAN                ; 0088  EE68       C = 1 and A = code if a key is down
-	jrncm L007E                   ; 008A  2B0D       none: wait
+	jrncm .wait_def               ; 008A  2B0D       none: wait
 	lp    0x02                    ; 008C  82         DEF (code 25)?
 	cpim  0x25                    ; 008D  6325
-	jrnzm L007E                   ; 008F  2912       other key: ignore
+	jrnzm .wait_def               ; 008F  2912       other key: ignore
 	lip   0x5F                    ; 0091  125F       (5F) |= 31: LCD on, 4 kHz
 	ldm                           ; 0093  59
 	orim  0x31                    ; 0094  6131
 	tsia  0x10                    ; 0096  6610       4 kHz (b4) on already?
-	jrzp  L009C                   ; 0098  3803       no: 4 kHz
+	jrzp  .tone                   ; 0098  3803       no: 4 kHz
 	anim  0x21                    ; 009A  6021       yes: (5F) := 21, 2 kHz instead
-L009C:
+.tone:
 	outc                          ; 009C  DF         tone on; next pattern
-	jrm   L005D                   ; 009D  2D41
+	jrm   .next_pattern           ; 009D  2D41
 
-; Normal start: banks 09 and 0B must both carry 55 at 7FFE.
-L009F:
+
+
+;------------------------------------------------------------------------------
+; $009F - Checks the markers of ROM banks 09 and 0B, then starts bank 0A
+; The normal start, reached from RESET (000F) with TEST 40 clear. Banks 09
+; and 0B must both carry 55 at 7FFE (08 and 0A are not checked). Bank 0A
+; is selected in either case: with both markers B0A:COLD_START (slot 4000)
+; runs; otherwise the LCD is blanked, B0A:TAPE_FOUND (slot 404E) shows the
+; star as a fault sign, and FAULT_WAIT follows with L = 00.
+;
+;   Entry parameters: None
+; Modified registers: All; R = 5C, J = 01 for COLD_START; does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+BANK_CHECK:
 	lia   0x5C                    ; 009F  025C       R := 5C: empty stack
 	str                           ; 00A1  32
 	lij   0x01                    ; 00A2  0101       J := 01 for COLD_START
@@ -228,20 +249,20 @@ L009F:
 	lidp  BANK_MARK               ; 00AA  107FFE     marker byte of bank 09
 	ldd                           ; 00AD  57
 	cpia  0x55                    ; 00AE  6755       55? no: fault (NZ)
-	jrnzp L00BE                   ; 00B0  280D
+	jrnzp .sel_bank_0a            ; 00B0  280D
 	lidp  GA_BANK                 ; 00B2  103C00     3C00 := 0B: bank 0B
 	lia   0x0B                    ; 00B5  020B
 	std                           ; 00B7  52
 	lidp  BANK_MARK               ; 00B8  107FFE
 	ldd                           ; 00BB  57
 	cpia  0x55                    ; 00BC  6755       55? Z for the jump below
-L00BE:
+.sel_bank_0a:
 	lidp  GA_BANK                 ; 00BE  103C00     3C00 := 0A: bank 0A
 	lia   0x0A                    ; 00C1  020A
 	std                           ; 00C3  52
 	jpz   X4000                   ; 00C4  7E4000     both 55: B0A:COLD_START (V0A_00)
 
-; A bank marker is missing: blank the LCD, fault star, wait for OFF.
+; A bank marker is missing: blank the LCD, show the star, wait for OFF.
 	lidp  LCD_RAM                 ; 00C7  103000     LCD RAM 3000-30BF := 00
 	lia   0x00                    ; 00CA  0200
 	lii   0xBF                    ; 00CC  00BF
@@ -266,14 +287,14 @@ L00BE:
 ;------------------------------------------------------------------------------
 FAULT_WAIT:
 	cal   PWRSW_TEST              ; 00D5  EF2A       power switch at OFF (NZ)?
-	jrnzp L00E0                   ; 00D7  2808       yes: power off
+	jrnzp .power_off              ; 00D7  2808       yes: power off
 	test  0x01                    ; 00D9  6B01       512 ms flag (TEST 01)?
 	jrzm  FAULT_WAIT              ; 00DB  3907       no: keep waiting
 	incl                          ; 00DD  C8         count it; until L wraps
 	jrncm FAULT_WAIT              ; 00DE  2B0A       L wrapped (256 x 512 ms)? no: again
-L00E0:
+.power_off:
 	cal   POWER_DOWN              ; 00E0  E4D6       (20-27) := A5, ports reset, 5F := 08
-	jrm   L00E0                   ; 00E2  2D03       again if it returns
+	jrm   .power_off              ; 00E2  2D03       again if it returns
 
 
 
@@ -290,23 +311,23 @@ L00E0:
 ;------------------------------------------------------------------------------
 ALLCLR_WAIT:
 	cal   PWRSW_TEST              ; 00E4  EF2A       power switch at OFF (NZ)?
-	jrnzp L00FF                   ; 00E6  2818       yes: power off
+	jrnzp .power_off              ; 00E6  2818       yes: power off
 	cal   KEY_SCAN                ; 00E8  EE68       A = key code (FF: none)
 	cpia  0x12                    ; 00EA  6712       ENTER?
-	jrzp  L0103                   ; 00EC  3816
+	jrzp  .confirmed              ; 00EC  3816
 	cpia  0x37                    ; 00EE  6737       =?
-	jrzp  L0103                   ; 00F0  3812
+	jrzp  .confirmed              ; 00F0  3812
 	cpia  0x02                    ; 00F2  6702       Y?
-	jrzp  L0103                   ; 00F4  380E
+	jrzp  .confirmed              ; 00F4  380E
 	test  0x01                    ; 00F6  6B01       512 ms flag (TEST 01)?
 	jrzm  ALLCLR_WAIT             ; 00F8  3915       no: scan again
 	lp    0x0E                    ; 00FA  8E         (0E) += 1; until it wraps
 	adim  0x01                    ; 00FB  7001
 	jrncm ALLCLR_WAIT             ; 00FD  2B1A       not wrapped: scan again
-L00FF:
+.power_off:
 	cal   POWER_DOWN              ; 00FF  E4D6       (20-27) := A5, ports reset, 5F := 08
-	jrm   L00FF                   ; 0101  2D03       again if it returns
-L0103:
+	jrm   .power_off              ; 0101  2D03       again if it returns
+.confirmed:
 	lidp  GA_BANK                 ; 0103  103C00     3C00 := 0A: bank 0A
 	lia   0x0A                    ; 0106  020A
 	std                           ; 0108  52
@@ -320,7 +341,7 @@ L0103:
 ;------------------------------------------------------------------------------
 MANT_SHR_W:
 	lp    0x29                    ; 010C  A9         P -> floatW byte 1
-	jrp   L0110                   ; 010D  2C02
+	jrp   MANT_SHR_X.shift        ; 010D  2C02
 
 
 
@@ -342,7 +363,7 @@ MANT_SHR_W:
 ;------------------------------------------------------------------------------
 MANT_SHR_X:
 	lp    0x11                    ; 010F  91
-L0110:
+.shift:
 	lii   0x06                    ; 0110  0006       bytes 1-7 one digit right
 	srw                           ; 0112  1C
 	ldp                           ; 0113  20         P back to byte 1
@@ -361,7 +382,7 @@ L0110:
 ;------------------------------------------------------------------------------
 MANT_SHL_W:
 	lp    0x2A                    ; 011B  AA         P -> floatW byte 2
-	jrp   L011F                   ; 011C  2C02
+	jrp   MANT_SHL_X.shift        ; 011C  2C02
 
 
 
@@ -378,7 +399,7 @@ MANT_SHL_W:
 ;------------------------------------------------------------------------------
 MANT_SHL_X:
 	lp    0x12                    ; 011E  92
-L011F:
+.shift:
 	ldm                           ; 011F  59         top digit of byte 2
 	swp                           ; 0120  58
 	ania  0x0F                    ; 0121  640F
@@ -400,24 +421,24 @@ L011F:
 ; exponent. Callers: 05C1 (normalize), B08 (8), B0A (1), B0B (4).
 ;
 ;   Entry parameters: floatX
-; Modified registers: C = 1 zero, C = 0 not zero; A, P
+; Modified registers: C = 1 zero, C = 0 not zero; A, P, Q
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 MANT_ZERO_X:
 	lp    0x11                    ; 012F  91
 	tsim  0x0F                    ; 0130  620F       overflow digit set?
-	jrnzp L0141                   ; 0132  280E       yes: not zero
+	jrnzp .not_zero               ; 0132  280E       yes: not zero
 	lp    0x12                    ; 0134  92         then the 6 bytes 12-17
 	lia   0x05                    ; 0135  0205       count: 6 bytes
-L0137:
+.next_byte:
 	cpim  0x00                    ; 0137  6300       byte not 00?
-	jrnzp L0141                   ; 0139  2807       yes: not zero
+	jrnzp .not_zero               ; 0139  2807       yes: not zero
 	incp                          ; 013B  50
 	deca                          ; 013C  43
-	jrncm L0137                   ; 013D  2B07
+	jrncm .next_byte              ; 013D  2B07
 	sc                            ; 013F  D0         all zero: C = 1
 	rtn                           ; 0140  37
-L0141:
+.not_zero:
 	rc                            ; 0141  D1         not zero: C = 0
 	rtn                           ; 0142  37
 
@@ -427,11 +448,9 @@ L0141:
 ; $0143 - Sets floatY (18-1F) to 0
 ; Also clears the floatY sign flag (31) b1. The sign flags in (31): b0
 ; floatX, b1 floatY, b2 floatZ, b3 floatW negative; ARITH_PRE sets b0/b1,
-; the moves below carry them along. Callers: 0624, 069D, 146C, B08 (7),
-; B0A (4), B0B (5).
+; the moves below carry them along.
 ;
-;       Entry points: 0146 = floatY := 0, flag kept (B08, B0B)
-;                     0153 = 8 bytes from P := 00 (B0A:5739)
+;       Entry points: 0146 = CLR_Y_KEEP, flag kept
 ;   Entry parameters: None
 ; Modified registers: A = 00, I = 07, P = 20
 ;   Error conditions: None
@@ -439,8 +458,20 @@ L0141:
 CLR_Y:
 	lp    0x31                    ; 0143  B1         (31) b1 := 0: floatY positive
 	anim  0xFD                    ; 0144  60FD
-	lp    0x18                    ; 0146  98         0146: flag kept
-	jrp   L0153                   ; 0147  2C0B
+
+
+
+;------------------------------------------------------------------------------
+; $0146 - Sets floatY (18-1F) to 0, sign flag kept
+; CLR_Y without its first step. Called from B08 and B0B.
+;
+;   Entry parameters: None
+; Modified registers: A = 00, I = 07, P = 20
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CLR_Y_KEEP:
+	lp    0x18                    ; 0146  98
+	jrp   CLR_8_AT_P              ; 0147  2C0B
 
 
 
@@ -456,16 +487,16 @@ CLR_Z:
 	lp    0x31                    ; 0149  B1         (31) b2 := 0: floatZ positive
 	anim  0xFB                    ; 014A  60FB
 	lp    0x20                    ; 014C  A0         P -> floatZ
-	jrp   L0153                   ; 014D  2C05
+	jrp   CLR_8_AT_P              ; 014D  2C05
 
 
 
 ;------------------------------------------------------------------------------
 ; $014F - Sets floatX (10-17) to 0
-; Also clears the floatX sign flag (31) b0. Callers: 05A0, 05F1, 061A, 0C38,
-; 1449, 144D, 1A90, 1BCD, 1C06, B08 (17), B0A (4), B0B (9).
+; Also clears the floatX sign flag (31) b0.
 ;
-;       Entry points: 0152 = floatX := 0, flag kept (0C4E, 0D01, B08, B09, B0A)
+;       Entry points: 0152 = CLR_X_KEEP, flag kept
+;                     0153 = CLR_8_AT_P, 8 bytes from P := 00
 ;   Entry parameters: None
 ; Modified registers: A = 00, I = 07, P = 18
 ;   Error conditions: None
@@ -473,10 +504,31 @@ CLR_Z:
 CLR_X:
 	lp    0x31                    ; 014F  B1         (31) b0 := 0: floatX positive
 	anim  0xFE                    ; 0150  60FE
-L0152:
-	lp    0x10                    ; 0152  90         0152: flag kept
-L0153:
-	lii   0x07                    ; 0153  0007       8 bytes from P := 00
+
+
+
+;------------------------------------------------------------------------------
+; $0152 - Sets floatX (10-17) to 0, sign flag kept
+;
+;   Entry parameters: None
+; Modified registers: A = 00, I = 07, P = 18
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CLR_X_KEEP:
+	lp    0x10                    ; 0152  90
+
+
+
+;------------------------------------------------------------------------------
+; $0153 - Sets 8 bytes of internal RAM from P to 00
+; Shared end of CLR_X, CLR_Y and CLR_Z; B0A:5739 calls it directly.
+;
+;   Entry parameters: P = first byte
+; Modified registers: A = 00, I = 07, P = P + 8
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CLR_8_AT_P:
+	lii   0x07                    ; 0153  0007
 	lia   0x00                    ; 0155  0200
 	film                          ; 0157  1E
 	rtn                           ; 0158  37
@@ -489,7 +541,7 @@ L0153:
 ;------------------------------------------------------------------------------
 CLRMANT_Y:
 	lp    0x19                    ; 0159  99
-	jrp   L0160                   ; 015A  2C05
+	jrp   CLRMANT_X.clear         ; 015A  2C05
 
 
 
@@ -499,7 +551,7 @@ CLRMANT_Y:
 ;------------------------------------------------------------------------------
 CLRMANT_W:
 	lp    0x29                    ; 015C  A9
-	jrp   L0160                   ; 015D  2C02
+	jrp   CLRMANT_X.clear         ; 015D  2C02
 
 
 
@@ -515,7 +567,7 @@ CLRMANT_W:
 ;------------------------------------------------------------------------------
 CLRMANT_X:
 	lp    0x11                    ; 015F  91
-L0160:
+.clear:
 	anim  0xF0                    ; 0160  60F0       overflow digit := 0
 	incp                          ; 0162  50         bytes 2-7 := 00
 	lia   0x00                    ; 0163  0200
@@ -528,9 +580,9 @@ L0160:
 ;------------------------------------------------------------------------------
 ; $0169 - Sets floatY (18-1F) to 1
 ; floatY sign flag (31) b1 := 0, floatY := 00 00 10 00 00 00 00 00 (exponent
-; 0, mantissa 1). Callers: 107E, B08 (11), B0B (2).
+; 0, mantissa 1).
 ;
-;       Entry points: 016C = flag kept (B08:5709)
+;       Entry points: 016C = ONE_Y_KEEP, flag kept
 ;   Entry parameters: None
 ; Modified registers: A = 00, I = 07, P = 1A
 ;   Error conditions: None
@@ -538,7 +590,19 @@ L0160:
 ONE_Y:
 	lp    0x31                    ; 0169  B1         (31) b1 := 0: floatY positive
 	anim  0xFD                    ; 016A  60FD
-	lp    0x18                    ; 016C  98         016C: flag kept; floatY := 0
+
+
+
+;------------------------------------------------------------------------------
+; $016C - Sets floatY (18-1F) to 1, sign flag kept
+; Called from B08:5709, where the result takes the sign of x.
+;
+;   Entry parameters: None
+; Modified registers: A = 00, I = 07, P = 1A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+ONE_Y_KEEP:
+	lp    0x18                    ; 016C  98
 	lii   0x07                    ; 016D  0007
 	lia   0x00                    ; 016F  0200
 	film                          ; 0171  1E
@@ -574,7 +638,7 @@ EXP_INC_X:
 ;------------------------------------------------------------------------------
 EXP_DEC_Y:
 	lp    0x19                    ; 017E  99         P -> floatY byte 1
-	jrp   L0182                   ; 017F  2C02
+	jrp   EXP_DEC_X.sub           ; 017F  2C02
 
 
 
@@ -590,7 +654,7 @@ EXP_DEC_Y:
 ;------------------------------------------------------------------------------
 EXP_DEC_X:
 	lp    0x11                    ; 0181  91
-L0182:
+.sub:
 	lii   0x01                    ; 0182  0001       exponent - 1 (BCD, 3 digits)
 	lia   0x10                    ; 0184  0210
 	sbn                           ; 0186  0D
@@ -604,7 +668,7 @@ L0182:
 ;------------------------------------------------------------------------------
 EXP_CLR_Y:
 	lp    0x18                    ; 0188  98         P -> floatY byte 0
-	jrp   L018C                   ; 0189  2C02
+	jrp   EXP_CLR_X.clear         ; 0189  2C02
 
 
 
@@ -620,7 +684,7 @@ EXP_CLR_Y:
 ;------------------------------------------------------------------------------
 EXP_CLR_X:
 	lp    0x10                    ; 018B  90
-L018C:
+.clear:
 	anim  0x00                    ; 018C  6000       exponent digits 1-2 := 00
 	incp                          ; 018E  50
 	anim  0x0F                    ; 018F  600F       exponent digit 3 := 0
@@ -689,11 +753,11 @@ MV_Y_TO_W:
 	lp    0x31                    ; 01B0  B1         (31) b3 := floatY flag (b1)
 	anim  0xF7                    ; 01B1  60F7
 	tsim  0x02                    ; 01B3  6202
-	jrzp  L01B9                   ; 01B5  3803
+	jrzp  .copy                   ; 01B5  3803
 	orim  0x08                    ; 01B7  6108
-L01B9:
+.copy:
 	lp    0x28                    ; 01B9  A8         P -> floatW
-	jrp   L01D4                   ; 01BA  2C19
+	jrp   MV_Y_TO_P               ; 01BA  2C19
 
 
 
@@ -709,20 +773,20 @@ MV_W_TO_Y:
 	lp    0x31                    ; 01BC  B1         (31) b1 := floatW flag (b3)
 	anim  0xFD                    ; 01BD  60FD
 	tsim  0x08                    ; 01BF  6208
-	jrzp  L01C5                   ; 01C1  3803
+	jrzp  .copy                   ; 01C1  3803
 	orim  0x02                    ; 01C3  6102
-L01C5:
+.copy:
 	lp    0x18                    ; 01C5  98         floatY := floatW
 	liq   0x28                    ; 01C6  1328
-	jrp   L021B                   ; 01C8  2C52
+	jrp   MV_Q_TO_P               ; 01C8  2C52
 
 
 
 ;------------------------------------------------------------------------------
 ; $01CA - Copies floatY (18-1F) to floatX (10-17) with its sign flag
-; (31) b0 := (31) b1. Callers: 0FFF, B08 (7), B0A (1), B0B (14). 01D4
-; (Q := 18) copies floatY to P for 01B9 and MV_Y_TO_Z.
+; (31) b0 := (31) b1.
 ;
+;       Entry points: 01D4 = MV_Y_TO_P, floatY to the 8 bytes at P
 ;   Entry parameters: floatY, (31) b1
 ; Modified registers: floatX, (31) b0; I = 07, P = 18, Q = 20
 ;   Error conditions: None
@@ -731,22 +795,34 @@ MV_Y_TO_X:
 	lp    0x31                    ; 01CA  B1         (31) b0 := floatY flag (b1)
 	anim  0xFE                    ; 01CB  60FE
 	tsim  0x02                    ; 01CD  6202
-	jrzp  L01D3                   ; 01CF  3803
+	jrzp  .copy                   ; 01CF  3803
 	orim  0x01                    ; 01D1  6101
-L01D3:
+.copy:
 	lp    0x10                    ; 01D3  90         P -> floatX
-L01D4:
-	liq   0x18                    ; 01D4  1318       8 bytes floatY -> P
-	jrp   L021B                   ; 01D6  2C44
+
+
+
+;------------------------------------------------------------------------------
+; $01D4 - Copies floatY (18-1F) to the 8 bytes at P
+; Shared tail of MV_Y_TO_W, MV_Y_TO_X and MV_Y_TO_Z: Q := 18, then
+; MV_Q_TO_P. The sign flags are not touched.
+;
+;   Entry parameters: P = first byte of the destination
+; Modified registers: 8 bytes at P; I = 07, P = P + 8, Q = 20
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_Y_TO_P:
+	liq   0x18                    ; 01D4  1318
+	jrp   MV_Q_TO_P               ; 01D6  2C44
 
 
 
 ;------------------------------------------------------------------------------
 ; $01D8 - Copies floatW (28-2F) to floatX (10-17) with its sign flag
-; (31) b0 := (31) b3. Callers: B08 (4), B0A (1), B0B (26).
+; (31) b0 := (31) b3.
 ;
-;       Entry points: 01E1 = flag kept (B08:705D, 70A0)
-;                     01E2 = floatW to P (B0A:57A1)
+;       Entry points: 01E1 = MV_W_TO_X_KEEP, flag kept
+;                     01E2 = MV_W_TO_P, floatW to the 8 bytes at P
 ;   Entry parameters: floatW, (31) b3
 ; Modified registers: floatX, (31) b0; I = 07, P = 18, Q = 30
 ;   Error conditions: None
@@ -755,21 +831,43 @@ MV_W_TO_X:
 	lp    0x31                    ; 01D8  B1         (31) b0 := floatW flag (b3)
 	anim  0xFE                    ; 01D9  60FE
 	tsim  0x08                    ; 01DB  6208
-	jrzp  L01E1                   ; 01DD  3803
+	jrzp  MV_W_TO_X_KEEP          ; 01DD  3803
 	orim  0x01                    ; 01DF  6101
-L01E1:
-	lp    0x10                    ; 01E1  90         01E1: flag kept
-	liq   0x28                    ; 01E2  1328       01E2: 8 bytes floatW -> P
-	jrp   L021B                   ; 01E4  2C36
+
+
+
+;------------------------------------------------------------------------------
+; $01E1 - Copies floatW (28-2F) to floatX (10-17), sign flag kept
+; Called from B08:705D and 70A0.
+;
+;   Entry parameters: floatW
+; Modified registers: floatX; I = 07, P = 18, Q = 30
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_W_TO_X_KEEP:
+	lp    0x10                    ; 01E1  90
+
+
+
+;------------------------------------------------------------------------------
+; $01E2 - Copies floatW (28-2F) to the 8 bytes at P
+; Called from B0A:57A1 for floatZ.
+;
+;   Entry parameters: P = first byte of the destination
+; Modified registers: 8 bytes at P; I = 07, P = P + 8, Q = 30
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_W_TO_P:
+	liq   0x28                    ; 01E2  1328
+	jrp   MV_Q_TO_P               ; 01E4  2C36
 
 
 
 ;------------------------------------------------------------------------------
 ; $01E6 - Copies floatX (10-17) to floatY (18-1F) with its sign flag
-; (31) b1 := (31) b0. Callers: 0524, 065C, 0662, 1046, B08 (8), B0A (5),
-; B0B (50).
+; (31) b1 := (31) b0.
 ;
-;       Entry points: 01EF = flag kept (1AF7, 1B02, 1B10, B09)
+;       Entry points: 01EF = MV_X_TO_Y_KEEP, flag kept
 ;   Entry parameters: floatX, (31) b0
 ; Modified registers: floatY, (31) b1; I = 07, P = 20, Q = 18
 ;   Error conditions: None
@@ -778,11 +876,21 @@ MV_X_TO_Y:
 	lp    0x31                    ; 01E6  B1         (31) b1 := floatX flag (b0)
 	anim  0xFD                    ; 01E7  60FD
 	tsim  0x01                    ; 01E9  6201
-	jrzp  L01EF                   ; 01EB  3803
+	jrzp  MV_X_TO_Y_KEEP          ; 01EB  3803
 	orim  0x02                    ; 01ED  6102
-L01EF:
-	lp    0x18                    ; 01EF  98         01EF: flag kept
-	jrp   L0219                   ; 01F0  2C28
+
+
+
+;------------------------------------------------------------------------------
+; $01EF - Copies floatX (10-17) to floatY (18-1F), sign flag kept
+;
+;   Entry parameters: floatX
+; Modified registers: floatY; I = 07, P = 20, Q = 18
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_X_TO_Y_KEEP:
+	lp    0x18                    ; 01EF  98
+	jrp   MV_X_TO_P               ; 01F0  2C28
 
 
 
@@ -798,12 +906,12 @@ MV_Z_TO_X:
 	lp    0x31                    ; 01F2  B1         (31) b0 := floatZ flag (b2)
 	anim  0xFE                    ; 01F3  60FE
 	tsim  0x04                    ; 01F5  6204
-	jrzp  L01FB                   ; 01F7  3803
+	jrzp  .copy                   ; 01F7  3803
 	orim  0x01                    ; 01F9  6101
-L01FB:
+.copy:
 	lp    0x10                    ; 01FB  90         floatX := floatZ
 	liq   0x20                    ; 01FC  1320
-	jrp   L021B                   ; 01FE  2C1C
+	jrp   MV_Q_TO_P               ; 01FE  2C1C
 
 
 
@@ -817,15 +925,15 @@ L01FB:
 ;------------------------------------------------------------------------------
 MV_Y_TO_Z:
 	lp    0x20                    ; 0200  A0         P -> floatZ; 8 bytes from floatY
-	jrm   L01D4                   ; 0201  2D2E
+	jrm   MV_Y_TO_P               ; 0201  2D2E
 
 
 
 ;------------------------------------------------------------------------------
 ; $0203 - Copies floatX (10-17) to floatZ (20-27) with its sign flag
-; (31) b2 := (31) b0. Callers: B08 (6), B0B (4).
+; (31) b2 := (31) b0.
 ;
-;       Entry points: 020C = flag kept (B0A:56BB, 6191)
+;       Entry points: 020C = MV_X_TO_Z_KEEP, flag kept
 ;   Entry parameters: floatX, (31) b0
 ; Modified registers: floatZ, (31) b2; I = 07, P = 28, Q = 18
 ;   Error conditions: None
@@ -834,20 +942,32 @@ MV_X_TO_Z:
 	lp    0x31                    ; 0203  B1         (31) b2 := floatX flag (b0)
 	anim  0xFB                    ; 0204  60FB
 	tsim  0x01                    ; 0206  6201
-	jrzp  L020C                   ; 0208  3803
+	jrzp  MV_X_TO_Z_KEEP          ; 0208  3803
 	orim  0x04                    ; 020A  6104
-L020C:
-	lp    0x20                    ; 020C  A0         020C: flag kept
-	jrp   L0219                   ; 020D  2C0B
+
+
+
+;------------------------------------------------------------------------------
+; $020C - Copies floatX (10-17) to floatZ (20-27), sign flag kept
+; Called from B0A:56BB and 6191.
+;
+;   Entry parameters: floatX
+; Modified registers: floatZ; I = 07, P = 28, Q = 18
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_X_TO_Z_KEEP:
+	lp    0x20                    ; 020C  A0
+	jrp   MV_X_TO_P               ; 020D  2C0B
 
 
 
 ;------------------------------------------------------------------------------
 ; $020F - Copies floatX (10-17) to floatW (28-2F) with its sign flag
-; (31) b3 := (31) b0. Callers: B08 (9), B0A (4), B0B (37). 0219 (Q := 10)
-; copies floatX to P; 021B copies 8 bytes from Q to P.
+; (31) b3 := (31) b0.
 ;
-;       Entry points: 0218 = flag kept (B08:7018)
+;       Entry points: 0218 = MV_X_TO_W_KEEP, flag kept
+;                     0219 = MV_X_TO_P, floatX to the 8 bytes at P
+;                     021B = MV_Q_TO_P, 8 bytes at Q to P
 ;   Entry parameters: floatX, (31) b0
 ; Modified registers: floatW, (31) b3; I = 07, P = 30, Q = 18
 ;   Error conditions: None
@@ -856,14 +976,47 @@ MV_X_TO_W:
 	lp    0x31                    ; 020F  B1         (31) b3 := floatX flag (b0)
 	anim  0xF7                    ; 0210  60F7
 	tsim  0x01                    ; 0212  6201
-	jrzp  L0218                   ; 0214  3803
+	jrzp  MV_X_TO_W_KEEP          ; 0214  3803
 	orim  0x08                    ; 0216  6108
-L0218:
-	lp    0x28                    ; 0218  A8         0218: flag kept
-L0219:
-	liq   0x10                    ; 0219  1310       8 bytes floatX -> P
-L021B:
-	lii   0x07                    ; 021B  0007       8 bytes (Q) -> (P)
+
+
+
+;------------------------------------------------------------------------------
+; $0218 - Copies floatX (10-17) to floatW (28-2F), sign flag kept
+; Called from B08:7018.
+;
+;   Entry parameters: floatX
+; Modified registers: floatW; I = 07, P = 30, Q = 18
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_X_TO_W_KEEP:
+	lp    0x28                    ; 0218  A8
+
+
+
+;------------------------------------------------------------------------------
+; $0219 - Copies floatX (10-17) to the 8 bytes at P
+; Shared tail of the moves from floatX; falls into MV_Q_TO_P.
+;
+;   Entry parameters: P = first byte of the destination
+; Modified registers: 8 bytes at P; I = 07, P = P + 8, Q = 18
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_X_TO_P:
+	liq   0x10                    ; 0219  1310
+
+
+
+;------------------------------------------------------------------------------
+; $021B - Copies the 8 bytes at Q to the 8 bytes at P
+; Shared tail of all the register moves above.
+;
+;   Entry parameters: P = destination, Q = source
+; Modified registers: 8 bytes at P; I = 07, P = P + 8, Q = Q + 8
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MV_Q_TO_P:
+	lii   0x07                    ; 021B  0007
 	mvw                           ; 021D  08
 	rtn                           ; 021E  37
 
@@ -956,8 +1109,18 @@ MANT_X_TO_Y:
 	mvw                           ; 024C  08
 	lp    0x19                    ; 024D  99
 
-; Shared tail: (P) := high nibble of A with the copied low nibble.
-L024E:
+
+
+;------------------------------------------------------------------------------
+; $024E - Puts the saved exponent digit back into byte 1 of a BCD register
+; Shared tail of the MANT_?_TO_? routines: the byte at P keeps its low nibble
+; (the copied sign or overflow digit) and gets the high nibble of A.
+;
+;   Entry parameters: P -> byte 1 of the register; A = its old value
+; Modified registers: (P); A = old exponent digit (high nibble)
+;   Error conditions: None
+;------------------------------------------------------------------------------
+MANT_KEEP_EXP:
 	anim  0x0F                    ; 024E  600F       keep the copied low nibble
 	ania  0xF0                    ; 0250  64F0       the saved exponent digit back
 	orma                          ; 0252  47
@@ -980,7 +1143,7 @@ MANT_Y_TO_X:
 	lii   0x06                    ; 0258  0006
 	mvw                           ; 025A  08
 	lp    0x11                    ; 025B  91
-	jrm   L024E                   ; 025C  2D0F
+	jrm   MANT_KEEP_EXP           ; 025C  2D0F
 
 
 
@@ -999,7 +1162,7 @@ MANT_Y_TO_Z:
 	lii   0x06                    ; 0262  0006
 	mvw                           ; 0264  08
 	lp    0x21                    ; 0265  A1
-	jrm   L024E                   ; 0266  2D19
+	jrm   MANT_KEEP_EXP           ; 0266  2D19
 
 
 
@@ -1018,7 +1181,7 @@ MANT_X_TO_Z:
 	lii   0x06                    ; 026C  0006
 	mvw                           ; 026E  08
 	lp    0x21                    ; 026F  A1
-	jrm   L024E                   ; 0270  2D23
+	jrm   MANT_KEEP_EXP           ; 0270  2D23
 
 
 
@@ -1194,30 +1357,36 @@ ARITH_PRE:
 	anim  0x00                    ; 02CF  6000
 	lp    0x19                    ; 02D1  99         floatY negative (19 b3)?
 	tsim  0x08                    ; 02D2  6208
-	jrzp  L02E0                   ; 02D4  380B
+	jrzp  ARITH_PRE1.x_sign       ; 02D4  380B
 	anim  0xF7                    ; 02D6  60F7       yes: clear it, (31) b1 := 1
 	lp    0x31                    ; 02D8  B1
 	orim  0x02                    ; 02D9  6102
-	jrp   L02E0                   ; 02DB  2C04
+	jrp   ARITH_PRE1.x_sign       ; 02DB  2C04
 
 
 
 ;------------------------------------------------------------------------------
 ; $02DD - ARITH_PRE for a one-operand function
 ; (31) := 00, the floatX sign to (31) b0 and cleared in 11, (30) := 00,
-; FF46 := R + 2. Callers: BCD_ROUND (0FD9), B08 (26).
+; FF46 := R + 2. Called by BCD_ROUND and the one-operand functions of bank
+; 08; ARITH_POST1 puts the sign back.
+;
+;   Entry parameters: floatX; called by the wrapper (R + 2 = its level)
+; Modified registers: (31), (30) := 00, FF46; sign bit of floatX;
+;                     A, P = 30, DP = FF46
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 ARITH_PRE1:
 	lp    0x31                    ; 02DD  B1         (31) := 00
 	anim  0x00                    ; 02DE  6000
-L02E0:
+.x_sign:
 	lp    0x11                    ; 02E0  91         floatX negative (11 b3)?
 	tsim  0x08                    ; 02E1  6208
-	jrzp  L02EA                   ; 02E3  3806
+	jrzp  .stack_level            ; 02E3  3806
 	anim  0xF7                    ; 02E5  60F7       yes: clear it, (31) b0 := 1
 	lp    0x31                    ; 02E7  B1
 	orim  0x01                    ; 02E8  6101
-L02EA:
+.stack_level:
 	lp    0x30                    ; 02EA  B0         (30) := 00
 	anim  0x00                    ; 02EB  6000
 	ldr                           ; 02ED  22         R + 2: the wrapper's stack level
@@ -1252,16 +1421,20 @@ ARITH_POST:
 
 ;------------------------------------------------------------------------------
 ; $0300 - ARITH_POST for a one-operand function
-; floatX sign (11 b3) := (31) b0, C := 0, J := 01. Callers: BCD_ROUND
-; (0FDD), B08 (3).
+; floatX sign (11 b3) := (31) b0, C := 0, J := 01. Called by BCD_ROUND
+; (0FDD) and bank 08.
+;
+;   Entry parameters: floatX, (31) b0
+; Modified registers: C = 0, J = 01; floatX byte 1 b3; A, P = 11
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 ARITH_POST1:
 	lia   0x00                    ; 0300  0200
 	lp    0x31                    ; 0302  B1         floatX negative flag (31) b0?
 	tsim  0x01                    ; 0303  6201
-	jrzp  L0309                   ; 0305  3803
+	jrzp  .set_sign               ; 0305  3803
 	lia   0x08                    ; 0307  0208       yes: sign bit 08
-L0309:
+.set_sign:
 	lp    0x11                    ; 0309  91         floatX sign := A
 	anim  0xF7                    ; 030A  60F7
 	rc                            ; 030C  D1         C := 0: no error
@@ -1315,7 +1488,7 @@ MANT_ADD_XY:
 	ania  0xF0                    ; 0325  64F0
 	lp    0x17                    ; 0327  97         floatX bytes 1-7 += floatY bytes 1-7
 	liq   0x1F                    ; 0328  131F
-	jrp   L0333                   ; 032A  2C08
+	jrp   MANT_ADD_YX.add         ; 032A  2C08
 
 
 
@@ -1336,7 +1509,7 @@ MANT_ADD_YX:
 	liq   0x17                    ; 0331  1317
 
 ; Shared tail: BCD add from byte 7 up, then the exponent digit back.
-L0333:
+.add:
 	lii   0x06                    ; 0333  0006       7 bytes (P) += (Q), BCD
 	adw                           ; 0335  0E
 	incp                          ; 0336  50         P back to byte 1
@@ -1356,17 +1529,18 @@ L0333:
 ; BCD_ROUND (0FDB), B08 (6), B0B (11).
 ;
 ;   Entry parameters: floatX; FF57 b0 = cut once
-; Modified registers: floatX; FF57 b0 := 0; DP = FF57 or as FX_NORM; A, I, P
+; Modified registers: floatX; FF57 b0 := 0; DP = FF57 or as FX_NORM; A, I, P,
+;                     Q
 ;   Error conditions: exponent 100 reached in FX_NORM -> ERR_CALC (ERROR 2,
 ;                     R from FF46)
 ;------------------------------------------------------------------------------
 ROUND_X:
 	cal   DP_FF57                 ; 033C  E874       DP := FF57
 	tsid  0x01                    ; 033E  D601       b0: cut this once?
-	jrzp  L0346                   ; 0340  3805       clear: round
+	jrzp  .round                  ; 0340  3805       clear: round
 	anid  0xFE                    ; 0342  D4FE       yes: clear the bit, cut
-	jrp   L0351                   ; 0344  2C0C
-L0346:
+	jrp   .clear_guard            ; 0344  2C0C
+.round:
 	lp    0x17                    ; 0346  97         + 5 in the 11th digit, carry up
 	lii   0x06                    ; 0347  0006
 	lia   0x50                    ; 0349  0250
@@ -1374,7 +1548,7 @@ L0346:
 	lp    0x17                    ; 034C  97         byte 7 := 00
 	anim  0x00                    ; 034D  6000
 	cal   FX_NORM                 ; 034F  E5C1       normalize (a carry may reach 11 low)
-L0351:
+.clear_guard:
 	lp    0x17                    ; 0351  97         byte 7 := 00
 	anim  0x00                    ; 0352  6000
 	rtn                           ; 0354  37
@@ -1395,10 +1569,10 @@ L0351:
 SGN_NEG_X:
 	lp    0x31                    ; 0355  B1
 	tsim  0x01                    ; 0356  6201       negative?
-	jrnzp L035D                   ; 0358  2804
+	jrnzp .to_pos                 ; 0358  2804
 	orim  0x01                    ; 035A  6101       no: now negative
 	rtn                           ; 035C  37
-L035D:
+.to_pos:
 	anim  0xFE                    ; 035D  60FE       yes: now positive
 	rtn                           ; 035F  37
 
@@ -1453,25 +1627,25 @@ MANT_SUB_YX:
 SNAP_X:
 	lp    0x15                    ; 0379  95         digits 7-8 = 99?
 	cpim  0x99                    ; 037A  6399
-	jrnzp L038E                   ; 037C  2811       not 99: try 00
+	jrnzp .test_00                ; 037C  2811       not 99: try 00
 	lp    0x16                    ; 037E  96         digits 9-10 = 99?
 	cpim  0x99                    ; 037F  6399
-	jrnzp L038D                   ; 0381  280B       not 9999: leave floatX alone
+	jrnzp .done                   ; 0381  280B       not 9999: leave floatX alone
 	lia   0x01                    ; 0383  0201       yes: + 1 in digit 10, carry up
 	lii   0x05                    ; 0385  0005
 	adn                           ; 0387  0C
-L0388:
+.norm:
 	lp    0x17                    ; 0388  97         byte 7 := 00
 	anim  0x00                    ; 0389  6000
 	cal   FX_NORM                 ; 038B  E5C1       normalize
-L038D:
+.done:
 	rtn                           ; 038D  37
-L038E:
+.test_00:
 	cpim  0x00                    ; 038E  6300       digits 7-8 = 00?
-	jrnzm L038D                   ; 0390  2904       not 00: leave floatX alone
+	jrnzm .done                   ; 0390  2904       not 00: leave floatX alone
 	lp    0x16                    ; 0392  96         digits 9-10 = 00?
 	cpim  0x00                    ; 0393  6300
-	jrzm  L0388                   ; 0395  390E       yes: clear byte 7, normalize
+	jrzm  .norm                   ; 0395  390E       yes: clear byte 7, normalize
 	rtn                           ; 0397  37
 
 
@@ -1512,11 +1686,12 @@ LD_X_BA:
 
 ;------------------------------------------------------------------------------
 ; $03A2 - Points X before the input buffer (X := FEAF)
-; IO_BUF starts at FEB0; the next IXL reads its first byte. Called from 12
-; places in bank 08 (5B69-6DF8) and B09:466B, 467D, 47B2, 4E54, 5805, 5988.
-; Falls into LD_X_BA1.
+; IO_BUF starts at FEB0; the next IXL reads its first byte. Falls into
+; LD_X_BA1. Called from banks 08 and 09.
 ;
+;   Entry parameters: J = 01
 ; Modified registers: X = DP = FEAF; BA = FEB0; P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_X_FEAF:
 	lia   0xB0                    ; 03A2  02B0       BA := FEB0, IO_BUF
@@ -1542,10 +1717,12 @@ LD_X_BA1:
 
 ;------------------------------------------------------------------------------
 ; $03AA - Points Y before the input buffer (Y := FEAF)
-; The next IYS stores to FEB0, the first byte of IO_BUF. Called from 8 places
-; in bank 08 (5ACB-74F1) and B09:4865, 4E77, 4F4D. Falls into LD_Y_BA1.
+; The next IYS stores to FEB0, the first byte of IO_BUF. Falls into
+; LD_Y_BA1. Called from banks 08 and 09.
 ;
+;   Entry parameters: J = 01
 ; Modified registers: Y = DP = FEAF; BA = FEB0; P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_Y_FEAF:
 	lia   0xB0                    ; 03AA  02B0       BA := FEB0, IO_BUF
@@ -1572,10 +1749,11 @@ LD_Y_BA1:
 
 ;------------------------------------------------------------------------------
 ; $03B2 - Points X before the FD00 line buffer (X := FCFF)
-; Called from B09:4BE6, 4E5C, 4E75, 54C9, 554A, 5881, 5990 and B0A:4B92, 4BA6,
-; 4E95, 54B5, 54CB, 550D, 726C, 727A (serial and CE-140F text lines).
+; Called from banks 09 and 0A (serial and CE-140F text lines).
 ;
+;   Entry parameters: J = 01
 ; Modified registers: X = DP = FCFF; BA = FD00; P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_X_FCFF:
 	lia   0x00                    ; 03B2  0200       BA := FD00
@@ -1587,10 +1765,11 @@ LD_X_FCFF:
 
 ;------------------------------------------------------------------------------
 ; $03B9 - Points Y before the FD00 line buffer (Y := FCFF)
-; Called from B09:4BCC, 4E56, 5542, 598A and B0A:4A97, 4C54, 4C62, 4DF8, 4E80,
-; 523B, 545D, 6F23, 6FB1.
+; Called from banks 09 and 0A (serial and CE-140F text lines).
 ;
+;   Entry parameters: J = 01
 ; Modified registers: Y = DP = FCFF; BA = FD00; P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_Y_FCFF:
 	lia   0x00                    ; 03B9  0200       BA := FD00
@@ -1602,10 +1781,12 @@ LD_Y_FCFF:
 
 ;------------------------------------------------------------------------------
 ; $03C0 - Points X before the FC00 buffer (X := FBFF)
-; The same as LD_X_BA1 written out. Called from B0A:68FD, 6AC7, 6BDA, 6BF9,
-; 6C3E, 74A3 (CE-140F PRINT#, INPUT#, SAVE ,A text).
+; The same as LD_X_BA1 written out. Called from bank 0A (CE-140F PRINT#,
+; INPUT#, SAVE ,A text).
 ;
+;   Entry parameters: J = 01
 ; Modified registers: X = DP = FBFF; BA = FC00; P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_X_FBFF:
 	lia   0x00                    ; 03C0  0200       BA := FC00
@@ -1620,9 +1801,11 @@ LD_X_FBFF:
 
 ;------------------------------------------------------------------------------
 ; $03CA - Points Y before the FC00 buffer (Y := FBFF)
-; The same as LD_Y_BA1 written out. Called from B0A:6906, 6AF3, 6DE5, 73EC.
+; The same as LD_Y_BA1 written out. Called from bank 0A.
 ;
+;   Entry parameters: J = 01
 ; Modified registers: Y = DP = FBFF; BA = FC00; P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_Y_FBFF:
 	lia   0x00                    ; 03CA  0200       BA := FC00
@@ -1640,7 +1823,7 @@ LD_Y_FBFF:
 ; While a number sits in floatY its sign is kept in (31) b1 and the sign bit
 ; 19 b3 is 0. This puts the sign back into 19 b3 and swaps the 8 bytes with
 ; (DP); Y then holds the raw memory bytes, so the callers reload Y with
-; FY_FROM_DP. Called from 042E-044C, 0474 and B0B:738A.
+; FY_FROM_DP. Called from 0431-044F, 0474 and B0B:738A.
 ;
 ;   Entry parameters: DP -> 8 bytes; (31) b1 = sign of Y
 ; Modified registers: (DP..DP+7) <-> (18-1F); (31) b1 := 0; I, P, DP
@@ -1651,15 +1834,26 @@ FY_SWAP_DP:
 	anim  0xF7                    ; 03D5  60F7
 	lp    0x31                    ; 03D7  B1         Y negative ((31) b1)?
 	tsim  0x02                    ; 03D8  6202
-	jrzp  L03E1                   ; 03DA  3806
+	jrzp  .sign_in                ; 03DA  3806
 	anim  0xFD                    ; 03DC  60FD       yes: (31) b1 := 0
 	lp    0x19                    ; 03DE  99
 	orim  0x08                    ; 03DF  6108       19 b3 := 1: sign into the number
-L03E1:
+.sign_in:
 	lp    0x18                    ; 03E1  98
-L03E2:
-	lii   0x07                    ; 03E2  0007       8 bytes
-	exwd                          ; 03E4  19         (18-1F) <-> (DP..DP+7)
+
+
+
+;------------------------------------------------------------------------------
+; $03E2 - Exchanges the 8 bytes at P with the 8 bytes at DP
+; Shared tail of FY_SWAP_DP and FX_SWAP_DP.
+;
+;   Entry parameters: P, DP = first bytes
+; Modified registers: (P..P+7) <-> (DP..DP+7); I = 07, P, DP
+;   Error conditions: None
+;------------------------------------------------------------------------------
+EX8_P_DP:
+	lii   0x07                    ; 03E2  0007       8 bytes (P) <-> (DP..DP+7)
+	exwd                          ; 03E4  19
 	rtn                           ; 03E5  37
 
 
@@ -1667,8 +1861,8 @@ L03E2:
 ;------------------------------------------------------------------------------
 ; $03E6 - Exchanges floatX (sign from (31) b0) with 8 bytes at DP
 ; The floatX twin of FY_SWAP_DP: sign (31) b0 into 11 b3, then (10-17) <->
-; (DP). Called from 03F6-0414, 0469 and 20 places in bank 0B (matrix elements,
-; B0B:5E3B- 76CC), most of them followed by FX_FROM_DP.
+; (DP). Called from 03F9-0417, 0469 and bank 0B (matrix elements), mostly
+; followed by FX_FROM_DP.
 ;
 ;   Entry parameters: DP -> 8 bytes; (31) b0 = sign of X
 ; Modified registers: (DP..DP+7) <-> (10-17); (31) b0 := 0; I, P, DP
@@ -1679,13 +1873,13 @@ FX_SWAP_DP:
 	anim  0xF7                    ; 03E7  60F7
 	lp    0x31                    ; 03E9  B1         X negative ((31) b0)?
 	tsim  0x01                    ; 03EA  6201
-	jrzp  L03F3                   ; 03EC  3806
+	jrzp  .sign_in                ; 03EC  3806
 	anim  0xFE                    ; 03EE  60FE       yes: (31) b0 := 0
 	lp    0x11                    ; 03F0  91
 	orim  0x08                    ; 03F1  6108       11 b3 := 1: sign into the number
-L03F3:
+.sign_in:
 	lp    0x10                    ; 03F3  90
-	jrm   L03E2                   ; 03F4  2D13       (10-17) <-> (DP..DP+7)
+	jrm   EX8_P_DP                ; 03F4  2D13       (10-17) <-> (DP..DP+7)
 
 
 
@@ -1695,7 +1889,9 @@ L03F3:
 ; 3080: each store swaps X out (FX_SWAP_DP) and reads it back (FX_FROM_DP), so
 ; X and its sign flag are unchanged. Called from B0B:4916.
 ;
+;   Entry parameters: floatX, (31) b0 = its sign
 ; Modified registers: (3090-3097) := X; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_TO_3090:
 	lidp  0x3090                  ; 03F6  103090     3090 := X (with its sign)
@@ -1705,7 +1901,11 @@ FX_TO_3090:
 
 ;------------------------------------------------------------------------------
 ; $03FB - Loads floatX from the scratch register 3090
-; Called from B0B:4924. The sign goes to (31) b0 (FX_FROM_DP).
+; Called from B0B:4924.
+;
+;   Entry parameters: None
+; Modified registers: floatX, (31) b0 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_FROM_3090:
 	lidp  0x3090                  ; 03FB  103090
@@ -1715,7 +1915,11 @@ FX_FROM_3090:
 
 ;------------------------------------------------------------------------------
 ; $0400 - Stores floatX in the scratch register 3088, X kept
-; Called from B08:5443, 544A, B0B:519B.
+; Called from B08:5443, 544A and B0B:519B.
+;
+;   Entry parameters: floatX, (31) b0 = its sign
+; Modified registers: (3088-308F) := X; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_TO_3088:
 	lidp  0x3088                  ; 0400  103088     3088 := X (with its sign)
@@ -1726,6 +1930,10 @@ FX_TO_3088:
 ;------------------------------------------------------------------------------
 ; $0405 - Loads floatX from the scratch register 3088
 ; Called from B08:5459.
+;
+;   Entry parameters: None
+; Modified registers: floatX, (31) b0 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_FROM_3088:
 	lidp  0x3088                  ; 0405  103088
@@ -1735,7 +1943,11 @@ FX_FROM_3088:
 
 ;------------------------------------------------------------------------------
 ; $040A - Stores floatX in the calculator memory M (FFE8), X kept
-; Called from B0B:4C9E, 509F, 50BC (CAL mode: STO, M+, M-?).
+; Called from bank 0B in CAL mode: key x->M (4C9E) and M+ (509F, 50BC).
+;
+;   Entry parameters: floatX, (31) b0 = its sign
+; Modified registers: (FFE8-FFEF) := X; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_TO_M:
 	lidp  MEM_M                   ; 040A  10FFE8     M := X (with its sign)
@@ -1745,7 +1957,11 @@ FX_TO_M:
 
 ;------------------------------------------------------------------------------
 ; $040F - Loads floatX from the calculator memory M (FFE8)
-; Called from B0B:4CC4 (CAL mode: RCL?).
+; Called from B0B:4CC4 (CAL mode, key RM).
+;
+;   Entry parameters: None
+; Modified registers: floatX, (31) b0 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_FROM_M:
 	lidp  MEM_M                   ; 040F  10FFE8
@@ -1755,7 +1971,11 @@ FX_FROM_M:
 
 ;------------------------------------------------------------------------------
 ; $0414 - Stores floatX in the scratch register 3080, X kept
-; Called from B08:53B7, 53C4, 55EC and B0B:4591, 51BE, 533E, 5347, 5354, 535D.
+; Called from banks 08 and 0B.
+;
+;   Entry parameters: floatX, (31) b0 = its sign
+; Modified registers: (3080-3087) := X; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_TO_3080:
 	lidp  0x3080                  ; 0414  103080     3080 := X (with its sign)
@@ -1766,6 +1986,10 @@ FX_TO_3080:
 ;------------------------------------------------------------------------------
 ; $0419 - Loads floatX from the scratch register 3080
 ; Called from B08:5437. Falls into FX_FROM_DP.
+;
+;   Entry parameters: None
+; Modified registers: floatX, (31) b0 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_FROM_3080:
 	lidp  0x3080                  ; 0419  103080
@@ -1789,11 +2013,11 @@ FX_FROM_DP:
 	anim  0xFE                    ; 0421  60FE       (31) b0 := 0: positive
 	lp    0x11                    ; 0423  91
 	tsim  0x08                    ; 0424  6208       negative (11 b3)?
-	jrzp  L042D                   ; 0426  3806
+	jrzp  .done                   ; 0426  3806
 	anim  0xF7                    ; 0428  60F7       yes: 11 b3 := 0
 	lp    0x31                    ; 042A  B1
 	orim  0x01                    ; 042B  6101       (31) b0 := 1: X negative
-L042D:
+.done:
 	rtn                           ; 042D  37
 
 
@@ -1801,8 +2025,11 @@ L042D:
 ;------------------------------------------------------------------------------
 ; $042E - Stores floatY in the scratch register 3090, Y kept
 ; The eight entries 042E-0451 store or load floatY at 3090, 3088, 3080 and
-; ANSWER (FFF8), as 03F6-0419 do for floatX. Called from B0B:4C02, 4C77, 4E12,
-; 5246, 5275.
+; ANSWER (FFF8), as 03F6-0419 do for floatX. Called from bank 0B.
+;
+;   Entry parameters: floatY, (31) b1 = its sign
+; Modified registers: (3090-3097) := Y; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_TO_3090:
 	lidp  0x3090                  ; 042E  103090     3090 := Y (with its sign)
@@ -1813,6 +2040,10 @@ FY_TO_3090:
 ;------------------------------------------------------------------------------
 ; $0433 - Loads floatY from the scratch register 3090
 ; Called from B0B:48E2, 4C6F.
+;
+;   Entry parameters: None
+; Modified registers: floatY, (31) b1 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_FROM_3090:
 	lidp  0x3090                  ; 0433  103090
@@ -1823,6 +2054,10 @@ FY_FROM_3090:
 ;------------------------------------------------------------------------------
 ; $0438 - Stores floatY in the scratch register 3088, Y kept
 ; Called from B08:54CE.
+;
+;   Entry parameters: floatY, (31) b1 = its sign
+; Modified registers: (3088-308F) := Y; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_TO_3088:
 	lidp  0x3088                  ; 0438  103088     3088 := Y (with its sign)
@@ -1832,7 +2067,11 @@ FY_TO_3088:
 
 ;------------------------------------------------------------------------------
 ; $043D - Loads floatY from the scratch register 3088
-; Called from B08:5448, 57B6, 57C0, B0B:51DC.
+; Called from B08:5448, 57B6, 57C0 and B0B:51DC.
+;
+;   Entry parameters: None
+; Modified registers: floatY, (31) b1 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_FROM_3088:
 	lidp  0x3088                  ; 043D  103088
@@ -1842,7 +2081,11 @@ FY_FROM_3088:
 
 ;------------------------------------------------------------------------------
 ; $0442 - Stores floatY in the scratch register 3080, Y kept
-; Called from B08:5441, B0B:4918.
+; Called from B08:5441 and B0B:4918.
+;
+;   Entry parameters: floatY, (31) b1 = its sign
+; Modified registers: (3080-3087) := Y; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_TO_3080:
 	lidp  0x3080                  ; 0442  103080     3080 := Y (with its sign)
@@ -1852,8 +2095,11 @@ FY_TO_3080:
 
 ;------------------------------------------------------------------------------
 ; $0447 - Loads floatY from the scratch register 3080
-; Called from B08:53BD, 5451, 545B and B0B:459D, 4926, 5227, 5343, 534C, 5359,
-; 5362.
+; Called from banks 08 and 0B.
+;
+;   Entry parameters: None
+; Modified registers: floatY, (31) b1 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_FROM_3080:
 	lidp  0x3080                  ; 0447  103080
@@ -1863,7 +2109,11 @@ FY_FROM_3080:
 
 ;------------------------------------------------------------------------------
 ; $044C - Stores floatY in ANSWER (FFF8), Y kept
-; Called from B08:5463.
+; Called from B08:5463: the second result (y) of REC.
+;
+;   Entry parameters: floatY, (31) b1 = its sign
+; Modified registers: (FFF8-FFFF) := Y; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_TO_ANS:
 	lidp  ANSWER                  ; 044C  10FFF8     ANSWER := Y (with its sign)
@@ -1874,6 +2124,10 @@ FY_TO_ANS:
 ;------------------------------------------------------------------------------
 ; $0451 - Loads floatY from ANSWER (FFF8)
 ; Not called directly; falls into FY_FROM_DP.
+;
+;   Entry parameters: None
+; Modified registers: floatY, (31) b1 = its sign; I, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_FROM_ANS:
 	lidp  ANSWER                  ; 0451  10FFF8
@@ -1897,11 +2151,11 @@ FY_FROM_DP:
 	anim  0xFD                    ; 0459  60FD       (31) b1 := 0: positive
 	lp    0x19                    ; 045B  99
 	tsim  0x08                    ; 045C  6208       negative (19 b3)?
-	jrzp  L0465                   ; 045E  3806
+	jrzp  .done                   ; 045E  3806
 	anim  0xF7                    ; 0460  60F7       yes: 19 b3 := 0
 	lp    0x31                    ; 0462  B1
 	orim  0x02                    ; 0463  6102       (31) b1 := 1: Y negative
-L0465:
+.done:
 	rtn                           ; 0465  37
 
 
@@ -1961,60 +2215,90 @@ FY_FROM_BA:
 ; The entries 047C-0490 load floatY from the fixed variables U, V, W, X, Y, Z
 ; (FB38 down to FB10, 8 bytes each), the statistics registers of CAL-mode
 ; STAT. Called from B0B:52B9, 537B.
+;
+;   Entry parameters: J = 01
+; Modified registers: (18-1F), (31) b1 = sign; Y = the address; A, B, I, P, Q,
+;                     DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_VAR_U:
 	lia   0x38                    ; 047C  0238       U at FB38
-	jrp   L0492                   ; 047E  2C13
+	jrp   FY_VAR_Z.load           ; 047E  2C13
 
 
 
 ;------------------------------------------------------------------------------
 ; $0480 - Loads floatY from the fixed variable V (FB30)
-; Called from B0B:52AD, 52E9, 5311, 5377, 5380.
+; Called from bank 0B (statistics).
+;
+;   Entry parameters: J = 01
+; Modified registers: (18-1F), (31) b1 = sign; Y = the address; A, B, I, P, Q,
+;                     DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_VAR_V:
 	lia   0x30                    ; 0480  0230       V at FB30
-	jrp   L0492                   ; 0482  2C0F
+	jrp   FY_VAR_Z.load           ; 0482  2C0F
 
 
 
 ;------------------------------------------------------------------------------
 ; $0484 - Loads floatY from the fixed variable W (FB28)
-; Called from B0B:52F3, 5373.
+; Called from bank 0B (statistics).
+;
+;   Entry parameters: J = 01
+; Modified registers: (18-1F), (31) b1 = sign; Y = the address; A, B, I, P, Q,
+;                     DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_VAR_W:
 	lia   0x28                    ; 0484  0228       W at FB28
-	jrp   L0492                   ; 0486  2C0B
+	jrp   FY_VAR_Z.load           ; 0486  2C0B
 
 
 
 ;------------------------------------------------------------------------------
 ; $0488 - Loads floatY from the fixed variable X (FB20)
-; Called from B0B:52A5, 536F.
+; Called from bank 0B (statistics).
+;
+;   Entry parameters: J = 01
+; Modified registers: (18-1F), (31) b1 = sign; Y = the address; A, B, I, P, Q,
+;                     DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_VAR_X:
 	lia   0x20                    ; 0488  0220       X at FB20
-	jrp   L0492                   ; 048A  2C07
+	jrp   FY_VAR_Z.load           ; 048A  2C07
 
 
 
 ;------------------------------------------------------------------------------
 ; $048C - Loads floatY from the fixed variable Y (FB18)
-; Called from B0B:5299, 52E5, 530D, 536B, 5384.
+; Called from bank 0B (statistics).
+;
+;   Entry parameters: J = 01
+; Modified registers: (18-1F), (31) b1 = sign; Y = the address; A, B, I, P, Q,
+;                     DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_VAR_Y:
 	lia   0x18                    ; 048C  0218       Y at FB18
-	jrp   L0492                   ; 048E  2C03
+	jrp   FY_VAR_Z.load           ; 048E  2C03
 
 
 
 ;------------------------------------------------------------------------------
 ; $0490 - Loads floatY from the fixed variable Z (FB10)
-; Called from B0B:529F, 52B3, 52CB, 52DF, 52ED, 5315, 5367, 5388.
+; Called from bank 0B (statistics).
+;
+;   Entry parameters: J = 01
+; Modified registers: (18-1F), (31) b1 = sign; Y = the address; A, B, I, P, Q,
+;                     DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FY_VAR_Z:
 	lia   0x10                    ; 0490  0210       Z at FB10
-L0492:
+.load:
 	lib   0xFB                    ; 0492  03FB       BA := FBxx
 	cal   FY_FROM_BA              ; 0494  E476       Y := the variable, sign to (31) b1
 	rtn                           ; 0496  37
@@ -2025,10 +2309,10 @@ L0492:
 ; $0497 - Counts the BCD counter 30BC-30BD up by one
 ; Four BCD digits, 30BC the high and 30BD the low byte. Called from 1551 at
 ; every key release; RND_KEYCNT (061A) turns the count into a number. Uses X
-; as scratch and relies on J = 01.
+; as scratch.
 ;
 ;   Entry parameters: J = 01
-; Modified registers: X (destroyed); A, I, P, DP
+; Modified registers: X = the old count (XL = high byte); A, I, P, DP
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 KEYCNT_INC:
@@ -2113,11 +2397,13 @@ SET_CTRL:
 
 ;------------------------------------------------------------------------------
 ; $04BF - Fills floatZ (20-27) with A5
-; The power-off marker: POWER_DOWN (04D6) and OFF_UNLESS_BRK (04E3) write it
-; before they switch off; the cold start (B0A:4171) takes all eight A5 as an
-; orderly power-off. CPU_OFF alone does not write it.
+; The power-off marker: POWER_DOWN and OFF_UNLESS_BRK write it before they
+; switch off; the cold start (B0A:4171) takes all eight A5 as an orderly
+; power-off. CPU_OFF alone does not write it.
 ;
-; Modified registers: (20-27) := A5; A = A5, I, P
+;   Entry parameters: None
+; Modified registers: (20-27) := A5; A = A5, I = 07, P = 28
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FILL_Z_A5:
 	lia   0xA5                    ; 04BF  02A5
@@ -2155,6 +2441,11 @@ PWRSW_OFF:
 ; $04D6 - Fills floatZ with A5 and switches the power off
 ; Called from 00E0, 00FF (power-on checks) and B0A:4100, 4675 (cold start).
 ; Falls into PWR_OFF_CTL.
+;
+;   Entry parameters: None
+; Modified registers: (20-27) := A5; the ports as after PORTS_RESET; A, I, P,
+;                     DP; 5F = 08
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 POWER_DOWN:
 	cal   FILL_Z_A5               ; 04D6  E4BF       (20-27) := A5
@@ -2165,9 +2456,13 @@ POWER_DOWN:
 ; $04D8 - Resets the ports and switches the power off
 ; Reached from OFF_UNLESS_BRK (04F3) and by falling through from POWER_DOWN.
 ; The OFF bit is written twice: here and again at CPU_OFF, which follows.
+;
+;   Entry parameters: None
+; Modified registers: the ports as after PORTS_RESET; A, P, DP; 5F = 08
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 PWR_OFF_CTL:
-	cal   PORTS_RESET             ; 04D8  F30E       PORTS_RESET: 5F &= 01, all lines low
+	cal   PORTS_RESET             ; 04D8  F30E       5F &= 01, all output lines low
 	lia   0x08                    ; 04DA  0208       5F := 08: OFF
 	cal   SET_CTRL                ; 04DC  E4BA
 
@@ -2185,7 +2480,7 @@ PWR_OFF_CTL:
 CPU_OFF:
 	lia   0x08                    ; 04DE  0208       5F := 08: OFF (all other bits 0)
 	cal   SET_CTRL                ; 04E0  E4BA
-L04E2:
+.ret:
 	rtn                           ; 04E2  37
 
 
@@ -2206,7 +2501,7 @@ L04E2:
 OFF_UNLESS_BRK:
 	cal   FILL_Z_A5               ; 04E3  E4BF       (20-27) := A5
 	test  0x08                    ; 04E5  6B08       ON/BRK held (TEST 08)?
-	jrnzm L04E2                   ; 04E7  2906       yes: return without switching off
+	jrnzm CPU_OFF.ret             ; 04E7  2906       yes: return without switching off
 	cal   FAR_FDD_SEND45          ; 04E9  FD6A       B0A:7C5D (J 8D): serial off, CE-140F 45
 	lidp  SAVED_R                 ; 04EB  10FF1E     FF1E := 5A: auto power-off marker
 	lia   0x5A                    ; 04EE  025A
@@ -2217,16 +2512,20 @@ OFF_UNLESS_BRK:
 
 
 ;------------------------------------------------------------------------------
-; $04F5 - Shifts the X mantissa right one digit and sets (20) := AB
+; $04F5 - Makes room above the mantissa of floatX and sets (20) := AB
 ; MANT_SHR_X moves the digit in the low nibble of 11 into the mantissa (12-17
-; one digit right) and keeps the exponent digit in 11. Called from B08:5086,
-; 508F (arithmetic, next to an ERR_CALC exit) and B0B:4638; what (20) = AB
-; means is not traced.
+; one digit right), so that rounding can carry into a spare top digit. (20)
+; starts the digit counts of the number formatting: high nibble A = 10, from
+; which B08:50A6 and B0B:4654 subtract the exponent, low nibble B = 11; B0B:4667
+; takes one off both for every trailing zero dropped. Called from B08:5086,
+; 508F (MDF) and B0B:4638 (CAL_FORMAT).
 ;
-; Modified registers: (11-17), (20) := AB; A, I, P
+;   Entry parameters: floatX
+; Modified registers: (11-17), (20) := AB; A, I = 06, P = 11
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FX_SHR_AB:
-	lp    0x20                    ; 04F5  A0         (20) := AB
+	lp    0x20                    ; 04F5  A0         (20) := AB: digit counts 10 and 11
 	anim  0x00                    ; 04F6  6000
 	orim  0xAB                    ; 04F8  61AB
 	cal   MANT_SHR_X              ; 04FA  E10F       11 low digit into the mantissa
@@ -2240,6 +2539,7 @@ FX_SHR_AB:
 ; nibble, see CALC_PAR_PTR). Called from B0B:45F0 (NC: the ( ) mark, 307C
 ; b2, is shown) and B0B:5164.
 ;
+;   Entry parameters: J = 01
 ; Modified registers: C = all nine counts 0; NC: A = the first count not 0;
 ;                     X, B, P, Q, DP
 ;   Error conditions: None
@@ -2249,13 +2549,13 @@ PAREN_TST:
 	lib   0xFE                    ; 04FF  03FE
 	cal   LD_X_BA1                ; 0501  E3A6       X := FDFF
 	lib   0x08                    ; 0503  0308       9 bytes FE00-FE08
-L0505:
+.next_level:
 	ixl                           ; 0505  24
 	cpia  0x01                    ; 0506  6701       count 0?
-	jrncp L050D                   ; 0508  2A04       no: NC, A = count
+	jrncp .done                   ; 0508  2A04       no: NC, A = count
 	decb                          ; 050A  C3         next level; C after the ninth
-	jrncm L0505                   ; 050B  2B07
-L050D:
+	jrncm .next_level             ; 050B  2B07
+.done:
 	rtn                           ; 050D  37
 
 
@@ -2283,10 +2583,10 @@ CALC_PUSH:
 	cpia  0x08                    ; 0514  6708       8 levels already?
 	jpnc  ERR_CALMODE             ; 0516  7D0D97     yes: CAL-mode error, (36)/(37) := 0
 	cpia  0x00                    ; 0519  6700       n = 0: Y not yet a level
-	jrzp  L0521                   ; 051B  3805
+	jrzp  .level_up               ; 051B  3805
 	cal   CALC_SLOT               ; 051D  E54A       BA := slot n
 	cal   FY_TO_BA                ; 051F  E471       slot n := Y with its operator
-L0521:
+.level_up:
 	lp    0x36                    ; 0521  B6         n + 1
 	adim  0x01                    ; 0522  7001
 
@@ -2295,6 +2595,11 @@ L0521:
 ;------------------------------------------------------------------------------
 ; $0524 - Copies floatX to the top and makes the keyed operator pending
 ; The tail of CALC_PUSH without storing a level. Called from B0B:4FC0.
+;
+;   Entry parameters: X = new operand, (37) high nibble = keyed operator
+; Modified registers: Y := X, (31) b1 := (31) b0; (37) := keyed operator in the
+;                     low nibble; A, I, P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_PUSH_X:
 	cal   MV_X_TO_Y               ; 0524  E1E6       top Y := X
@@ -2321,8 +2626,8 @@ CALC_POP:
 	cal   CALC_DEPTH              ; 052D  E596       A := n
 	sbia  0x01                    ; 052F  7501       n - 1
 	exam                          ; 0531  DB         (36) := n - 1 (whole byte)
-	jrzp  L0548                   ; 0532  3815       n was 1: nothing below the top, NC
-	jrcp  L0546                   ; 0534  3A11       n was 0: (36) := 0, NC
+	jrzp  .ret_nc                 ; 0532  3815       n was 1: nothing below the top, NC
+	jrcp  .clear_depth            ; 0534  3A11       n was 0: (36) := 0, NC
 	cal   CALC_SLOT               ; 0536  E54A       BA := slot n - 1
 	cal   FY_FROM_BA              ; 0538  E476       Y := slot, sign to (31) b1
 	lp    0x19                    ; 053A  99         A := its operator (19 b0-b3)
@@ -2334,9 +2639,9 @@ CALC_POP:
 	orma                          ; 0543  47
 	sc                            ; 0544  D0         C: popped
 	rtn                           ; 0545  37
-L0546:
+.clear_depth:
 	anim  0x00                    ; 0546  6000       (36) := 0
-L0548:
+.ret_nc:
 	rc                            ; 0548  D1
 	rtn                           ; 0549  37
 
@@ -2344,23 +2649,25 @@ L0548:
 
 ;------------------------------------------------------------------------------
 ; $054A - Addresses CAL-mode operand slot n (BA := FE20 + 8 (n - 1))
-; n = (36) low nibble, 1-7 (n = 0 would wrap round to FE18). Called from 051D,
-; 0536.
+; n = (36) low nibble, 1-7 (n = 0 would wrap round to FE18). Called from
+; CALC_PUSH and CALC_POP.
 ;
-; Modified registers: BA = slot address; P
+;   Entry parameters: (36) low nibble = n
+; Modified registers: BA = slot address; P = 03 (36 for n = 1), Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_SLOT:
 	lp    0x36                    ; 054A  B6         A := n ((36) low)
 	ldm                           ; 054B  59
 	ania  0x0F                    ; 054C  640F
 	lib   0x20                    ; 054E  0320       first slot FE20
-L0550:
+.next_slot:
 	deca                          ; 0550  43
-	jrzp  L0558                   ; 0551  3806       n counted down?
-	lp    0x03                    ; 0553  83
-	adim  0x08                    ; 0554  7008       no: next slot, 8 bytes on
-	jrm   L0550                   ; 0556  2D07
-L0558:
+	jrzp  .found                  ; 0551  3806       n counted down: B = low byte
+	lp    0x03                    ; 0553  83         no: next slot, 8 bytes on
+	adim  0x08                    ; 0554  7008
+	jrm   .next_slot              ; 0556  2D07
+.found:
 	exab                          ; 0558  DA         A := slot low byte
 	lib   0xFE                    ; 0559  03FE
 	rtn                           ; 055B  37
@@ -2376,27 +2683,29 @@ L0558:
 ; operator ((37) high nibble). Called from B0B:4FC4, 516C. Clears the high
 ; nibble of (36).
 ;
+;   Entry parameters: (36), (37), J = 01
 ; Modified registers: C: push the keyed operator; NC: evaluate the pending one
 ;                     first (Z: same rank); A, B, X, P, Q, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_PREC:
 	lp    0x36                    ; 055C  B6         n := (36) low only
 	anim  0x0F                    ; 055D  600F
-	jrzp  L0567                   ; 055F  3807       no level: C
+	jrzp  .push                   ; 055F  3807       no level: C
 	cal   CALC_PAR_DEC            ; 0561  E57D       parenthesis count - 1
-	jrcp  L0569                   ; 0563  3A05       it was 0: compare the operators
-	cal   CALC_PAR_INC            ; 0565  E583       count back
-L0567:
+	jrcp  .compare                ; 0563  3A05       it was 0: compare the operators
+	cal   CALC_PAR_INC            ; 0565  E583       no: count back up
+.push:
 	sc                            ; 0567  D0         C: push, nothing to evaluate
 	rtn                           ; 0568  37
-L0569:
+.compare:
 	cal   CALC_PAR_INC            ; 0569  E583       count back from FF to 0
 	cal   CALC_OP                 ; 056B  E593       A := pending operator
 	oria  0x01                    ; 056D  6501       rank: op | 1
 	tsia  0x04                    ; 056F  6604       op b2 set?
-	jrzp  L0575                   ; 0571  3803
+	jrzp  .rank_done              ; 0571  3803
 	oria  0x02                    ; 0573  6502       yes: op | 3
-L0575:
+.rank_done:
 	swp                           ; 0575  58         rank in the high nibble
 	exab                          ; 0576  DA         B := rank
 	ldm                           ; 0577  59         A := keyed operator ((37) high)
@@ -2409,9 +2718,11 @@ L0575:
 
 ;------------------------------------------------------------------------------
 ; $057D - Counts the parentheses of CAL-mode level n down
-; Called from 0561, B0B:517C (a closing parenthesis).
+; Called from CALC_PREC (0561) and B0B:517C (a closing parenthesis).
 ;
-; Modified registers: C: the count was 0 (now FF); A, B, X, P, Q, DP
+;   Entry parameters: (36) low nibble = n, J = 01
+; Modified registers: C: the count was 0 (now FF); A = new count, B, X, P, Q, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_PAR_DEC:
 	cal   CALC_PAR_PTR            ; 057D  E58B
@@ -2423,10 +2734,12 @@ CALC_PAR_DEC:
 
 ;------------------------------------------------------------------------------
 ; $0583 - Counts the parentheses of CAL-mode level n up
-; Called from 0565, 0569, B0B:513C (an opening parenthesis; NZ there is the
-; CAL-mode error), 5181.
+; Called from CALC_PREC (0565, 0569) and B0B:513C (an opening parenthesis; NZ
+; there is the CAL-mode error), 5181.
 ;
-; Modified registers: NZ: the count reached 16; A, B, X, P, Q, DP
+;   Entry parameters: (36) low nibble = n, J = 01
+; Modified registers: NZ: the count reached 16; A = new count, B, X, P, Q, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_PAR_INC:
 	cal   CALC_PAR_PTR            ; 0583  E58B
@@ -2439,9 +2752,11 @@ CALC_PAR_INC:
 
 ;------------------------------------------------------------------------------
 ; $058B - Reads the parenthesis count of CAL-mode level n (FE00 + n)
-; Called from 057D, 0583.
+; Called from CALC_PAR_DEC and CALC_PAR_INC.
 ;
+;   Entry parameters: (36) low nibble = n, J = 01
 ; Modified registers: A = count, X = DP = FE00 + n; B, P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_PAR_PTR:
 	cal   CALC_DEPTH              ; 058B  E596       A := n
@@ -2454,25 +2769,29 @@ CALC_PAR_PTR:
 
 ;------------------------------------------------------------------------------
 ; $0593 - Gets the pending CAL-mode operator (A := (37) low nibble)
-; Called from 050E, 056B.
+; Called from CALC_PUSH and CALC_PREC.
 ;
+;   Entry parameters: (37)
 ; Modified registers: A; P = 37
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_OP:
 	lp    0x37                    ; 0593  B7
-	jrp   L0597                   ; 0594  2C02
+	jrp   CALC_DEPTH.low_nibble   ; 0594  2C02
 
 
 
 ;------------------------------------------------------------------------------
 ; $0596 - Gets the CAL-mode operand level n (A := (36) low nibble)
-; Called from 0512, 052D, 058B.
+; Called from CALC_PUSH, CALC_POP and CALC_PAR_PTR.
 ;
+;   Entry parameters: (36)
 ; Modified registers: A; P = 36
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_DEPTH:
 	lp    0x36                    ; 0596  B6
-L0597:
+.low_nibble:
 	ldm                           ; 0597  59
 	ania  0x0F                    ; 0598  640F
 	rtn                           ; 059A  37
@@ -2481,20 +2800,23 @@ L0597:
 
 ;------------------------------------------------------------------------------
 ; $059B - Starts a new number entry in CAL mode (floatX := 0)
-; Unless (35) b2 is set and b1 clear (then C and nothing changes) it clears
-; floatX, (20), (32) b0 and (35) b0, b1, b4 and sets (35) b2. The meaning of
-; these bits in CAL mode is not traced. Called from B0B:4AA6, 4B8C, 4C33; the
-; callers go on with TSIM/ORIM on (35).
+; (35) b2 = floatX holds a value, b1 = the next digit starts a new number. With
+; b2 set and b1 clear an entry is in progress: C, and nothing changes.
+; Otherwise floatX, (20) and (32) b0 are cleared, (35) b0 (exponent keyed), b4
+; (point keyed) and b1 as well, and (35) b2 is set. Called from B0B:4AA6, 4B8C,
+; 4C33; the callers go on with TSIM/ORIM on (35).
 ;
-; Modified registers: NC: X = 0, (20), (32), (35) as above; C: nothing;
-;                     P = 35 on return; A, I
+;   Entry parameters: (35)
+; Modified registers: NC: X = 0, (20), (32), (35) as above, A, I; C: nothing;
+;                     P = 35 in both cases
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_NEWNUM:
 	lp    0x35                    ; 059B  B5         (35) b2 set?
 	tsim  0x04                    ; 059C  6204
-	jrnzp L05AF                   ; 059E  2810       yes: look at b1
-L05A0:
-	cal   CLR_X                   ; 05A0  E14F       X := 0, sign +
+	jrnzp .test_b1                ; 059E  2810       yes: look at b1
+.clear:
+	cal   CLR_X                   ; 05A0  E14F       new number: X := 0, sign +
 	lp    0x20                    ; 05A2  A0
 	anim  0x00                    ; 05A3  6000       (20) := 0
 	lp    0x32                    ; 05A5  B2
@@ -2504,38 +2826,56 @@ L05A0:
 	orim  0x04                    ; 05AB  6104       (35) b2 := 1
 	rc                            ; 05AD  D1         NC: cleared
 	rtn                           ; 05AE  37
-L05AF:
+.test_b1:
 	tsim  0x02                    ; 05AF  6202       b2 and b1 set: clear as well
-	jrnzm L05A0                   ; 05B1  2912
-L05B3:
-	sc                            ; 05B3  D0         C: nothing done
+	jrnzm .clear                  ; 05B1  2912       both: new number; b1 clear: entry goes on
+
+
+
+;------------------------------------------------------------------------------
+; $05B3 - Returns C (shared exit)
+; The C exit of CALC_NEWNUM, CALC_TST_36B4 and CALC_TST_32B3.
+;
+;   Entry parameters: None
+; Modified registers: C
+;   Error conditions: None
+;------------------------------------------------------------------------------
+RET_C:
+	sc                            ; 05B3  D0         C: entry goes on, or test failed
 	rtn                           ; 05B4  37
 
 
 
 ;------------------------------------------------------------------------------
-; $05B5 - Tests (36) b4 and (32) b3 (CAL mode)
-; Called from B0B:4C2E. 05BA is the second half alone (called from B0B:4B87,
-; 4C79, 4F5F, 5146, 5185).
+; $05B5 - Tests for HEX mode while a number is keyed in (CAL mode)
+; (36) b4 = a result is shown, (32) b3 = HEX mode. Called from B0B:4C2E, where
+; HEX was handled before, so that it always gets C.
 ;
-;        Entry points: 05BA = C if (32) b3 is clear, NC if set
+;       Entry points: 05BA = CALC_TST_32B3, HEX mode alone
+;   Entry parameters: (32), (36)
 ; Modified registers: NC: (36) b4 clear and (32) b3 set; otherwise C; P
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_TST_36B4:
 	lp    0x36                    ; 05B5  B6         (36) b4 set: C
 	tsim  0x10                    ; 05B6  6210
-	jrnzm L05B3                   ; 05B8  2906
+	jrnzm RET_C                   ; 05B8  2906
 
 
 
 ;------------------------------------------------------------------------------
-; $05BA - Tests (32) b3: C if clear, NC if set
+; $05BA - Tests for HEX mode (CAL mode): NC if (32) b3 is set, C if clear
+; Called from B0B:4B87, 4C79, 4F5F, 5146, 5185.
+;
+;   Entry parameters: (32)
+; Modified registers: NC: HEX mode; C: not; P = 32
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CALC_TST_32B3:
-	lp    0x32                    ; 05BA  B2         (32) b3 clear: C
+	lp    0x32                    ; 05BA  B2         HEX mode ((32) b3)? no: C
 	tsim  0x08                    ; 05BB  6208
-	jrzm  L05B3                   ; 05BD  390B
-	rc                            ; 05BF  D1         b3 set: NC
+	jrzm  RET_C                   ; 05BD  390B
+	rc                            ; 05BF  D1         yes: NC
 	rtn                           ; 05C0  37
 
 
@@ -2554,12 +2894,12 @@ CALC_TST_32B3:
 ;   Entry parameters: X = raw result (digits from 11 low nibble to 17),
 ;                     sign in (31) b0
 ; Modified registers: NC: X normalised or 0 (X = 0 also clears (31) b0);
-;                     A, I, P
+;                     A, I, P, Q
 ;   Error conditions: overflow: C and (34) = 02, returned past this caller
 ;------------------------------------------------------------------------------
 FX_NORM:
 	cal   MANT_ZERO_X             ; 05C1  E12F       mantissa 0?
-	jrcp  L05F1                   ; 05C3  3A2D       yes: X := 0
+	jrcp  FX_NORM_NZ.underflow    ; 05C3  3A2D       yes: X := 0
 
 
 
@@ -2567,64 +2907,69 @@ FX_NORM:
 ; $05C5 - Normalises floatX known not to be 0
 ; Skips the zero test of FX_NORM; with a zero mantissa and no carry digit the
 ; shift loop would not end. Called from B08:5363.
+;
+;   Entry parameters: as FX_NORM, X not 0
+; Modified registers: as FX_NORM
+;   Error conditions: overflow: as FX_NORM
 ;------------------------------------------------------------------------------
 FX_NORM_NZ:
 	lp    0x11                    ; 05C5  91         carry digit in 11?
 	tsim  0x0F                    ; 05C6  620F
-	jrzp  L05F5                   ; 05C8  382C       no: shift left until normalised
+	jrzp  .shift_left             ; 05C8  382C       no: shift left until normalised
 	lia   0x10                    ; 05CA  0210       exponent + 1
 	lii   0x01                    ; 05CC  0001
 	adn                           ; 05CE  0C
 	lp    0x11                    ; 05CF  91
 	lii   0x06                    ; 05D0  0006
 	srw                           ; 05D2  1C         mantissa one digit right
-	lp    0x11                    ; 05D3  91
+	lp    0x11                    ; 05D3  91         11: exponent digit back high, low := 0
 	ldm                           ; 05D4  59
 	swp                           ; 05D5  58
-	exam                          ; 05D6  DB         11: exponent digit back high, sign 0
-L05D7:
+	exam                          ; 05D6  DB
+.check_exp:
 	lp    0x10                    ; 05D7  90
 	tsim  0xF0                    ; 05D8  62F0       exponent hundreds digit 0?
-	jrzp  L05F3                   ; 05DA  3818       yes: in range
+	jrzp  .ret_nc                 ; 05DA  3818       yes: in range
 	ldm                           ; 05DC  59
 	ania  0xF0                    ; 05DD  64F0
 	cpia  0x10                    ; 05DF  6710       1xx: exponent 100 or more
 	jpz   ERR_CALC                ; 05E1  7E0D60     overflow: ERROR 2
 	cpia  0x80                    ; 05E4  6780       8xx: below -100
-	jrzp  L05F1                   ; 05E6  380A
+	jrzp  .underflow              ; 05E6  380A
 	tsim  0x0F                    ; 05E8  620F       9xx: 910-999 (-90..-1)?
-	jrnzp L05F3                   ; 05EA  2808       in range
-	incp                          ; 05EC  50
-	tsim  0xF0                    ; 05ED  62F0       901-909?
-	jrnzp L05F3                   ; 05EF  2803
-L05F1:
+	jrnzp .ret_nc                 ; 05EA  2808       in range
+	incp                          ; 05EC  50         901-909 (-99..-91): in range; 900: -100
+	tsim  0xF0                    ; 05ED  62F0
+	jrnzp .ret_nc                 ; 05EF  2803
+.underflow:
 	cal   CLR_X                   ; 05F1  E14F       underflow: X := 0
-L05F3:
+.ret_nc:
 	rc                            ; 05F3  D1         NC: done
 	rtn                           ; 05F4  37
-L05F5:
+.shift_left:
 	lp    0x12                    ; 05F5  92         first digit not 0?
 	tsim  0xF0                    ; 05F6  62F0
-	jrnzm L05D7                   ; 05F8  2922       yes: normalised, check the exponent
+	jrnzm .check_exp              ; 05F8  2922       yes: normalised, check the exponent
 	lp    0x17                    ; 05FA  97
 	lii   0x05                    ; 05FB  0005
 	slw                           ; 05FD  1D         mantissa one digit left
 	lii   0x01                    ; 05FE  0001
 	lia   0x10                    ; 0600  0210
 	sbn                           ; 0602  0D         exponent - 1
-	jrm   L05F5                   ; 0603  2D0F
+	jrm   .shift_left             ; 0603  2D0F
 
 
 
 ;------------------------------------------------------------------------------
 ; $0605 - Stores floatX as the RND seed, X := 0.mantissa of it
-; The seed lives in 3098-309F. After the swap 060C reads the stored value back
-; with exponent -1 and sign +, so X = 0.ddddddddddgg (10 mantissa digits and
-; the 2 guard digits). Called from B08:5101, 5123 (RND) and B0A:4144 (cold
-; start).
+; The seed lives in 3098-309F. After the swap RND_SEED_GET reads the stored
+; value back with exponent -1 and sign +, so X = 0.dddddddddddd (10 mantissa
+; digits and the 2 guard digits). Called from B08:5101, 5123 (RND) and B0A:4144
+; (cold start).
 ;
-;        Entry points: RND_SEED_GET (060C) = X := the seed as 0.mantissa
-; Modified registers: (3098-309F) := X; X = 0.mantissa; I, P, DP
+;   Entry parameters: floatX
+; Modified registers: (3098-309F) := X; X = 0.mantissa; A, I = 07, P = 11, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 RND_SEED_SET:
 	lidp  0x3098                  ; 0605  103098     RND seed
@@ -2636,15 +2981,31 @@ RND_SEED_SET:
 
 ;------------------------------------------------------------------------------
 ; $060C - Loads the RND seed into floatX as 0.mantissa
-; Called from B08:50F1, 5105. Does not load I: it relies on I = 07 from the
-; caller (B08:50EF MV_X_TO_Y, 5103 MV_X_TO_W, both ending LII 07, MVW; on
-; the fall-through from RND_SEED_SET the EXWD keeps I = 07).
+; Does not load I: both callers come from a register move that leaves I = 07
+; (B08:50F1 after MV_X_TO_Y or ONE_Y, 5105 after MV_X_TO_W), and on the
+; fall-through from RND_SEED_SET the EXWD keeps it.
+;
+;   Entry parameters: I = 07
+; Modified registers: X = 0.mantissa; A, P = 11, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 RND_SEED_GET:
 	lidp  0x3098                  ; 060C  103098
 	lp    0x10                    ; 060F  90
-L0610:
-	mvwd                          ; 0610  18         X := the seed
+
+
+
+;------------------------------------------------------------------------------
+; $0610 - Loads I + 1 bytes at DP into X from P on, exponent -1
+; The common tail of RND_SEED_GET and RND_KEYCNT: (10) := 99, (11) := 90
+; make X = 0.mantissa, sign +.
+;
+;   Entry parameters: P, DP, I = bytes - 1
+; Modified registers: X; A = old (11), P = 11, DP
+;   Error conditions: None
+;------------------------------------------------------------------------------
+FRAC_FROM_DP:
+	mvwd                          ; 0610  18         X := the bytes
 	lp    0x10                    ; 0611  90
 	lia   0x99                    ; 0612  0299       exponent 99 9: -1
 	exam                          ; 0614  DB
@@ -2658,25 +3019,28 @@ L0610:
 ;------------------------------------------------------------------------------
 ; $061A - Makes floatX = 0.CCCC from the key counter 30BC-30BD
 ; The counter that KEYCNT_INC advances at each key release, as a fraction.
-; Called from B08:50E5 (RANDOM?).
+; Called from B08:50E5 (RANDOM); not normalised.
 ;
-; Modified registers: X = 0.CCCC; (31) b0 := 0; A, I, P, DP
+;   Entry parameters: None
+; Modified registers: X = 0.CCCC; (31) b0 := 0; A, I = 01, P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 RND_KEYCNT:
 	cal   CLR_X                   ; 061A  E14F       X := 0
 	lidp  0x30BC                  ; 061C  1030BC     the key counter
 	lp    0x12                    ; 061F  92         2 bytes into 12-13, then exponent -1
 	lii   0x01                    ; 0620  0001
-	jrm   L0610                   ; 0622  2D13
+	jrm   FRAC_FROM_DP            ; 0622  2D13
 
 
 
 ;------------------------------------------------------------------------------
 ; $0624 - Loads 0.6 into floatY
-; The minutes/seconds factor of the DMS/DEG conversion? (B08:55F2, 55FE, 5612,
-; 5628).
+; The minutes/seconds factor of DMS (B08:55F2, 55FE) and DEG (5612, 5628).
 ;
-; Modified registers: Y = 0.6, (31) b1 := 0; A, I, P
+;   Entry parameters: None
+; Modified registers: Y = 0.6, (31) b1 := 0; A = 00, I = 07, P = 18
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_06_Y:
 	cal   CLR_Y                   ; 0624  E143       Y := 0, sign +
@@ -2696,19 +3060,20 @@ LD_06_Y:
 ; Whole bytes are swapped from the end; for even A the first byte is split:
 ; its low digit goes from Y to X, Y keeps its high digit and X's own byte is
 ; lost (the caller has cleared X). (30) b0 holds the parity. Called from
-; SPLIT_INT (0696).
+; SPLIT_0_01 (0696).
 ;
 ;   Entry parameters: A = digits - 1 (0-11)
-; Modified registers: (12-17), (1A-1F); (30) b0; A, I, J := 01, P, Q
+; Modified registers: (12-17), (1A-1F); (30) b0; A, B (even A), I, J := 01, P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SWAP_DIGITS:
 	lp    0x30                    ; 0630  B0
 	anim  0xFE                    ; 0631  60FE       (30) b0 := 0
 	rc                            ; 0633  D1
 	sr                            ; 0634  D2         A := A / 2, C = A odd
-	jrncp L0639                   ; 0635  2A03
+	jrncp .bytes                  ; 0635  2A03
 	orim  0x01                    ; 0637  6101       (30) b0 := 1: A odd, whole bytes
-L0639:
+.bytes:
 	lp    0x00                    ; 0639  80
 	exam                          ; 063A  DB         I := A / 2: bytes - 1
 	ldm                           ; 063B  59
@@ -2723,11 +3088,11 @@ L0639:
 	lij   0x01                    ; 0646  0101
 	tsim  0x01                    ; 0648  6201       A odd: whole bytes only?
 	stp                           ; 064A  30         P := first Y byte
-	jrzp  L0650                   ; 064B  3804       no: split the first byte
+	jrzp  .split_byte             ; 064B  3804       no: split the first byte
 	exw                           ; 064D  09         swap I + 1 whole bytes
 	pop                           ; 064E  5B
 	rtn                           ; 064F  37
-L0650:
+.split_byte:
 	ldm                           ; 0650  59         keep the Y byte
 	exab                          ; 0651  DA
 	anim  0x0F                    ; 0652  600F       low digit moves to X
@@ -2746,19 +3111,19 @@ L0650:
 ; Y := X, then the digits behind the decimal point are moved from Y to X and X
 ; gets Y's exponent and is normalised. With exponent E >= 11 X becomes 0 (at
 ; E = 10 only the last guard digit is fraction); with E < 0 the whole number
-; goes to X and Y's mantissa is 0. Both keep the sign. Called from B08:5158,
-; 528B, 5332, 5503, 550E, 55EE, 561C (INT?, DMS/DEG? ...) and B0B:4C63,
-; 4DBE, 50B0.
+; goes to X and Y's mantissa is 0. Both keep the sign, but X = 0 is always
+; positive. Called from bank 08 (INT, n!, DMS, DEG ...) and bank 0B (HEX).
 ;
-;        Entry points: SPLIT_0_01 (0662) cuts after the second decimal instead
+;       Entry points: 0662 = SPLIT_0_01, cut after the second decimal
 ;   Entry parameters: X = number, sign in (31) b0
-; Modified registers: Y = integer part, X = fraction; (31) b1; (30) b0; A, B,
-;                     I, J, P, Q
+; Modified registers: NC: Y = integer part, X = fraction;
+;                     (31) b0, b1; (30) b0; A, B, I, J = 01 or kept, P, Q
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SPLIT_INT:
 	cal   MV_X_TO_Y               ; 065C  E1E6       Y := X
 	cal   EXP_DEC_X               ; 065E  E181       e' := E - 1
-	jrp   L0666                   ; 0660  2C05       to the common part
+	jrp   SPLIT_0_01.cut          ; 0660  2C05       to the common part
 
 
 
@@ -2766,6 +3131,10 @@ SPLIT_INT:
 ; $0662 - Splits floatX after the second decimal (Y) and the rest (X)
 ; SPLIT_INT with e' = E + 1: two more digits stay in Y, X = the part below
 ; 0.01 (E >= 9: X = 0). Called from B08:55FA, 560E (DMS/DEG?).
+;
+;   Entry parameters: X = number, sign in (31) b0
+; Modified registers: Y = number cut after 2 decimals, X = the rest; others as
+;                     SPLIT_INT
 ;------------------------------------------------------------------------------
 SPLIT_0_01:
 	cal   MV_X_TO_Y               ; 0662  E1E6       Y := X
@@ -2773,30 +3142,30 @@ SPLIT_0_01:
 
 ; Common part: e' (X's exponent after the entry) decides the cut; 10 - e'
 ; digits go to X, none for e' >= 10, all for e' < -1.
-L0666:
+.cut:
 	cal   CLRMANT_X               ; 0666  E15F       X mantissa := 0, X sign nibble 0
 	lp    0x10                    ; 0668  90
 	ldm                           ; 0669  59
 	ania  0xF0                    ; 066A  64F0
 	cpia  0x90                    ; 066C  6790       e' negative?
-	jrnzp L0684                   ; 066E  2815       no: 0-99
+	jrnzp .exp_pos                ; 066E  2815       no: e' >= 0
 	cal   EXP_INC_X               ; 0670  E176       e' + 1
 	lp    0x10                    ; 0672  90
 	ldm                           ; 0673  59
 	ania  0xF0                    ; 0674  64F0
 	cpia  0x90                    ; 0676  6790       still negative (e' < -1)?
 	lia   0x0A                    ; 0678  020A       A := 10: e' = -1, move 11 digits
-	jrnzp L0696                   ; 067A  281B       move 11 digits
+	jrnzp .swap                   ; 067A  281B
 	lp    0x12                    ; 067C  92         e' < -1: all of the number is fraction
 	liq   0x1A                    ; 067D  131A
 	lii   0x05                    ; 067F  0005
 	exw                           ; 0681  09         X mantissa <-> Y mantissa
-	jrp   L0698                   ; 0682  2C15
-L0684:
+	jrp   .exp_back               ; 0682  2C15
+.exp_pos:
 	cpia  0x10                    ; 0684  6710       e' >= 100: no fraction
-	jrzp  L0698                   ; 0686  3811
+	jrzp  .exp_back               ; 0686  3811
 	tsim  0x0F                    ; 0688  620F       e' = 10-99: no fraction
-	jrnzp L0698                   ; 068A  280D
+	jrnzp .exp_back               ; 068A  280D
 	lp    0x11                    ; 068C  91         A := e' (0-9)
 	ldm                           ; 068D  59
 	ania  0xF0                    ; 068E  64F0
@@ -2805,9 +3174,9 @@ L0684:
 	lp    0x03                    ; 0693  83
 	sbm                           ; 0694  45         B := 9 - e'
 	ldm                           ; 0695  59         A := 9 - e': move 10 - e' digits
-L0696:
+.swap:
 	cal   SWAP_DIGITS             ; 0696  E630
-L0698:
+.exp_back:
 	cal   EXP_Y_TO_X              ; 0698  E22C       X exponent := Y exponent
 	cal   FX_NORM                 ; 069A  E5C1       normalise the fraction
 	rtn                           ; 069C  37
@@ -2827,20 +3196,18 @@ ANGLE_FACT:
 	cal   CLR_Y                   ; 069D  E143       Y := 0
 	lidp  LCD_STAT_7C             ; 069F  10307C     angle marks
 	tsid  0x08                    ; 06A2  D608       RAD mark (307C b3)?
-	jrnzp L06A8                   ; 06A4  2803
+	jrnzp .not_deg                ; 06A4  2803
 	rc                            ; 06A6  D1         no: DEG, NC
 	rtn                           ; 06A7  37
-L06A8:
+.not_deg:
 	tsid  0x10                    ; 06A8  D610       G mark too (307C b4)?
-	jrnzp L06B0                   ; 06AA  2805
+	jrnzp .grad                   ; 06AA  2805
 	cal   LD_180PI_Y              ; 06AC  E78A       no: RAD, Y := 180/pi
 	sc                            ; 06AE  D0
 	rtn                           ; 06AF  37
 
 ; GRAD: Y (still 0 from CLR_Y) := 0.9 by ORing in the digits.
-; *** PC-140x-ROM-Routines l.213 (Hrast) lists 06B0 as "0.9 into Y"; it is
-; only the branch target of 06AA and gives 0.9 only when Y is 0.
-L06B0:
+.grad:
 	lp    0x18                    ; 06B0  98         exponent 99 9: -1
 	orim  0x99                    ; 06B1  6199
 	incp                          ; 06B3  50
@@ -2864,26 +3231,26 @@ L06B0:
 YEXP_LOG:
 	lp    0x18                    ; 06BB  98         exponent hundreds digit 0?
 	tsim  0xF0                    ; 06BC  62F0
-	jrnzp L06DA                   ; 06BE  281B       no: out of range
+	jrnzp .out_of_range           ; 06BE  281B       no: out of range
 	ldm                           ; 06C0  59         A := two high exponent digits
 	lp    0x19                    ; 06C1  99
 	cpia  0x01                    ; 06C2  6701       10-19?
-	jrnzp L06D1                   ; 06C4  280C
+	jrnzp .below_10               ; 06C4  280C
 	ldm                           ; 06C6  59         A := low exponent digit
 	ania  0xF0                    ; 06C7  64F0
 	cpia  0x30                    ; 06C9  6730       13 or more?
-	jrncp L06DA                   ; 06CB  2A0E
+	jrncp .out_of_range           ; 06CB  2A0E
 	swp                           ; 06CD  58         A := 10 + digit (10-12)
 	adia  0x0A                    ; 06CE  740A
 	rtn                           ; 06D0  37
-L06D1:
+.below_10:
 	cpia  0x00                    ; 06D1  6700       0-9?
-	jrnzp L06DA                   ; 06D3  2806
+	jrnzp .out_of_range           ; 06D3  2806
 	ldm                           ; 06D5  59         A := e
 	swp                           ; 06D6  58
 	ania  0x0F                    ; 06D7  640F
 	rtn                           ; 06D9  37
-L06DA:
+.out_of_range:
 	lia   0x0E                    ; 06DA  020E       out of range: 0E
 	rtn                           ; 06DC  37
 
@@ -2900,15 +3267,15 @@ L06DA:
 YEXP_ATN:
 	lp    0x18                    ; 06DD  98         two high exponent digits 00?
 	tsim  0xFF                    ; 06DE  62FF
-	jrnzp L06EC                   ; 06E0  280B       no: 7
+	jrnzp .out_of_range           ; 06E0  280B       no: 7
 	lp    0x19                    ; 06E2  99         low exponent digit
 	ldm                           ; 06E3  59
 	ania  0xF0                    ; 06E4  64F0
 	cpia  0x80                    ; 06E6  6780       8 or 9?
-	jrncp L06EC                   ; 06E8  2A03
+	jrncp .out_of_range           ; 06E8  2A03
 	swp                           ; 06EA  58         no: A := e
 	rtn                           ; 06EB  37
-L06EC:
+.out_of_range:
 	lia   0x07                    ; 06EC  0207       7
 	rtn                           ; 06EE  37
 
@@ -2938,8 +3305,9 @@ CLR_YW_MANT:
 ; digits in 19 and 21 are kept (only 21's is cleared for the add; for n < 2
 ; the block starts at 19, whose exponent digit is added along and put back).
 ; For odd n, Z is shifted one digit right first (Z stays shifted). A carry
-; or borrow out of the added bytes runs on to 19. Called from B08:591E, 5955,
-; 59B8.
+; or borrow out of the added bytes runs on to 19. With n < 2 a carry out of 19
+; itself would give I = FF at 072E (*** ? not seen to happen). Called from
+; B08:591E, 5955, 59B8.
 ;
 ;        Entry points: Y_SUB_ZSHR (06FC) subtracts
 ;   Entry parameters: (20) high digit = n; Y, Z
@@ -2949,7 +3317,7 @@ CLR_YW_MANT:
 Y_ADD_ZSHR:
 	lp    0x30                    ; 06F7  B0
 	orim  0x08                    ; 06F8  6108       (30) b3 := 1: add
-	jrp   L06FF                   ; 06FA  2C04
+	jrp   Y_SUB_ZSHR.common       ; 06FA  2C04
 
 
 
@@ -2960,7 +3328,7 @@ Y_ADD_ZSHR:
 Y_SUB_ZSHR:
 	lp    0x30                    ; 06FC  B0         (30) b3 := 0: subtract
 	anim  0xF7                    ; 06FD  60F7
-L06FF:
+.common:
 	lp    0x21                    ; 06FF  A1
 	ldm                           ; 0700  59
 	anim  0x0F                    ; 0701  600F       Z: keep the exponent digit aside
@@ -2969,10 +3337,10 @@ L06FF:
 	lp    0x20                    ; 0706  A0
 	lii   0x06                    ; 0707  0006       7 bytes 21-27
 	tsim  0x10                    ; 0709  6210       n odd?
-	jrzp  L070F                   ; 070B  3803
+	jrzp  .shifted                ; 070B  3803
 	lp    0x21                    ; 070D  A1
 	srw                           ; 070E  1C         yes: Z one digit right
-L070F:
+.shifted:
 	lp    0x20                    ; 070F  A0
 	ldm                           ; 0710  59         A := n
 	swp                           ; 0711  58
@@ -2991,10 +3359,10 @@ L070F:
 	lp    0x30                    ; 0721  B0
 	tsim  0x08                    ; 0722  6208       add?
 	lp    0x1F                    ; 0724  9F
-	jrzp  L0747                   ; 0725  3821
+	jrzp  .sub                    ; 0725  3821
 	adw                           ; 0727  0E         Y(..1F) += Z(21..)
-L0728:
-	jrncp L073E                   ; 0728  2A15       no carry out: done
+.carry_test:
+	jrncp .exp_back               ; 0728  2A15       no carry out: done
 	ldp                           ; 072A  20         carry out: propagate it
 	sbia  0x19                    ; 072B  7519       I := bytes above it - 1
 	lp    0x00                    ; 072D  80
@@ -3005,12 +3373,12 @@ L0728:
 	tsim  0x08                    ; 0733  6208
 	stp                           ; 0735  30
 	lia   0x01                    ; 0736  0201       carry or borrow 1 on to 19
-	jrzp  L073D                   ; 0738  3804
+	jrzp  .borrow                 ; 0738  3804
 	adn                           ; 073A  0C
-	jrp   L073E                   ; 073B  2C02
-L073D:
+	jrp   .exp_back               ; 073B  2C02
+.borrow:
 	sbn                           ; 073D  0D
-L073E:
+.exp_back:
 	pop                           ; 073E  5B         exponent digits back into 19 and 21
 	lp    0x19                    ; 073F  99
 	anim  0x0F                    ; 0740  600F
@@ -3019,9 +3387,9 @@ L073E:
 	lp    0x21                    ; 0744  A1
 	orma                          ; 0745  47
 	rtn                           ; 0746  37
-L0747:
+.sub:
 	sbw                           ; 0747  0F         Y(..1F) -= Z(21..)
-	jrm   L0728                   ; 0748  2D21
+	jrm   .carry_test             ; 0748  2D21
 
 
 
@@ -3042,22 +3410,24 @@ L0747:
 ATN_CONST:
 	adia  0x0D                    ; 074A  740D       ATN entries from 0D
 	cpia  0x14                    ; 074C  6714       k > 6?
-	jrcp  L075A                   ; 074E  3A0B
-	lia   0x13                    ; 0750  0213       yes: last entry, 180/pi
-	jrp   L075A                   ; 0752  2C07
+	jrcp  LOG_CONST.load          ; 074E  3A0B
+	lia   0x13                    ; 0750  0213       yes: last entry, atn(10^-6)
+	jrp   LOG_CONST.load          ; 0752  2C07
 
 
 
 ;------------------------------------------------------------------------------
-; $0754 - Loads the LOG table constant for step A into floatY
+; $0754 - Loads the LOG table constant for step A into the mantissa of floatY
+; A = k; above 12 entry 0C is taken. Called from B08:58D4, 59D9 after
+; YEXP_LOG. Interface as ATN_CONST.
 ;------------------------------------------------------------------------------
 LOG_CONST:
 	cpia  0x0D                    ; 0754  670D       k > 12?
-	jrcp  L075A                   ; 0756  3A03
+	jrcp  .load                   ; 0756  3A03
 	lia   0x0C                    ; 0758  020C       yes: entry 0C
 
 ; Common part: X := 0796 + 6 * k, then 6 bytes of internal ROM into 1A-1F.
-L075A:
+.load:
 	push                          ; 075A  34
 	lp    0x05                    ; 075B  85         X := 0796, the table
 	lia   0x07                    ; 075C  0207
@@ -3102,9 +3472,17 @@ LD_LOGE_Y:
 	lib   0x08                    ; 077E  0308       BA := 080E: log10(e)
 	lia   0x0E                    ; 0780  020E
 
-; Common part: 8 bytes of internal ROM at BA into floatY (DATA reaches the
-; internal ROM, which DP cannot), sign +.
-L0782:
+
+
+;------------------------------------------------------------------------------
+; $0782 - Loads 8 bytes of internal ROM at BA into floatY, sign +
+; The common tail of LD_LOGE_Y, LD_180PI_Y and LD_PI_Y (DATA reaches the
+; internal ROM, which DP cannot).
+;
+;   Entry parameters: B:A = address in the internal ROM
+; Modified registers: Y, (31) b1 := 0; A, B, I, P
+;------------------------------------------------------------------------------
+LD_ROM_Y:
 	lp    0x18                    ; 0782  98
 	lii   0x07                    ; 0783  0007
 	data                          ; 0785  35         (18-1F) := 8 bytes at BA
@@ -3124,7 +3502,7 @@ L0782:
 LD_180PI_Y:
 	lib   0x08                    ; 078A  0308       BA := 0816: 180/pi
 	lia   0x16                    ; 078C  0216
-	jrm   L0782                   ; 078E  2D0D
+	jrm   LD_ROM_Y                ; 078E  2D0D
 
 
 
@@ -3137,7 +3515,7 @@ LD_180PI_Y:
 LD_PI_Y:
 	lib   0x08                    ; 0790  0308       BA := 081E: pi
 	lia   0x1E                    ; 0792  021E
-	jrm   L0782                   ; 0794  2D13
+	jrm   LD_ROM_Y                ; 0794  2D13
 
 ; Step table: 20 mantissas of 6 bytes, 12 digits each, no exponent.
 ; 0796 + 6k: log10(1 + 10^-k), k = 0-12 (0796 .301029995664 = log10 2).
@@ -3167,9 +3545,10 @@ LD_PI_Y:
 ;------------------------------------------------------------------------------
 ; $0826 - Points DP to the flags FF00
 ; 0826-08CC are one-line helpers that point DP to a system byte and some test
-; one bit of it (Z = the bit is clear). FF00 b0 see TST_FF00_B0, b4 set at
-; the cold start (B0A:4219), b6 tape INPUT# running. Called from B09:57FF,
-; 5853, B0A:4219, 5E94, 6182, 6236, 62D3, B0B:7914, 7931.
+; one bit of it (Z = the bit is clear). FF00 b0 program locked for good (see
+; TST_FF00_B0), b4 set at the cold start (B0A:4219), b6 tape INPUT# running.
+; Called from B09:57FF, 5853, B0A:4219, 5E94, 6182, 6236, 62D3, B0B:7914,
+; 7931.
 ;------------------------------------------------------------------------------
 DP_FF00:
 	lidp  0xFF00                  ; 0826  10FF00     DP := FF00
@@ -3179,7 +3558,8 @@ DP_FF00:
 
 ;------------------------------------------------------------------------------
 ; $082A - Points DP to BAS_END (FF03)
-; Called from B08:6D89, 6DD0, B0A:46C0, 4D26, 4F1A, 56E2.
+; Called from B08:6D89, 6DD0, B0A:46C0, 4D26, 4F1A, 56E2 and from the
+; unreachable PC-1425 code B08:69D2, 6A76, 6A92.
 ;------------------------------------------------------------------------------
 DP_BAS_END:
 	lidp  BAS_END                 ; 082A  10FF03     DP := FF03
@@ -3213,8 +3593,9 @@ DP_FF12:
 
 ;------------------------------------------------------------------------------
 ; $0836 - Points DP to the flags FF13 (WAIT_FLAG)
-; b2 WAIT without a time, b3 the A() extension exists. Called from B09:4DBF,
-; 5AE7, 5AF4 and 9 places in bank 0A.
+; b1 the next READ searches a DATA statement first, b2 WAIT without a time,
+; b3 the A() extension exists, b4 floatX holds a pending HEX result. Called
+; from B09:4DBF, 5AE7, 5AF4 and 9 places in bank 0A.
 ;------------------------------------------------------------------------------
 DP_FF13:
 	lidp  WAIT_FLAG               ; 0836  10FF13     DP := FF13
@@ -3224,6 +3605,7 @@ DP_FF13:
 
 ;------------------------------------------------------------------------------
 ; $083A - Points DP to the password flags FF14 (PASS_FLAG)
+; b5 password set (TST_PASS), b3 ':' after the line number (SET_FF14B3).
 ; Called from 7 places in bank 08, B09:46C3, B0A:46D4, B0B:7918.
 ;------------------------------------------------------------------------------
 DP_FF14:
@@ -3247,9 +3629,10 @@ TST_PASS:
 
 
 ;------------------------------------------------------------------------------
-; $0844 - Points DP to the flags FF55
-; Meaning of the bits not traced. Called from 0F0B, 12D7, 20 places in bank
-; 08, 13 in bank 09.
+; $0844 - Points DP to the input-line state FF55
+; b0 a result is shown, b1 an error is shown?, b2 a program line is in the
+; input buffer, b5 a line is being edited (cursor on), b6 the line is not a
+; plain number. Called from 0F0B, 12D7, 21 places in bank 08, 13 in bank 09.
 ;------------------------------------------------------------------------------
 DP_FF55:
 	lidp  0xFF55                  ; 0844  10FF55     DP := FF55
@@ -3269,7 +3652,7 @@ CLR_FF55:
 
 
 ;------------------------------------------------------------------------------
-; $084E - Tests FF55 b5
+; $084E - Tests for a line being edited (FF55 b5)
 ; Called from 7 places in bank 08 and B09:46D9.
 ;
 ; Modified registers: NZ = FF55 b5 set; DP = FF55
@@ -3284,7 +3667,7 @@ TST_FF55_B5:
 ;------------------------------------------------------------------------------
 ; $0854 - Points DP to the mode flags FF16 (MODE_FLAG)
 ; b6 TEXT mode, b7 Japanese printer mode. Called from 0F48, B08:5BB7, 5BCD,
-; B09:4B90, 4B9C, 4CE4.
+; B09:4B90, 4B9C, 4CE4 and from the unreachable PC-1425 code B08:69E8, 6ABF.
 ;------------------------------------------------------------------------------
 DP_FF16:
 	lidp  MODE_FLAG               ; 0854  10FF16     DP := FF16
@@ -3297,7 +3680,7 @@ DP_FF16:
 ;------------------------------------------------------------------------------
 TST_JPRT:
 	lidp  MODE_FLAG               ; 0858  10FF16
-	tsid  0x80                    ; 085B  D680
+	tsid  0x80                    ; 085B  D680       NZ: Japanese printer mode
 	rtn                           ; 085D  37
 
 
@@ -3339,8 +3722,10 @@ DP_FF17:
 
 
 ;------------------------------------------------------------------------------
-; $086C - Points DP to FF56
-; Called from 0997, 1B7B, B08:7014, 701C, 7040, B09:4929.
+; $086C - Points DP to the flags FF56
+; b3: FIND_LABEL is in its second pass, through the whole program; no other
+; bit is tested through this routine. Called from 0997, 1B7B, B08:7014, 701C,
+; 7040, B09:4929.
 ;------------------------------------------------------------------------------
 DP_FF56:
 	lidp  0xFF56                  ; 086C  10FF56     DP := FF56
@@ -3349,8 +3734,9 @@ DP_FF56:
 
 
 ;------------------------------------------------------------------------------
-; $0870 - Points DP to FF3F
-; Called from 0EF3, 0F9D, B08:629D, 632C, 6B11, B0B:561F.
+; $0870 - Points DP to the cursor position FF3F
+; Low byte of the cursor's address in the input buffer. Called from 0EF3,
+; 0F9D, B08:629D, 632C, 6B11, B0B:561F.
 ;------------------------------------------------------------------------------
 DP_FF3F:
 	lidp  0xFF3F                  ; 0870  10FF3F     DP := FF3F
@@ -3384,8 +3770,9 @@ TST_SIO_ERR:
 
 
 ;------------------------------------------------------------------------------
-; $087D - Points DP to FF6B
-; Called from B08:6AF0, 6AF6, B09:47B7, 47EA, 4819, 485D.
+; $087D - Points DP to the flags FF6B
+; b7 the text expander ends at (FF6C), not at CR; b0-b4 katakana input. Called
+; from B08:6AF0, 6AF6, B09:47B7, 47EA, 4819, 485D.
 ;------------------------------------------------------------------------------
 DP_FF6B:
 	lidp  0xFF6B                  ; 087D  10FF6B     DP := FF6B
@@ -3503,7 +3890,7 @@ TST_PRO:
 ;------------------------------------------------------------------------------
 TST_3C_B5:
 	lidp  LCD_STAT_3C             ; 08AD  10303C
-	tsid  0x20                    ; 08B0  D620
+	tsid  0x20                    ; 08B0  D620       NZ: mark on
 	rtn                           ; 08B2  37
 
 
@@ -3533,16 +3920,17 @@ TST_PRINT:
 
 
 ;------------------------------------------------------------------------------
-; $08BD - Tests FF00 b0
-; With b0 set CSAVE M, CLOAD, RUN and others give ERROR 1 and the CE-140F LOAD
-; and SAVE do nothing (meaning open, PC-1403-Ref Open-Questions). Called from
-; 11 places in bank 0A and B0B:78E8.
+; $08BD - Tests for a program locked for good (FF00 b0)
+; PASS "w"; sets the bit. Then CSAVE M, CLOAD, CLOAD M, MERGE, CHAIN, the
+; CE-140F LOAD M and SAVE M and the clearing of the arrays (46FC) give ERROR 1,
+; the CE-140F LOAD and SAVE do nothing and PASS cannot unlock (ERROR 9). Called
+; from 11 places in bank 0A and B0B:78E8.
 ;
 ; Modified registers: NZ = b0 set; DP = FF00
 ;------------------------------------------------------------------------------
 TST_FF00_B0:
 	lidp  0xFF00                  ; 08BD  10FF00
-	tsid  0x01                    ; 08C0  D601       NZ: b0 set
+	tsid  0x01                    ; 08C0  D601       NZ: locked
 	rtn                           ; 08C2  37
 
 
@@ -3566,7 +3954,7 @@ TST_BRK:
 ;------------------------------------------------------------------------------
 TST_3C_B6:
 	lidp  LCD_STAT_3C             ; 08C7  10303C
-	tsid  0x40                    ; 08CA  D640
+	tsid  0x40                    ; 08CA  D640       NZ: mark on
 	rtn                           ; 08CC  37
 
 
@@ -3580,8 +3968,8 @@ TST_3C_B6:
 ;
 ;        Entry points: STMT_END_A (08CE) = test A, X already on it
 ;   Entry parameters: X -> character before the one to test
-; Modified registers: NC at the end: X -> before it;
-;                     C: A = the character, X -> it; DP, P
+; Modified registers: A = the character; NC at the end: X -> before it;
+;                     C: X -> the character; P, Q, DP
 ;------------------------------------------------------------------------------
 STMT_END_X:
 	ixl                           ; 08CD  24         A := next character
@@ -3593,17 +3981,17 @@ STMT_END_X:
 ;------------------------------------------------------------------------------
 STMT_END_A:
 	cpia  0x0D                    ; 08CE  670D       CR?
-	jrzp  L08DB                   ; 08D0  380A
+	jrzp  .at_end                 ; 08D0  380A
 	lp    0x36                    ; 08D2  B6         ':' does not end ((36) b1)?
 	tsim  0x02                    ; 08D3  6202
-	jrnzp L08DE                   ; 08D5  2808       yes: not the end
+	jrnzp .more                   ; 08D5  2808       yes: not the end
 	cpia  0x3A                    ; 08D7  673A       ':'?
-	jrnzp L08DE                   ; 08D9  2804
-L08DB:
+	jrnzp .more                   ; 08D9  2804
+.at_end:
 	dx                            ; 08DB  05         end: X back before it, NC
 	rc                            ; 08DC  D1
 	rtn                           ; 08DD  37
-L08DE:
+.more:
 	sc                            ; 08DE  D0         C: more text
 	rtn                           ; 08DF  37
 
@@ -3621,13 +4009,13 @@ L08DE:
 ;------------------------------------------------------------------------------
 FX_TO_W0E:
 	cal   BCD_TO_W16              ; 08E0  F609       (18-19) := X as 16 bits
-	jrcp  L08EB                   ; 08E2  3A08       error: C
+	jrcp  .ret                    ; 08E2  3A08       error: C
 	lp    0x0E                    ; 08E4  8E
 	lij   0x01                    ; 08E5  0101
 	liq   0x18                    ; 08E7  1318
 	mvb                           ; 08E9  0A         (0E-0F) := (18-19)
 	rc                            ; 08EA  D1         NC
-L08EB:
+.ret:
 	rtn                           ; 08EB  37
 
 
@@ -3697,12 +4085,14 @@ CLR_PASS:
 
 ;------------------------------------------------------------------------------
 ; $090D - Tests for the end of a statement
-; Reads the character after X. At 0D, or at ':' unless (36) b1 is set, X is set back before it
-; and saved in FF49-FF4A (SAVE_X), so the next IXL reads the end mark again.
-;        Entry points: 090E = test the character in A (X already on it)
-;    Entry parameters: X -> character before the one to test
-;  Modified registers: C = 0 at the end: X -> before it, FF49-FF4A := X, A = X high;
-;                      C = 1 otherwise: A = the character, X -> it; P, DP
+; Reads the character after X. At 0D, or at ':' unless (36) b1 is set, X is
+; set back before it and saved in FF49-FF4A (SAVE_X), so the next IXL reads
+; the end mark again. Called by the tape, serial and OPEN code of bank 0A.
+;
+;        Entry points: TST_END_A (090E) = test the character in A
+;   Entry parameters: X -> character before the one to test
+; Modified registers: NC at the end: X -> before it, (FF49-FF4A) := X, A = X
+;                     high; C otherwise: A = the character, X -> it; P, Q, DP
 ;------------------------------------------------------------------------------
 TST_STMT_END:
 	ixl                           ; 090D  24         A := next character
@@ -3714,16 +4104,16 @@ TST_STMT_END:
 ;------------------------------------------------------------------------------
 TST_END_A:
 	cpia  0x0D                    ; 090E  670D       0D: end of line
-	jrzp  L091D                   ; 0910  380C
+	jrzp  .end                    ; 0910  380C
 	lp    0x36                    ; 0912  B6
 	tsim  0x02                    ; 0913  6202       (36) b1: ':' does not end?
-	jrnzp L091B                   ; 0915  2805
+	jrnzp .more                   ; 0915  2805
 	cpia  0x3A                    ; 0917  673A       ':' ends the statement
-	jrzp  L091D                   ; 0919  3803
-L091B:
+	jrzp  .end                    ; 0919  3803
+.more:
 	sc                            ; 091B  D0         other character: C
 	rtn                           ; 091C  37
-L091D:
+.end:
 	dx                            ; 091D  05         X back before the end mark
 	cal   SAVE_X                  ; 091E  EAD3       FF49-FF4A := X
 	rc                            ; 0920  D1         end: NC
@@ -3733,40 +4123,51 @@ L091D:
 
 ;------------------------------------------------------------------------------
 ; $0922 - Terminates the input buffer at FEFF with 0D
-; An EF or FE left at FEFE (first byte of a two-byte token) is cut off with 0D as well.
-; BUF_TERM2 (0933) makes the same check on FEFF.
+; An EF or FE left at FEFE (the first byte of a two-byte token or character)
+; is overwritten with 0D as well. Called from B08:63E1, 65A7, 6BF3, 75FD.
+;
+;        Entry points: BUF_TERM2 (0933) = only the prefix check, on FEFF
+;   Entry parameters: None
+; Modified registers: (FEFF), (FEFE); A, DP
 ;------------------------------------------------------------------------------
 BUF_TERM:
 	lidp  0xFEFF                  ; 0922  10FEFF
 	lia   0x0D                    ; 0925  020D       FEFF := 0D
 	std                           ; 0927  52
 	lidl  0xFE                    ; 0928  11FE
-L092A:
-	ldd                           ; 092A  57         A := last buffer byte
+.check_prefix:
+	ldd                           ; 092A  57         A := last byte (FEFE, or FEFF from 0936)
 	cal   IS_PREFIX               ; 092B  FB81       EF or FE (token prefix)?
-	jrnzp L0932                   ; 092D  2804       no: keep it
+	jrnzp .keep                   ; 092D  2804       no: keep it
 	lia   0x0D                    ; 092F  020D       yes: replace it with 0D
 	std                           ; 0931  52
-L0932:
+.keep:
 	rtn                           ; 0932  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0933 - Replaces an EF or FE at FEFF with 0D
+; Called from 1B8D and B08:7606.
+;
+; Modified registers: (FEFF); A, DP = FEFF
 ;------------------------------------------------------------------------------
 BUF_TERM2:
 	lidp  0xFEFF                  ; 0933  10FEFF
-	jrm   L092A                   ; 0936  2D0D
+	jrm   BUF_TERM.check_prefix   ; 0936  2D0D
 
 
 
 ;------------------------------------------------------------------------------
 ; $0938 - Clears internal RAM 10-27
+; The 24 display characters (or floatX, floatY, floatZ). Called from B08:5B14
+; and B09:468C.
+;
+; Modified registers: (10-27) := 0; A = 0, I, P
 ;------------------------------------------------------------------------------
 CLR_10_27:
 	lia   0x00                    ; 0938  0200
-	lii   0x17                    ; 093A  0017       24 bytes: floatX, floatY, 20-27
+	lii   0x17                    ; 093A  0017       24 bytes
 	lp    0x10                    ; 093C  90
 	film                          ; 093D  1E
 	rtn                           ; 093E  37
@@ -3775,29 +4176,34 @@ CLR_10_27:
 
 ;------------------------------------------------------------------------------
 ; $093F - Converts F5 to F9 in a byte read from an old-series file
-; Called by the bank-0A tape readers after each byte. (30) b1 is set for an old-series ID
-; (20, 21, 24) or a PC-1211 one (80, 8F) (bank 0A 5C4D, 612C); the reason is not traced.
-;  Modified registers: A
+; Called by the INPUT# code after a data byte (B0A:5EEF, 6024). (30) b1 is
+; set for an old-series (ID 24) or PC-1211 file (B0A:612C).
+;
+;   Entry parameters: A = byte
+; Modified registers: A, C, P
 ;------------------------------------------------------------------------------
 CONV_F5_F9:
 	lp    0x30                    ; 093F  B0
 	tsim  0x02                    ; 0940  6202       (30) b1: old-series file?
-	jrzp  L094A                   ; 0942  3807
+	jrzp  .ret                    ; 0942  3807
 	cpia  0xF5                    ; 0944  67F5       byte F5?
-	jrnzp L094A                   ; 0946  2803
+	jrnzp .ret                    ; 0946  2803
 	lia   0xF9                    ; 0948  02F9       yes: F9 instead
-L094A:
+.ret:
 	rtn                           ; 094A  37
 
 
 
 ;------------------------------------------------------------------------------
-; $094B - Prepares sending a PRINT# data label from its length
-; The label at X+1 starts with the total length, high byte first. KL := length - 4, which is
-; the data byte count - 1 for the DECK/DECL loop of the caller (bank 0A 628E); I := 4 for the
-; five label bytes, checksum N := 0.
-;    Entry parameters: X -> byte before the label
-;  Modified registers: K, L = data bytes - 1, I = 4, N = 0, X unchanged; A, B, P
+; $094B - Gets the data byte count from the label of an array or variable
+; The label at X+1 starts with the entry's length, high byte first.
+; KL := length - 4, the data byte count - 1 for the DECK/DECL loop of the
+; callers (PRINT# B0A:627B, INPUT# 5FB1, serial 5215, 55C4); for the PRINT#
+; label also I := 4 (five label bytes) and checksum N := 0.
+;
+;   Entry parameters: X -> byte before the label
+; Modified registers: K, L = data bytes - 1, I = 4, N = 0, X unchanged;
+;                     A = 04, B = 00, P, Q, DP
 ;------------------------------------------------------------------------------
 LBL_LEN:
 	ixl                           ; 094B  24         L := length high byte
@@ -3819,16 +4225,21 @@ LBL_LEN:
 
 
 ;------------------------------------------------------------------------------
-; $095E - Computes X := (FF18) - VAR_PTR
-; FF18-FF19 = start of the A() extension entry: 0 = it is the lowest entry. Used by INPUT#
-; (bank 0A 60CE).
+; $095E - Tests whether the A() extension is the lowest variable entry
+; X := (FF18-FF19) - VAR_PTR; FF18-FF19 is the start of the A() extension
+; entry. Used by INPUT# from tape (B0A:60CE) and from the serial port (4894,
+; 53B6): only the lowest entry can grow downwards.
+;
+;   Entry parameters: J = 1
+; Modified registers: Z: the extension is at VAR_PTR; X = difference; C,
+;                     BA = VAR_PTR, P, DP
 ;------------------------------------------------------------------------------
 VAR_DIST:
 	lidp  VAR_PTR                 ; 095E  10FF07
 	lp    0x02                    ; 0961  82
 	mvbd                          ; 0962  1A         BA := VAR_PTR (FF07)
 	lidl  0x18                    ; 0963  1118
-	mvbd                          ; 0965  1A         X := (FF18-FF19)
+	mvbd                          ; 0965  1A         X := start of the A() extension entry
 	lp    0x04                    ; 0966  84
 	sbb                           ; 0967  15         X := X - BA
 	rtn                           ; 0968  37
@@ -3836,10 +4247,15 @@ VAR_DIST:
 
 
 ;------------------------------------------------------------------------------
-; $0969 - Steps X over the entry at (FF18) and sets L from FF17
-; X := p + 4 + the length word at p+2 (high byte first), p = (FF18-FF19); L := (FF17) - 1B.
-; FF18-FF19 = start of the A() extension entry, FF17 = size of A(). Used by the PRINT#/INPUT#
-; tape code.
+; $0969 - Points X past the A() extension entry, L := its items - 1
+; p = (FF18-FF19) is the start of the entry: name 40 00, length word (high
+; byte first), DIM 1, DIM 2, item length, items with A(27) at the top.
+; X := p + 4 + length, one past the last byte of A(27); L := (FF17) - 1B, FF17
+; = size of A() with its 26 fixed items. The PRINT# and INPUT# code (tape
+; B0A:5F0D, 61E2, serial 51C7, 535C) goes down through the items from there.
+;
+;   Entry parameters: J = 1, FF13 b3 = 1 (the extension exists)
+; Modified registers: X, L; A, B, P, Q, DP
 ;------------------------------------------------------------------------------
 SKIP_ENTRY:
 	cal   DP_FF17                 ; 0969  E868
@@ -3856,13 +4272,17 @@ SKIP_ENTRY:
 	ixl                           ; 0978  24         A := length low (p+3)
 	lp    0x04                    ; 0979  84
 	adb                           ; 097A  14         X := p + 3 + length
-	ix                            ; 097B  04         X -> after the entry?
+	ix                            ; 097B  04         X -> after the entry
 	rtn                           ; 097C  37
 
 
 
 ;------------------------------------------------------------------------------
-; $097D - Copies PRT_WIDTH (FFA0) to FFA1
+; $097D - Starts a new serial line: FFA1 := PRT_WIDTH (FFA0)
+; FFA1 counts the columns left on the current line. Called from 0984 and
+; B0A:4744, 50D6.
+;
+; Modified registers: A = the width, DP = FFA1
 ;------------------------------------------------------------------------------
 PRTW_COPY:
 	cal   DP_FFA0                 ; 097D  E88B
@@ -3874,21 +4294,28 @@ PRTW_COPY:
 
 
 ;------------------------------------------------------------------------------
-; $0984 - Resets the BASIC work state: display line, input buffer, flags
-; Entries further in skip the first steps: 0989 starts with the display line, 098D with the
-; flags (CLR_FLAGS).
-;        Entry points: 0989 = without the FFA1 copy and the (36) b2 reset
-;                      098D = flags and RESTORE only
+; $0984 - Resets the BASIC work state: serial line, TRON, prompt line, buffer, flags
+; Reached by the CA key (B08:60B1), from B08:78D0 and 7C6A, at the end of the
+; cold start (B0A:412F) and on the change from CAL to BASIC (B0B:47D3).
+;
+;        Entry points: RUN_INIT2 (0989) = without the serial line and TRON
+;                      CLR_FLAGS (098D) = flags and DATA pointer only
+;   Entry parameters: J = 1
+; Modified registers: FFA1, (36) b2, 10-27, IO_BUF and the LCD (SHOW_PROMPT),
+;                     the flags of CLR_FLAGS; X, A, I, P, Q, DP and what
+;                     SHOW_PROMPT changes
 ;------------------------------------------------------------------------------
 RUN_INIT:
-	cal   PRTW_COPY               ; 0984  E97D       FFA1 := PRT_WIDTH
+	cal   PRTW_COPY               ; 0984  E97D       FFA1 := PRT_WIDTH: new serial line
 	lp    0x36                    ; 0986  B6
-	anim  0xFB                    ; 0987  60FB       (36) b2 := 0
+	anim  0xFB                    ; 0987  60FB       (36) b2 := 0: TRON off
 
 
 
 ;------------------------------------------------------------------------------
-; $0989 - Resets the display line, input buffer and flags
+; $0989 - Resets the prompt line, the input buffer and the flags
+; Called from B08:6787 and 67AF (a program was loaded by CHAIN, then BREAK or
+; an error). Interface as RUN_INIT.
 ;------------------------------------------------------------------------------
 RUN_INIT2:
 	cal   SHOW_PROMPT             ; 0989  EE22       10-27 := '>' + blanks (prompt line)
@@ -3898,7 +4325,15 @@ RUN_INIT2:
 
 ;------------------------------------------------------------------------------
 ; $098D - Clears the interpreter flags and the DATA pointer
-; Clears work flags in internal RAM, in FFxx and in the status segments, then RESTORE_PTR.
+; Clears work flags in internal RAM, in FFxx and in the status segments and
+; the USING format, then RESTORE_PTR. (35) b4 := 0 ends the active program.
+; Called from B08:69F4, 6CE8, 6D54, B0A:5862, 6EA0.
+;
+;   Entry parameters: J = 1
+; Modified registers: (35), (37) b6 b7, FF54 b1-b4, FF55 b6, FF56, FF5E, FF12
+;                     b2 b3 b6, FF13 b0 b4 b5 := 0, b1 b2 := 1, FF14 b1 b2,
+;                     303C, 303D, 307C, FF40-FF43, READ_PTR; X, A, I, P, Q,
+;                     DP
 ;------------------------------------------------------------------------------
 CLR_FLAGS:
 	lp    0x35                    ; 098D  B5
@@ -3914,8 +4349,8 @@ CLR_FLAGS:
 	lidl  0x12                    ; 099F  1112
 	anid  0xB3                    ; 09A1  D4B3       FF12 b2, b3, b6 := 0
 	lidl  0x13                    ; 09A3  1113
-	anid  0xCE                    ; 09A5  D4CE       FF13 := FF13 & CE | 06
-	orid  0x06                    ; 09A7  D506
+	anid  0xCE                    ; 09A5  D4CE       FF13 b0, b4, b5 := 0
+	orid  0x06                    ; 09A7  D506       b1 := 1 (READ must search), b2 := 1 (WAIT)
 	lidl  0x14                    ; 09A9  1114
 	anid  0xF9                    ; 09AB  D4F9       FF14 b1, b2 := 0
 	lidl  0x55                    ; 09AD  1155
@@ -3932,19 +4367,27 @@ CLR_FLAGS:
 
 ;------------------------------------------------------------------------------
 ; $09BF - Sets the DATA pointer READ_PTR to the first line
-; READ_PTR := (FF98) + 3, the text of the first line of the current program (RESTORE).
-;  Modified registers: X = old READ_PTR (swapped); A, B, P, DP
+; READ_PTR := (FF98) + 3, the byte before the text of the first line of the
+; current program block. Called from B08:7415 (RESTORE), B0A:473F, 59FF, 70BE.
+;
+;        Entry points: XCH_READPTR (09C4) = exchange X with READ_PTR
+;   Entry parameters: J = 1
+; Modified registers: READ_PTR; X = old READ_PTR; P, Q, DP
 ;------------------------------------------------------------------------------
 RESTORE_PTR:
 	cal   LDX_PROGSTART           ; 09BF  F5A5       X := (FF98), current program start
 	ix                            ; 09C1  04         skip line number and length
 	ix                            ; 09C2  04
-	ix                            ; 09C3  04
+	ix                            ; 09C3  04         X -> length byte, before the text
 
 
 
 ;------------------------------------------------------------------------------
 ; $09C4 - Exchanges X with READ_PTR (FF2C)
+; Called from B08:73FC (READ: pointer after the item just read).
+;
+;   Entry parameters: X = new pointer; J = 1
+; Modified registers: X = old READ_PTR; P, DP
 ;------------------------------------------------------------------------------
 XCH_READPTR:
 	lidp  READ_PTR                ; 09C4  10FF2C
@@ -3956,13 +4399,13 @@ XCH_READPTR:
 
 ;------------------------------------------------------------------------------
 ; $09CA - Returns to the BASIC key loop in bank 08
-; Tone off, LCD on, timers reset; then bank 08 and its vector 4003 (KEY_GETCHAR). Does not
-; return to the caller.
+; Tone off, LCD on, timers reset; then bank 08 and its vector 4003
+; (KEY_GETCHAR). Jumped to from B08:60C6 and B0B:47D9; does not return.
 ;------------------------------------------------------------------------------
 TO_KEYLOOP:
 	lia   0x03                    ; 09CA  0203
 	cal   SET_CTRL                ; 09CC  E4BA       5F := 03: LCD on, CL, Xout low
-	test  0x01                    ; 09CE  6B01       read the 512 ms flag (clears it?)
+	test  0x01                    ; 09CE  6B01       clear the 512 ms flag
 	lidp  GA_BANK                 ; 09D0  103C00
 	anid  0xF8                    ; 09D3  D4F8       bank := (3C00) & F8 -> 08
 	jp    X4003                   ; 09D5  794003     bank 08 vector 4003: KEY_GETCHAR
@@ -3971,7 +4414,10 @@ TO_KEYLOOP:
 
 ;------------------------------------------------------------------------------
 ; $09D8 - Sends bit 0 of A as one tape bit cell
-; A is shifted right through C (old C into b7), then TAPE_BIT.
+; A is shifted right through C (old C into b7), then TAPE_BIT. Called by
+; TAPE_WRBYTE.
+;
+; Modified registers: A >> 1, C = the bit, P = 5F, (5F)
 ;------------------------------------------------------------------------------
 TAPE_BITA:
 	sr                            ; 09D8  D2         C := A b0, A >> 1
@@ -3980,24 +4426,28 @@ TAPE_BITA:
 
 ;------------------------------------------------------------------------------
 ; $09D9 - Sends one tape bit cell from C
-; Waits for the next 2 ms timer tick (TEST 02), then latches the tone on Xout (pin 7) with OUTC:
-; C = 0 -> 5F b5 = 2 kHz (4 cycles per cell), C = 1 -> b4+b5 = 4 kHz (8 cycles). The tone runs
-; on until the next OUTC, so each cell lasts from its tick to the tick the next call waits for.
-; Control port b0 (LCD on) is kept; b1-b3 (CL, HLT, OFF) and b6 are cleared.
-;    Entry parameters: C = bit
-;  Modified registers: P = 5F, (5F); A, B and C kept
+; Waits for the next 2 ms timer tick (TEST 02), then latches the tone on Xout
+; (pin 7) with OUTC: C = 0 -> 5F b5 = 2 kHz (4 cycles per cell), C = 1 ->
+; b4+b5 = 4 kHz (8 cycles). The tone runs on until the next OUTC, so each cell
+; lasts from its tick to the tick the next call waits for. Control port b0 (LCD
+; on) is kept; b1-b3 (CL, HLT, OFF) and b6 are cleared. Called from
+; TAPE_WRBYTE, TAPE_WRBYTE2 and B0A:615D, 627E.
+;
+;   Entry parameters: C = bit
+; Modified registers: P = 5F, (5F); A, B and C kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 TAPE_BIT:
 	lip   0x5F                    ; 09D9  125F
 	anim  0x01                    ; 09DB  6001       keep b0 (LCD), clear the rest
-	jrncp L09E3                   ; 09DD  2A05       bit 0?
+	jrncp .bit_0                  ; 09DD  2A05       bit 0?
 	orim  0x30                    ; 09DF  6130       1: BZ1+BZ2 -> 4 kHz on Xout
-	jrp   L09E5                   ; 09E1  2C03
-L09E3:
+	jrp   .wait_tick              ; 09E1  2C03
+.bit_0:
 	orim  0x20                    ; 09E3  6120       0: BZ2 -> 2 kHz on Xout
-L09E5:
+.wait_tick:
 	test  0x02                    ; 09E5  6B02       wait for the 2 ms tick flag
-	jrzm  L09E5                   ; 09E7  3903
+	jrzm  .wait_tick              ; 09E7  3903
 	outc                          ; 09E9  DF         tone starts on the tick
 	rtn                           ; 09EA  37
 
@@ -4005,6 +4455,11 @@ L09E5:
 
 ;------------------------------------------------------------------------------
 ; $09EB - Sends the tape checksum N, high nibble first
+; Falls into TAPE_WRBYTE with N swapped. Called from TAPE_WRVAR and B0A:628A,
+; 62A0, 62A7.
+;
+;   Entry parameters: N = checksum
+; Modified registers: as TAPE_WRBYTE
 ;------------------------------------------------------------------------------
 TAPE_WRCKS:
 	lp    0x0B                    ; 09EB  8B
@@ -4015,16 +4470,19 @@ TAPE_WRCKS:
 
 ;------------------------------------------------------------------------------
 ; $09EE - Sends the byte in A to tape, low nibble first
-; Each nibble: start bit 0, four data bits LSB first, stop bit 1 (12 cells of 2 ms per byte).
-; The 4 kHz of the last stop bit stays on after the return, so every 2 ms tick the caller lets pass
-; before its next bit is one more stop bit: 1/1 here, 1/2 with TAPE_WRBYTE2, 1/4 with
-; WAIT_TICK3 after it, 1/5 with both. Fields sent high nibble first are SWPed by the caller.
-;    Entry parameters: A = byte
-;  Modified registers: A (rotated), B = FF, P = 5F; C = 1
+; Each nibble: start bit 0, four data bits LSB first, stop bit 1 (12 cells of
+; 2 ms per byte). The 4 kHz of the last stop bit stays on after the return, so
+; every 2 ms tick the caller lets pass before its next bit is one more stop
+; bit: 1/1 here, 1/2 with TAPE_WRBYTE2, 1/4 with WAIT_TICK3 after it, 1/5 with
+; both. Fields sent high nibble first are SWPed by the caller.
+;
+;   Entry parameters: A = byte
+; Modified registers: A (byte lost), B = FF, P = 5F; C = 1
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 TAPE_WRBYTE:
 	lib   0x01                    ; 09EE  0301       two nibbles
-L09F0:
+.nibble:
 	rc                            ; 09F0  D1         start bit 0
 	cal   TAPE_BIT                ; 09F1  E9D9
 	cal   TAPE_BITA               ; 09F3  E9D8       data bits, LSB first
@@ -4034,13 +4492,14 @@ L09F0:
 	sc                            ; 09FB  D0         stop bit 1
 	cal   TAPE_BIT                ; 09FC  E9D9
 	decb                          ; 09FE  C3         second nibble done?
-	jrncm L09F0                   ; 09FF  2B10
+	jrncm .nibble                 ; 09FF  2B10
 	rtn                           ; 0A01  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0A02 - Sends the checksum N, high nibble first, and one more stop bit
+; Falls into TAPE_WRBYTE2 with N swapped. Interface as TAPE_WRBYTE2.
 ;------------------------------------------------------------------------------
 TAPE_WRCKS2:
 	lp    0x0B                    ; 0A02  8B
@@ -4051,8 +4510,11 @@ TAPE_WRCKS2:
 
 ;------------------------------------------------------------------------------
 ; $0A05 - Sends A low nibble first and one more stop bit
-; 13 bit cells: the program and machine-code body byte of CSAVE (1/2 stop bits).
-;  Modified registers: A, B = FF, P = 5F; C = 1
+; 13 bit cells: the program and machine-code body byte of CSAVE (1/2 stop
+; bits). Called from B0A:570D, 5723, 5727, 5C04, 5DD8.
+;
+;   Entry parameters: A = byte
+; Modified registers: A, B = FF, P = 5F; C = 1
 ;------------------------------------------------------------------------------
 TAPE_WRBYTE2:
 	cal   TAPE_WRBYTE             ; 0A05  E9EE
@@ -4063,11 +4525,13 @@ TAPE_WRBYTE2:
 
 ;------------------------------------------------------------------------------
 ; $0A0A - Adds the byte in A to the tape checksum N
-; N := N + low nibble, then N := N + high nibble + carry; the last carry is dropped. The low
-; nibble of A is the one TAPE_WRBYTE sends first, so the sum follows the sending order
-; (callers SWP A before both calls for high-nibble-first fields).
-;    Entry parameters: A = the byte as passed to TAPE_WRBYTE
-;  Modified registers: N, C, P = 0B; A kept
+; N := N + low nibble, then N := N + high nibble + carry; the last carry is
+; dropped. The low nibble of A is the one TAPE_WRBYTE sends first, so the sum
+; follows the sending order (callers SWP A before both calls for
+; high-nibble-first fields).
+;
+;   Entry parameters: A = the byte as passed to TAPE_WRBYTE
+; Modified registers: N, C, P = 0B; A kept
 ;------------------------------------------------------------------------------
 TAPE_CKSUM:
 	push                          ; 0A0A  34
@@ -4086,54 +4550,67 @@ TAPE_CKSUM:
 
 ;------------------------------------------------------------------------------
 ; $0A17 - Sends 2 s of 1-bits, the gap between PRINT# blocks
-; Switches 4 kHz on Xout at once, then counts B+1 rounds of 250 ticks of 2 ms:
-; B = 03 -> 1000 cells = 2 s (TAPE_GAP), B = 0F -> 4000 cells = 8 s (TAPE_LEAD, before the ID).
-; The caller's next start bit comes on the following tick. ON/BRK is tested after each 500 ms
-; round except the last.
-;        Entry points: 0A1B = TAPE_LEAD, the 8 s leader
-;  Modified registers: A = FF, B = FF, P = 5F
-;    Error conditions: BRK -> TAPE_BREAK (returns from the caller of SAVE_ABORT)
+; B := 03, then TAPE_ONES (4 rounds of 500 ms). Called from B0A:620A.
 ;------------------------------------------------------------------------------
 TAPE_GAP:
 	lib   0x03                    ; 0A17  0303       4 rounds of 500 ms
-	jrp   L0A1D                   ; 0A19  2C03
+	jrp   TAPE_ONES               ; 0A19  2C03
 
 
 
 ;------------------------------------------------------------------------------
 ; $0A1B - Sends the 8 s leader of 1-bits
+; B := 0F, then TAPE_ONES (16 rounds of 500 ms). Before the file header
+; (B0A:5BF3, 6149, 626E).
 ;------------------------------------------------------------------------------
 TAPE_LEAD:
 	lib   0x0F                    ; 0A1B  030F       16 rounds of 500 ms
-L0A1D:
+
+
+
+;------------------------------------------------------------------------------
+; $0A1D - Sends B+1 rounds of 500 ms of 1-bits
+; Switches 4 kHz on Xout at once, then counts B+1 rounds of 250 ticks of 2 ms.
+; The caller's next start bit comes on the following tick. ON/BRK is tested
+; after each round except the last.
+;
+;   Entry parameters: B = rounds - 1
+; Modified registers: A = FF, B = FF, P = 5F
+;   Error conditions: BRK -> TAPE_BREAK (returns from the caller of
+;                     SAVE_ABORT)
+;------------------------------------------------------------------------------
+TAPE_ONES:
 	lip   0x5F                    ; 0A1D  125F
 	anim  0x01                    ; 0A1F  6001
 	orim  0x30                    ; 0A21  6130       4 kHz (1-bits) on Xout now
 	outc                          ; 0A23  DF
-L0A24:
+.round:
 	lia   0xF9                    ; 0A24  02F9       250 ticks per round
-L0A26:
+.tick:
 	test  0x02                    ; 0A26  6B02       wait for the 2 ms tick
-	jrzm  L0A26                   ; 0A28  3903
+	jrzm  .tick                   ; 0A28  3903
 	deca                          ; 0A2A  43
-	jrncm L0A26                   ; 0A2B  2B06
+	jrncm .tick                   ; 0A2B  2B06
 	decb                          ; 0A2D  C3         all rounds done?
-	jrcp  L0A36                   ; 0A2E  3A07
+	jrcp  .done                   ; 0A2E  3A07
 	test  0x08                    ; 0A30  6B08       ON/BRK pressed?
-	jrzm  L0A24                   ; 0A32  390F       no: next round
+	jrzm  .round                  ; 0A32  390F       no: next round
 	jrp   TAPE_BREAK              ; 0A34  2C61       yes: abort the tape operation
-L0A36:
+.done:
 	rtn                           ; 0A36  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0A37 - Compares the 8 bytes at 18-1F with 20-27
-; Uses R as the second pointer: R := 20, and each POP reads the next byte of 20-27; R is
-; restored before the return. Compares the file name read from tape with the one asked for.
-;        Entry points: 0A48 = CMP_EXIT, R := B and return (bank 0A ends its own copy
-;                      of the loop there)
-;  Modified registers: C = 1 equal, C = 0 different; A, B, P
+; Uses R as the second pointer: R := 20, and each POP reads the next byte of
+; 20-27; R is restored before the return. Only equality, no order (SC and RC
+; both set Z). The tape code compares the file name or label read from tape
+; with the one asked for (B0A:5BB5, 5EDA, 5F80, 5FBA), the serial code the
+; label received (4911).
+;
+;        Entry points: CMP_EXIT (0A48) = R := B and return
+; Modified registers: C = equal, NC = different; A, B, P
 ;------------------------------------------------------------------------------
 CMP_NAME:
 	ldr                           ; 0A37  22         B := R, saved
@@ -4141,26 +4618,30 @@ CMP_NAME:
 	lia   0x20                    ; 0A39  0220
 	str                           ; 0A3B  32         R := 20: POP reads 20-27
 	lp    0x18                    ; 0A3C  98         P -> 18-1F
-L0A3D:
+.loop:
 	pop                           ; 0A3D  5B         A := next byte of 20-27
 	cpma                          ; 0A3E  C7         differ?
-	jrnzp L0A4B                   ; 0A3F  280B
+	jrnzp CMP_EXIT.differ         ; 0A3F  280B
 	incp                          ; 0A41  50
 	ldp                           ; 0A42  20
 	cpia  0x20                    ; 0A43  6720       all 8 bytes?
-	jrnzm L0A3D                   ; 0A45  2909
+	jrnzm .loop                   ; 0A45  2909
 	sc                            ; 0A47  D0         equal: C
 
 
 
 ;------------------------------------------------------------------------------
 ; $0A48 - Restores R from B and returns
+; CMP_NAMEK in bank 0A ends its own copy of the loop here (B0A:5C97, 5C9B).
+;
+;   Entry parameters: B = the saved stack pointer, A = any
+; Modified registers: R, A = B, B = old A; C kept
 ;------------------------------------------------------------------------------
 CMP_EXIT:
 	exab                          ; 0A48  DA         R := B, the saved stack pointer
 	str                           ; 0A49  32
 	rtn                           ; 0A4A  37
-L0A4B:
+.differ:
 	rc                            ; 0A4B  D1         different: NC
 	jrm   CMP_EXIT                ; 0A4C  2D05
 
@@ -4168,23 +4649,25 @@ L0A4B:
 
 ;------------------------------------------------------------------------------
 ; $0A4E - Tests X against the end address in 0E-0F
-; The CSAVE body loop stops when it reaches the last address (bank 0A 5714).
-;  Modified registers: C = 1 X = (0E-0F), C = 0 not; A, P
+; The CSAVE body loop stops when it reaches the last address (B0A:5714).
+;
+;   Entry parameters: X, (0E-0F) = end address
+; Modified registers: C: X = (0E-0F), NC: not; A, P
 ;------------------------------------------------------------------------------
 CMP_X_END:
 	lp    0x04                    ; 0A4E  84
 	ldm                           ; 0A4F  59
 	lp    0x0E                    ; 0A50  8E
 	cpma                          ; 0A51  C7         low bytes equal?
-	jrnzp L0A5C                   ; 0A52  2809
+	jrnzp .not_end                ; 0A52  2809
 	lp    0x05                    ; 0A54  85
 	ldm                           ; 0A55  59
 	lp    0x0F                    ; 0A56  8F
 	cpma                          ; 0A57  C7         high bytes equal?
-	jrnzp L0A5C                   ; 0A58  2803
+	jrnzp .not_end                ; 0A58  2803
 	sc                            ; 0A5A  D0         X = end: C
 	rtn                           ; 0A5B  37
-L0A5C:
+.not_end:
 	rc                            ; 0A5C  D1         not yet: NC
 	rtn                           ; 0A5D  37
 
@@ -4192,7 +4675,10 @@ L0A5C:
 
 ;------------------------------------------------------------------------------
 ; $0A5E - Sets the file name buffer 20-27 to "no name"
-; F5 followed by seven 00, the in-RAM form of an empty name.
+; F5 followed by seven 00, the in-RAM form of an empty name. Called from
+; B0A:56AB (CSAVE) and 6180 (PRINT#).
+;
+; Modified registers: (20-27); A = 0, I = 7, P
 ;------------------------------------------------------------------------------
 CLR_NAME:
 	lp    0x20                    ; 0A5E  A0
@@ -4207,55 +4693,76 @@ CLR_NAME:
 
 ;------------------------------------------------------------------------------
 ; $0A68 - Tests ACK (11-pin pin 9) for high
-; Reads gate array IN1 = 3C00 b7 twice, about 16 cycles (62 us) apart (WAIT 00 between).
-; Used by the 11-pin code in banks 09 and 0A.
-;  Modified registers: C = 0 ACK high both times, C = 1 low or bouncing; DP = 3C00
+; Reads gate array IN1 = 3C00 b7 twice, about 16 cycles (62 us) apart (WAIT 00
+; between). Used by the 11-pin code in banks 09 and 0A.
+;
+; Modified registers: NC: ACK high both times, C: low or bouncing; DP = 3C00
 ;------------------------------------------------------------------------------
 TST_ACK_HI:
 	lidp  GA_BANK                 ; 0A68  103C00
 	tsid  0x80                    ; 0A6B  D680       ACK (3C00 b7) low?
-	jrzp  L0A77                   ; 0A6D  3809
+	jrzp  RTN_SC                  ; 0A6D  3809
 	wait  0x00                    ; 0A6F  4E00       6 cycles, then again
 	tsid  0x80                    ; 0A71  D680
-	jrzp  L0A77                   ; 0A73  3803
+	jrzp  RTN_SC                  ; 0A73  3803
 	rc                            ; 0A75  D1         ACK high twice: NC
 	rtn                           ; 0A76  37
-L0A77:
-	sc                            ; 0A77  D0         ACK low: C
+
+
+
+;------------------------------------------------------------------------------
+; $0A77 - Returns with C set
+; Shared exit of TST_ACK_HI and TST_ACK_LO: ACK not as wanted.
+;------------------------------------------------------------------------------
+RTN_SC:
+	sc                            ; 0A77  D0         C
 	rtn                           ; 0A78  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0A79 - Tests ACK (11-pin pin 9) for low
-;  Modified registers: C = 0 ACK low both times, C = 1 high or bouncing; DP = 3C00
+; Reads 3C00 b7 twice, as TST_ACK_HI.
+;
+; Modified registers: NC: ACK low both times, C: high or bouncing; DP = 3C00
 ;------------------------------------------------------------------------------
 TST_ACK_LO:
 	lidp  GA_BANK                 ; 0A79  103C00
 	tsid  0x80                    ; 0A7C  D680       ACK (3C00 b7) high?
-	jrnzm L0A77                   ; 0A7E  2908
+	jrnzm RTN_SC                  ; 0A7E  2908
 	wait  0x00                    ; 0A80  4E00       6 cycles, then again
 	tsid  0x80                    ; 0A82  D680
-	jrnzm L0A77                   ; 0A84  290E
-L0A86:
-	rc                            ; 0A86  D1         ACK low twice: NC
+	jrnzm RTN_SC                  ; 0A84  290E
+
+
+
+;------------------------------------------------------------------------------
+; $0A86 - Returns with C cleared
+; Shared exit of TST_ACK_LO (ACK low twice) and CHK_BRK (no BRK).
+;------------------------------------------------------------------------------
+RTN_RC:
+	rc                            ; 0A86  D1         NC
 	rtn                           ; 0A87  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0A88 - Checks ON/BRK and aborts the tape or port operation
-; A press that lasts the 100-cycle debounce switches the tone and all 11-pin outputs off
-; (130E) and ends in TAPE_ABORT.
-;  Modified registers: C = 0 not pressed
-;    Error conditions: BRK -> TAPE_ABORT (returns from the caller of SAVE_ABORT)
+; A press that lasts the 100-cycle debounce switches the tone and all 11-pin
+; outputs off (PORTS_RESET) and ends in TAPE_ABORT (no DEV_OFF). Called from
+; WAIT_ACK_LO and B09:5410.
+;
+;   Entry parameters: J = 1 (for TAPE_ABORT)
+; Modified registers: NC: not pressed
+;   Error conditions: BRK -> TAPE_ABORT (returns from the caller of
+;                     SAVE_ABORT)
 ;------------------------------------------------------------------------------
 CHK_BRK:
 	test  0x08                    ; 0A88  6B08       ON/BRK pressed?
-	jrzm  L0A86                   ; 0A8A  3905       no: NC
+	jrzm  RTN_RC                  ; 0A8A  3905       no: NC
 	wait  0x5E                    ; 0A8C  4E5E       100 cycles (0.4 ms) debounce
 	test  0x08                    ; 0A8E  6B08
-	jrzm  L0A86                   ; 0A90  390B       released: NC
+	jrzm  RTN_RC                  ; 0A90  390B       released: NC
 	cal   PORTS_RESET             ; 0A92  F30E       tone off, 11-pin outputs low
 	jrp   TAPE_ABORT              ; 0A94  2C03
 
@@ -4263,13 +4770,19 @@ CHK_BRK:
 
 ;------------------------------------------------------------------------------
 ; $0A96 - Aborts a tape or 11-pin operation after BRK
-; R := (FF51), the stack of the routine that called SAVE_ABORT, so the final RTN returns from
-; that routine to its caller. FF is written at BAS_END (cuts a half-loaded program), (35) b5
-; := 1 (break), X is restored from FF49-FF4A. 0A96 first calls bank 0A DEV_OFF (630A) through
-; 1F28 (vector 400F): LCD off, 11-pin device code 00 (deselect); TAPE_ABORT (0A98) skips that.
-;        Entry points: 0A98 = TAPE_ABORT, without DEV_OFF
-;                      0AA3 = REST_X_FF12, only the last two steps
-;  Modified registers: C = 0, (35) b5 = 1, X = (FF49-FF4A), J = 1, R, Y, A, B
+; R := (FF51), the stack of the routine that called SAVE_ABORT, so the final
+; RTN returns from that routine to its caller. FF is written at BAS_END (cuts a
+; half-loaded program), (35) b5 := 1 (break), X is restored from FF49-FF4A,
+; FF12 b2 and b5 are cleared. 0A96 first calls bank 0A DEV_OFF (630A) through
+; 1F28 (vector 400F): LCD off, 11-pin device code 00 (deselect); TAPE_ABORT
+; skips that. Reached from TAPE_ONES and the tape loops of bank 0A (5711, 5B89,
+; 5CF4, 61C0, 61EF, 62AF).
+;
+;        Entry points: TAPE_ABORT (0A98) = without DEV_OFF
+;                      REST_X_FF12 (0AA3) = only the last two steps
+; Modified registers: NC; (35) b5 = 1, X = (FF49-FF4A), J = 1, R, Y = BAS_END,
+;                     FF12 b2 b5 := 0, A, B, P, Q, DP; from 0A96 also FF12 b0,
+;                     FF52, 5C-5F, 3A00, 3E00, 303D b0 := 0 (BUSY off)
 ;------------------------------------------------------------------------------
 TAPE_BREAK:
 	cal   JT_DEV_OFF              ; 0A96  FF28       bank 0A DEV_OFF: 11-pin code 00 (deselect)
@@ -4278,6 +4791,9 @@ TAPE_BREAK:
 
 ;------------------------------------------------------------------------------
 ; $0A98 - Unwinds to the frame saved by SAVE_ABORT
+; Reached from CHK_BRK and B0A:60EC. Interface as TAPE_BREAK.
+;
+;   Entry parameters: J = 1 (at 0A96 the far call sets it)
 ;------------------------------------------------------------------------------
 TAPE_ABORT:
 	lidp  0xFF51                  ; 0A98  10FF51
@@ -4292,6 +4808,10 @@ TAPE_ABORT:
 
 ;------------------------------------------------------------------------------
 ; $0AA3 - Restores X from FF49 and clears FF12 b2 and b5
+; b2 = output to the printer; the meaning of b5 is not traced. Also jumped to
+; from the printer and device-select code (B09:4A4D, 4AF3, B0A:6383).
+;
+; Modified registers: X = (FF49-FF4A), J = 1, A, P, DP = FF12; C kept
 ;------------------------------------------------------------------------------
 REST_X_FF12:
 	cal   REST_X                  ; 0AA3  EAE0       X := (FF49-FF4A), J := 1
@@ -4303,9 +4823,11 @@ REST_X_FF12:
 
 ;------------------------------------------------------------------------------
 ; $0AAA - Waits for ACK low, BRK aborts
-;        Entry points: 0AAC = WAIT_ACK_LO2, first test without the BRK check
-;  Modified registers: C = 0, DP = 3C00
-;    Error conditions: BRK -> TAPE_ABORT
+;
+;        Entry points: WAIT_ACK_LO2 (0AAC) = first test without the BRK check
+;   Entry parameters: J = 1 (for TAPE_ABORT)
+; Modified registers: NC; DP = 3C00
+;   Error conditions: BRK -> TAPE_ABORT
 ;------------------------------------------------------------------------------
 WAIT_ACK_LO:
 	cal   CHK_BRK                 ; 0AAA  EA88       BRK: abort
@@ -4314,6 +4836,7 @@ WAIT_ACK_LO:
 
 ;------------------------------------------------------------------------------
 ; $0AAC - Waits for ACK low, BRK checked from the second test on
+; Called from B09:496A (end of LLIST). Interface as WAIT_ACK_LO.
 ;------------------------------------------------------------------------------
 WAIT_ACK_LO2:
 	cal   TST_ACK_LO              ; 0AAC  EA79       ACK low?
@@ -4324,10 +4847,12 @@ WAIT_ACK_LO2:
 
 ;------------------------------------------------------------------------------
 ; $0AB1 - Waits for three 2 ms timer ticks
-; 4-6 ms, depending on where in the current tick it is called. After a tape byte each tick is
-; one more stop bit. Also the bit timing of the 11-pin code in banks 09 and 0A.
-;        Entry points: 0AB5 = WAIT_TICK2, two ticks; 0AB9 = one tick
-;  Modified registers: None
+; 4-6 ms, depending on where in the current tick it is called. After a tape
+; byte each tick is one more stop bit. Also the bit timing of the 11-pin code in
+; banks 09 and 0A.
+;
+;        Entry points: WAIT_TICK2 (0AB5) = two ticks
+; Modified registers: None
 ;------------------------------------------------------------------------------
 WAIT_TICK3:
 	test  0x02                    ; 0AB1  6B02       1st tick
@@ -4341,22 +4866,25 @@ WAIT_TICK3:
 WAIT_TICK2:
 	test  0x02                    ; 0AB5  6B02       2nd tick
 	jrzm  WAIT_TICK2              ; 0AB7  3903
-L0AB9:
+.tick3:
 	test  0x02                    ; 0AB9  6B02       3rd tick
-	jrzm  L0AB9                   ; 0ABB  3903
+	jrzm  .tick3                  ; 0ABB  3903
 	rtn                           ; 0ABD  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0ABE - Writes the end marker FF at BAS_END
-;  Modified registers: Y = BAS_END, B = FF, A = old B
+; Called from TAPE_ABORT and B0A:4DE3, 58E4, 7061.
+;
+;   Entry parameters: J = 1
+; Modified registers: Y = BAS_END, B = FF, A = old B; P, Q, DP
 ;------------------------------------------------------------------------------
 SET_END_FF:
 	lidp  BAS_END                 ; 0ABE  10FF03
 	lp    0x06                    ; 0AC1  86
 	mvbd                          ; 0AC2  1A         Y := BAS_END
-	dy                            ; 0AC3  07
+	dy                            ; 0AC3  07         Y - 1 for the pre-increment
 	lia   0xFF                    ; 0AC4  02FF
 	iys                           ; 0AC6  26         (BAS_END) := FF
 	exab                          ; 0AC7  DA
@@ -4366,10 +4894,11 @@ SET_END_FF:
 
 ;------------------------------------------------------------------------------
 ; $0AC9 - Saves X and the caller's stack pointer for TAPE_BREAK
-; FF49-FF4A := X and FF51 := R + 2, the stack pointer of the caller after this returns. Called
-; at the start of the tape and 11-pin commands; TAPE_BREAK loads FF51 back, so a BRK makes the
-; command return to its caller.
-;  Modified registers: A, P, DP
+; FF49-FF4A := X and FF51 := R + 2, the stack pointer of the caller after this
+; returns. Called at the start of the tape and 11-pin commands; TAPE_BREAK loads
+; FF51 back, so a BRK makes the command return to its caller.
+;
+; Modified registers: (FF49-FF4A), (FF51); A, P, DP
 ;------------------------------------------------------------------------------
 SAVE_ABORT:
 	cal   SAVE_X                  ; 0AC9  EAD3       FF49-FF4A := X
@@ -4383,6 +4912,9 @@ SAVE_ABORT:
 
 ;------------------------------------------------------------------------------
 ; $0AD3 - Saves X in FF49-FF4A
+; The text pointer kept for TAPE_ABORT and the BASIC commands.
+;
+; Modified registers: (FF49-FF4A); A = X high, P, DP = FF4A
 ;------------------------------------------------------------------------------
 SAVE_X:
 	lp    0x04                    ; 0AD3  84
@@ -4400,6 +4932,8 @@ SAVE_X:
 ;------------------------------------------------------------------------------
 ; $0AE0 - Restores X from FF49-FF4A and sets J := 1
 ; J = 1 is the setting the 2-byte MVBD/EXBD moves expect.
+;
+; Modified registers: X, J = 1, A, P, DP = FF4A; C kept
 ;------------------------------------------------------------------------------
 REST_X:
 	lidp  0xFF49                  ; 0AE0  10FF49
@@ -4416,8 +4950,10 @@ REST_X:
 
 
 ;------------------------------------------------------------------------------
-; $0AEF - Clears FF12 b2
-; Used by the printer code in bank 09; the bit's meaning is not traced.
+; $0AEF - Ends the printer output: FF12 b2 := 0
+; b2 sends the output to the printer. Called from B09:496E, 49B2.
+;
+; Modified registers: DP = FF12
 ;------------------------------------------------------------------------------
 CLR_FF12B2:
 	lidp  PRT_EQ_LPRT             ; 0AEF  10FF12
@@ -4428,8 +4964,10 @@ CLR_FF12B2:
 
 ;------------------------------------------------------------------------------
 ; $0AF5 - Starts a tape block of 8 bytes: K := 7, checksum N := 0
-;        Entry points: 0AF7 = SET_BLK, block of A+1 bytes (CSAVE body: A = 77, 120 bytes)
-;  Modified registers: K = count - 1, A = old K, N = 0, P
+; Called from TAPE_WRVAR and B0A:5EE4, 6019.
+;
+;        Entry points: SET_BLK (0AF7) = block of A+1 bytes
+; Modified registers: K = count - 1, A = old K, N = 0, P
 ;------------------------------------------------------------------------------
 SET_BLK8:
 	lia   0x07                    ; 0AF5  0207       eight bytes
@@ -4438,6 +4976,7 @@ SET_BLK8:
 
 ;------------------------------------------------------------------------------
 ; $0AF7 - Starts a tape block of A+1 bytes: K := A, checksum N := 0
+; Called from B0A:5707 (CSAVE body: A = 77, 120 bytes).
 ;------------------------------------------------------------------------------
 SET_BLK:
 	lp    0x08                    ; 0AF7  88
@@ -4450,8 +4989,12 @@ SET_BLK:
 
 ;------------------------------------------------------------------------------
 ; $0AFD - Sets VAR_PTR (FF07) to X
-;        Entry points: 0B02 = LD_X_VARPTR, X := VAR_PTR
-;  Modified registers: P, DP; X kept
+; VAR_PTR is the lowest variable address (start of the arrays and two-letter
+; variables). Called from B0A:5440, 60A9.
+;
+;        Entry points: LD_X_VARPTR (0B02) = X := VAR_PTR
+;   Entry parameters: X; J = 1
+; Modified registers: VAR_PTR; P, DP; X kept
 ;------------------------------------------------------------------------------
 SET_VARPTR:
 	lp    0x04                    ; 0AFD  84
@@ -4462,6 +5005,10 @@ SET_VARPTR:
 
 ;------------------------------------------------------------------------------
 ; $0B02 - Loads X from VAR_PTR (FF07)
+; Called from 7 places in bank 0A.
+;
+;   Entry parameters: J = 1
+; Modified registers: X, P, DP
 ;------------------------------------------------------------------------------
 LD_X_VARPTR:
 	lp    0x04                    ; 0B02  84
@@ -4473,10 +5020,12 @@ LD_X_VARPTR:
 
 ;------------------------------------------------------------------------------
 ; $0B08 - Counts the fixed variables from (18) to Z, less one
-; L := 19 - (18), the DECL count for writing the variables (18)..Z with PRINT# (bank 0A 61B9).
-; (18) holds the first variable's index (A = 0)?
-;        Entry points: 0B0A = VAR_COUNT2, L := A - (18)
-;  Modified registers: L, A = (18), P
+; L := 19 - (18), the DECL count for moving the variables (18)..Z with PRINT#
+; and INPUT# (B0A:51A8, 52D2, 5EC9, 61B1). (18) = the variable's index, 00 = A
+; to 19 = Z; above Z it is n of A(n), 1B and up.
+;
+;        Entry points: VAR_COUNT2 (0B0A) = L := A - (18)
+; Modified registers: L, A = (18), P
 ;------------------------------------------------------------------------------
 VAR_COUNT:
 	lia   0x19                    ; 0B08  0219       index of Z
@@ -4485,6 +5034,8 @@ VAR_COUNT:
 
 ;------------------------------------------------------------------------------
 ; $0B0A - Computes L := A - (18)
+; Called with A = (FF17), the size of A(), for A(n) above Z: L = items to the
+; end - 1 (B0A:51F1, 534C, 5F6A, 6220).
 ;------------------------------------------------------------------------------
 VAR_COUNT2:
 	lp    0x09                    ; 0B0A  89
@@ -4499,20 +5050,23 @@ VAR_COUNT2:
 
 ;------------------------------------------------------------------------------
 ; $0B11 - Sends one 8-byte fixed variable to tape, last byte first
-; The bytes before X are sent backwards, each low nibble first with three ticks after it
-; (1/4 stop bits), then their checksum, high nibble first. The sum restarts for each variable.
-;    Entry parameters: X -> byte after the variable
-;  Modified registers: X -> first byte of the variable, K = FF, N = checksum, A, B, P
+; The bytes before X are sent backwards, each low nibble first with three ticks
+; after it (1/4 stop bits), then their checksum, high nibble first. The sum
+; restarts for each variable. Called from B0A:61B9, 61E4.
+;
+;   Entry parameters: X -> byte after the variable
+; Modified registers: X -> first byte of the variable, K = FF, N = checksum, A,
+;                     B, P, Q, DP
 ;------------------------------------------------------------------------------
 TAPE_WRVAR:
 	cal   SET_BLK8                ; 0B11  EAF5       K := 7, N := 0
-L0B13:
+.next_byte:
 	dxl                           ; 0B13  25         A := previous byte (backwards)
 	cal   TAPE_CKSUM              ; 0B14  EA0A       add to the checksum
 	cal   TAPE_WRBYTE             ; 0B16  E9EE       low nibble first, 12 cells
 	cal   WAIT_TICK3              ; 0B18  EAB1       3 ticks: 4 stop bits in all
 	deck                          ; 0B1A  49         8 bytes sent?
-	jrncm L0B13                   ; 0B1B  2B09
+	jrncm .next_byte              ; 0B1B  2B09
 	cal   TAPE_WRCKS              ; 0B1D  E9EB       checksum, high nibble first
 	rtn                           ; 0B1F  37
 
@@ -4520,55 +5074,69 @@ L0B13:
 
 ;------------------------------------------------------------------------------
 ; $0B20 - Waits 100 timer ticks (about 200 ms)
-; Called before the end mark of a PRINT# file (bank 0A 61F2): the 4 kHz of the last stop bit
-; stays on, so this adds 100 1-bits.
-;  Modified registers: A = FF
+; Called before the end mark of a PRINT# file (B0A:61F2): the 4 kHz of the last
+; stop bit stays on, so this adds 100 1-bits.
+;
+; Modified registers: A = FF
 ;------------------------------------------------------------------------------
 WAIT_200MS:
 	lia   0x31                    ; 0B20  0231       50 rounds of two ticks
-L0B22:
+.loop:
 	cal   WAIT_TICK2              ; 0B22  EAB5
 	deca                          ; 0B24  43
-	jrncm L0B22                   ; 0B25  2B04
+	jrncm .loop                   ; 0B25  2B04
 	rtn                           ; 0B27  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0B28 - Evaluates the expression at X
-; Sets up the evaluator's stacks and jumps to bank 08 through 1D3A (vector 4006, J = 06); Hrast:
-; the result goes to 10-17. The operator stack lies in display RAM 3040-304F (pointer FF38),
-; the columns of characters 24, 23, 22 and the right one of 21; its first five bytes are the
-; 24th character, which calculations disturb [S:LAUE-1403-SH p.28, p.31]. A second byte stack
-; starts at 3050 (FF3C), growing into characters 21, 20, 19. 0B28 sets FF13 b5, 0B31 clears it
-; (meaning not traced).
-;        Entry points: 0B31 = EVAL_EXPR2, with FF13 b5 := 0
-;    Entry parameters: X -> before the expression
-;    Error conditions: C, (34) = error number (ERR_SET convention)?
+; Sets up the evaluator's stacks and goes on in bank 08 through 1D3A (vector
+; 4006, EVAL_LOOP 5BF3). The stacks:
+;   operator stack  3040-304F, FF38 = next free: display RAM, the columns of
+;                   characters 24, 23, 22 and the right one of 21; its first
+;                   five bytes are the 24th character, which calculations
+;                   disturb [S:LAUE-1403-SH p.28, p.31]
+;   byte stack      from 3050, FF3C = next free: second name byte of an
+;                   array; grows into characters 21, 20, 19
+;   value stack     FDC0-FDFF, FF37 = next free, 8 bytes a value
+;   string buffer   FE60-FEAF, FF39 = next free
+; FF3A := 01 is the argument count. With FF13 b5 set (this entry) a result in
+; HEX form is turned back into its value; EVAL_EXPR2 leaves the form. Called
+; from 43 places: the statements that take a value.
+;
+;        Entry points: EVAL_EXPR2 (0B31) = with FF13 b5 := 0
+;   Entry parameters: X -> before the expression
+; Modified registers: floatX = value (number, or string descriptor (14) = D0,
+;                     (15-16) address, (17) length); X -> the last byte of the
+;                     expression; (37) b6, b7 := 0; all registers
+;   Error conditions: C and (34) = error number (1 syntax, 3, 5 stack full,
+;                     9 ...)
 ;------------------------------------------------------------------------------
 EVAL_EXPR:
 	lidp  WAIT_FLAG               ; 0B28  10FF13
-	anid  0xCF                    ; 0B2B  D4CF       FF13 b4, b5 := 0
-	orid  0x20                    ; 0B2D  D520       FF13 b5 := 1
-	jrp   L0B36                   ; 0B2F  2C06
+	anid  0xCF                    ; 0B2B  D4CF       no HEX result pending (b4), b5 := 0
+	orid  0x20                    ; 0B2D  D520       b5 := 1: a HEX result becomes its value
+	jrp   EVAL_EXPR2.init_stacks  ; 0B2F  2C06
 
 
 
 ;------------------------------------------------------------------------------
-; $0B31 - Evaluates the expression at X, FF13 b5 cleared
+; $0B31 - Evaluates the expression at X, a HEX result keeps its form
+; EVAL_EXPR with FF13 b5 := 0. Called from B08:6900, B09:4ED5, 576C.
 ;------------------------------------------------------------------------------
 EVAL_EXPR2:
 	lidp  WAIT_FLAG               ; 0B31  10FF13
-	anid  0xCF                    ; 0B34  D4CF       FF13 b4, b5 := 0
-L0B36:
+	anid  0xCF                    ; 0B34  D4CF       no HEX result pending (b4), b5 := 0
+.init_stacks:
 	lp    0x37                    ; 0B36  B7
 	anim  0xC0                    ; 0B37  60C0       (37) state := 01: operand expected
 	orim  0x01                    ; 0B39  6101
 	lidp  0xFF39                  ; 0B3B  10FF39
-	lia   0x60                    ; 0B3E  0260       FF39 := 60
+	lia   0x60                    ; 0B3E  0260       FF39 := 60: string buffer FE60 empty
 	std                           ; 0B40  52
 	lidl  0x37                    ; 0B41  1137
-	lia   0xC0                    ; 0B43  02C0       FF37 := C0, value stack top (FDC0)?
+	lia   0xC0                    ; 0B43  02C0       FF37 := C0: value stack FDC0 empty
 	std                           ; 0B45  52
 	lidl  0x38                    ; 0B46  1138
 	lia   0x40                    ; 0B48  0240       FF38 := 40: operator stack 3040 empty
@@ -4577,23 +5145,27 @@ L0B36:
 	lia   0x50                    ; 0B4D  0250       FF3C := 50: byte stack 3050 empty
 	std                           ; 0B4F  52
 	lidl  0x3A                    ; 0B50  113A
-	lia   0x01                    ; 0B52  0201       FF3A := 01
+	lia   0x01                    ; 0B52  0201       FF3A := 01: argument count
 	std                           ; 0B54  52
 	lp    0x33                    ; 0B55  B3
-	anim  0xFE                    ; 0B56  60FE       (33) b0 := 0
+	anim  0xFE                    ; 0B56  60FE       (33) b0 := 0: expression not complete
 	jp    FAR_EVAL_LOOP           ; 0B58  791D3A     bank 08 evaluator, tail call
 
 
 
 ;------------------------------------------------------------------------------
 ; $0B5B - Evaluator operand MEM (token AF): free memory
-; MEM = VAR_PTR - BAS_END - 1, converted to BCD in 10-17 by 1446.
-;  Modified registers: X (10-17) = MEM, (37) state = 02; A, B, M, N, P, Q
-;    Error conditions: no operand allowed here -> C, error 1
+; MEM = VAR_PTR - BAS_END - 1, converted to BCD in 10-17 by UINT_TO_BCD.
+; Called from B08:5C82.
+;
+;   Entry parameters: J = 1
+; Modified registers: floatX = MEM, (37) state = 02; floatY, (20-27),
+;                     (0E-0F), (30) b0/b1, A, B, I, K, M, N, P, Q, DP
+;   Error conditions: no operand allowed here: C, ERROR 1
 ;------------------------------------------------------------------------------
 FN_MEM:
 	cal   CHK_37_22               ; 0B5B  F364       operand allowed here? else error 1
-	jrcp  L0B79                   ; 0B5D  3A1B
+	jrcp  .ret                    ; 0B5D  3A1B
 	lidp  VAR_PTR                 ; 0B5F  10FF07
 	lp    0x0A                    ; 0B62  8A
 	mvbd                          ; 0B63  1A         MN := VAR_PTR
@@ -4604,27 +5176,31 @@ FN_MEM:
 	liq   0x0A                    ; 0B69  130A
 	mvb                           ; 0B6B  0A         BA := MN
 	deca                          ; 0B6C  43         BA := BA - 1
-	jrncp L0B70                   ; 0B6D  2A02
+	jrncp .no_borrow              ; 0B6D  2A02
 	decb                          ; 0B6F  C3
-L0B70:
+.no_borrow:
 	lp    0x18                    ; 0B70  98
 	liq   0x02                    ; 0B71  1302
-	mvb                           ; 0B73  0A         (18-19) := BA
+	mvb                           ; 0B73  0A         (18-19) := MEM, binary
 	cal   UINT_TO_BCD             ; 0B74  F446       -> BCD in 10-17
 	cal   EV_STATE02              ; 0B76  EDB9       state 02: operand done
 	rc                            ; 0B78  D1         NC: no error
-L0B79:
+.ret:
 	rtn                           ; 0B79  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0B7A - Pushes A onto the operator stack 3040-304F
-; FF38 holds the low byte of the next free slot; 16 bytes, then error 5.
-;        Entry points: 0B7C = PUSH_OPM, push M; 0B89 = PUSH_OPY, store M at Y+1 and set FF38
-;  Modified registers: A = M (= A on entry at 0B7A), FF38 + 1, Y = 30xx + 1, B = 30;
-;                      P, DP
-;    Error conditions: stack full -> C, error 5
+; FF38 holds the low byte of the next free slot; 16 bytes, then ERROR 5.
+; Called from EV_PAREN and B08:5D52, 5D74, 5F21.
+;
+;        Entry points: PUSH_OPM (0B7C) = push M
+;                      PUSH_OPY (0B89) = store M at Y+1 and set FF38
+;   Entry parameters: A = operator code; J = 1
+; Modified registers: NC; A = M (= A on entry at 0B7A), FF38 + 1, Y = 30xx + 1,
+;                     B = 30; P, Q, DP
+;   Error conditions: stack full: C, ERROR 5
 ;------------------------------------------------------------------------------
 PUSH_OP:
 	lp    0x0A                    ; 0B7A  8A
@@ -4634,6 +5210,7 @@ PUSH_OP:
 
 ;------------------------------------------------------------------------------
 ; $0B7C - Pushes M onto the operator stack 3040-304F
+; Called from EV_VAR and B08:5FF5. Interface as PUSH_OP.
 ;------------------------------------------------------------------------------
 PUSH_OPM:
 	lidp  0xFF38                  ; 0B7C  10FF38
@@ -4647,6 +5224,10 @@ PUSH_OPM:
 
 ;------------------------------------------------------------------------------
 ; $0B89 - Stores M at Y+1 and makes it the operator stack top
+; Called from B08:5FA2, which has already tested the stack.
+;
+;   Entry parameters: M = operator code, Y = 30xx - 1
+; Modified registers: NC; A = M, FF38 = xx + 1, Y = 30xx + 1; P, Q, DP
 ;------------------------------------------------------------------------------
 PUSH_OPY:
 	lp    0x0A                    ; 0B89  8A
@@ -4663,52 +5244,59 @@ PUSH_OPY:
 
 ;------------------------------------------------------------------------------
 ; $0B94 - Evaluator operand PI (token AE or character FB)
-; Loads PI from the internal ROM table at 081E with the ROM-reading MVWP.
-;  Modified registers: X (10-17) = PI, (37) state = 02; A, B, I, P
-;    Error conditions: no operand allowed here -> C, error 1
+; Loads PI from the internal ROM at 081E with the ROM-reading DATA. Called
+; from B08:5C7E and the character table 5C1D.
+;
+; Modified registers: floatX = PI, (37) state = 02; A, B, I, P
+;   Error conditions: no operand allowed here: C, ERROR 1
 ;------------------------------------------------------------------------------
 FN_PI:
 	cal   CHK_37_22               ; 0B94  F364       operand allowed here? else error 1
-	jrcp  L0BA2                   ; 0B96  3A0B
+	jrcp  .ret                    ; 0B96  3A0B
 	lia   0x1E                    ; 0B98  021E       BA := 081E, PI in the internal ROM
 	lib   0x08                    ; 0B9A  0308
 	lp    0x10                    ; 0B9C  90
 	lii   0x07                    ; 0B9D  0007
 	data                          ; 0B9F  35         10-17 := PI = 3.14159265359
 	cal   EV_STATE02              ; 0BA0  EDB9       state 02: operand done
-L0BA2:
+.ret:
 	rtn                           ; 0BA2  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0BA3 - Evaluator operand: a variable
-; The name at X is parsed by 193F. A plain variable is fetched by 19E2. With (33) b3 set (an
-; array?) M goes onto the operator stack and N onto the byte stack, and an operand is
-; expected next (the index?).
-;    Error conditions: C, (34) = error number
+; The name at X is parsed by PARSE_VARNAME. A plain variable is fetched by
+; VAR_LOCATE. With (33) b3 set (an array) M goes onto the operator stack and N
+; onto the byte stack, and an operand is expected next (the subscript). Called
+; from B08:5C8C.
+;
+;   Entry parameters: X -> the first letter; J = 1
+; Modified registers: floatX = value or M, N on the stacks; (37) state, (33),
+;                     X -> last character used; all registers
+;   Error conditions: C, (34) = error number
 ;------------------------------------------------------------------------------
 EV_VAR:
 	cal   CHK_37_22               ; 0BA3  F364       operand allowed here? else error 1
-	jrcp  L0BBB                   ; 0BA5  3A15
-	dx                            ; 0BA7  05         X back onto the first letter
+	jrcp  .ret                    ; 0BA5  3A15
+	dx                            ; 0BA7  05         X back before the first letter
 	cal   PARSE_VARNAME           ; 0BA8  F93F       parse the name (C: error)
-	jrcp  L0BBB                   ; 0BAA  3A10
+	jrcp  .ret                    ; 0BAA  3A10
 	lp    0x33                    ; 0BAC  B3
 	tsim  0x08                    ; 0BAD  6208       array ((33) b3)?
-	jrnzp L0BBC                   ; 0BAF  280C
+	jrnzp .array                  ; 0BAF  280C
 	anim  0x9D                    ; 0BB1  609D       (33) b1, b6 := 0, b5 := 1
 	orim  0x20                    ; 0BB3  6120
 	cal   VAR_LOCATE              ; 0BB5  F9E2       fetch the value (C: error)
-	jrcp  L0BBB                   ; 0BB7  3A03
+	jrcp  .ret                    ; 0BB7  3A03
 	cal   EV_STATE02              ; 0BB9  EDB9       state 02: operand done
-L0BBB:
+.ret:
 	rtn                           ; 0BBB  37
 
 ; Array: M onto the operator stack, N onto the byte stack 3050.
-L0BBC:
+.array:
 	cal   PUSH_OPM                ; 0BBC  EB7C       push M (C: error 5)
-	jrcp  L0BD1                   ; 0BBE  3A12
+	jrcp  .state01                ; 0BBE  3A12       full: C, kept through EV_STATE01
 	lidp  0xFF3C                  ; 0BC0  10FF3C
 	ldd                           ; 0BC3  57
 	lib   0x30                    ; 0BC4  0330
@@ -4720,7 +5308,7 @@ L0BBC:
 	lp    0x06                    ; 0BCC  86
 	lidp  0xFF3C                  ; 0BCD  10FF3C
 	mvdm                          ; 0BD0  53         FF3C := xx + 1
-L0BD1:
+.state01:
 	cal   EV_STATE01              ; 0BD1  EDB4       state 01: operand expected
 	rtn                           ; 0BD3  37
 
@@ -4728,65 +5316,77 @@ L0BD1:
 
 ;------------------------------------------------------------------------------
 ; $0BD4 - Evaluator operand: a number
-; Reached for a digit or '.'; the number is read by 0C49.
-;    Error conditions: C, (34) = error number
+; Reached for a digit or '.' (B08:5C90 and the character table 5C1D); the
+; number is read by READ_NUM.
+;
+;   Entry parameters: X -> the first character; J = 1
+; Modified registers: floatX = number, (37) state = 02; the others as READ_NUM
+;   Error conditions: C, (34) = error number (1 no operand allowed, 9)
 ;------------------------------------------------------------------------------
 EV_NUM:
 	cal   CHK_37_22               ; 0BD4  F364       operand allowed here? else error 1
-	jrcp  L0BE2                   ; 0BD6  3A0B
+	jrcp  .ret                    ; 0BD6  3A0B
 	dx                            ; 0BD8  05         X before the first digit (READ_NUM: IXL)
 	lp    0x33                    ; 0BD9  B3         (33) b1 := 0
 	anim  0xFD                    ; 0BDA  60FD
 	cal   READ_NUM                ; 0BDC  EC49       read the number (C: error)
-	jrcp  L0BE2                   ; 0BDE  3A03
+	jrcp  .ret                    ; 0BDE  3A03
 	cal   EV_STATE02              ; 0BE0  EDB9       state 02: operand done
-L0BE2:
+.ret:
 	rtn                           ; 0BE2  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $0BE3 - Evaluator: opening parenthesis
-;    Error conditions: C, error 1 (no operand allowed) or 5 (stack full)
+; Reached through the character table B08:5C1D, entry '('.
+;
+;   Entry parameters: A = '('; J = 1
+; Modified registers: (37) state = 01; the others as PUSH_OP
+;   Error conditions: C, ERROR 1 (no operand allowed) or 5 (stack full)
 ;------------------------------------------------------------------------------
 EV_PAREN:
 	cal   CHK_37_22               ; 0BE3  F364       operand allowed here? else error 1
-	jrcp  L0BED                   ; 0BE5  3A07
+	jrcp  .ret                    ; 0BE5  3A07
 	cal   PUSH_OP                 ; 0BE7  EB7A       push A = '(' (C: error 5)
-	jrcp  L0BED                   ; 0BE9  3A03
+	jrcp  .ret                    ; 0BE9  3A03
 	cal   EV_STATE01              ; 0BEB  EDB4       state 01: operand expected
-L0BED:
+.ret:
 	rtn                           ; 0BED  37
 
 
 
 ;------------------------------------------------------------------------------
-; $0BEE - Pops the byte stack at 3050 into N and classifies it
-; (33) b2 := 1 when the byte is F0 or more, below 1B, or A0 (classes not traced); returns NC.
-; Called by the bank-08 evaluator (5E7F, 5EC1).
-;  Modified registers: N = the byte, A = old N, Y, P, DP; C = 0
+; $0BEE - Pops the second name byte of an array from the byte stack into N
+; (33) b2 := 1 when the name has a '$'. PARSE_VARNAME adds 40 for '$' and 80
+; for '(' to the second character, so a string array gives F0-F9 (digit), 01-1A
+; (letter) or A0 (single letter). Called by the subscript code B08:5E7F, 5EC1.
+;
+;   Entry parameters: J = 1
+; Modified registers: NC; N = the byte, A = old N, B = 30, Y, FF3C - 1,
+;                     (33) b2; P, Q, DP
 ;------------------------------------------------------------------------------
 POP_BYTE:
 	lidp  0xFF3C                  ; 0BEE  10FF3C
 	ldd                           ; 0BF1  57
 	lib   0x30                    ; 0BF2  0330
-	cal   LD_Y_BA1                ; 0BF4  E3AE
-	ldd                           ; 0BF6  57         A := top byte (30xx-1), xx = (FF3C)
+	cal   LD_Y_BA1                ; 0BF4  E3AE       Y := 30xx - 1, xx = (FF3C)
+	ldd                           ; 0BF6  57         A := the top byte
 	lp    0x06                    ; 0BF7  86
 	lidp  0xFF3C                  ; 0BF8  10FF3C
 	mvdm                          ; 0BFB  53         FF3C := xx - 1
 	lp    0x0B                    ; 0BFC  8B
 	exam                          ; 0BFD  DB         N := popped byte
-	cpim  0xF0                    ; 0BFE  63F0       code >= F0?
-	jrncp L0C0A                   ; 0C00  2A09       yes: special class
-	cpim  0x1B                    ; 0C02  631B       below 1B?
-	jrcp  L0C0A                   ; 0C04  3A05
-	cpim  0xA0                    ; 0C06  63A0       A0?
-	jrnzp L0C0D                   ; 0C08  2804
-L0C0A:
-	lp    0x33                    ; 0C0A  B3         (33) b2 := 1: special class
+	cpim  0xF0                    ; 0BFE  63F0       digit + '$(' (F0-F9)?
+	jrncp .string_array           ; 0C00  2A09       yes: string array
+	cpim  0x1B                    ; 0C02  631B       letter + '$(' (01-1A)?
+	jrcp  .string_array           ; 0C04  3A05
+	cpim  0xA0                    ; 0C06  63A0       single letter + '$(' (A0)?
+	jrnzp .ret                    ; 0C08  2804
+.string_array:
+	lp    0x33                    ; 0C0A  B3         (33) b2 := 1: string array
 	orim  0x04                    ; 0C0B  6104
-L0C0D:
+.ret:
 	rc                            ; 0C0D  D1         NC
 	rtn                           ; 0C0E  37
 
@@ -4794,39 +5394,41 @@ L0C0D:
 
 ;------------------------------------------------------------------------------
 ; $0C0F - Evaluator operand: a string constant in quotes
-; Reached through the bank-08 evaluator's character table (B08:5C1D, entry '"'). Copies the
-; characters after the quote into the string buffer at FExx (xx = FF39) up to the closing
-; quote or the line end (the 0D is left for the caller) and makes floatX its descriptor:
-; (14) = D0, (15-16) = address, (17) = length. FF39 then points past the string.
-; Errors: 1 no operand allowed here; 5 the string would run past FEAF.
+; Reached through the bank-08 evaluator's character table (B08:5C1D, entry
+; '"'). Copies the characters after the quote into the string buffer at FExx
+; (xx = FF39) up to the closing quote or the line end (the 0D is left for the
+; caller) and makes floatX its descriptor: (14) = D0, (15-16) = address, (17) =
+; length. FF39 then points past the string.
 ;
-;   Entry parameters: X -> the opening quote
-; Modified registers: floatX = descriptor, (37) state = 02, FF39, X -> the closing quote
-;                     (or before the 0D), Y, K = length, A, P, DP
-;   Error conditions: C and (34) = error number
+;   Entry parameters: X -> the opening quote; J = 1
+; Modified registers: NC; floatX = descriptor, (37) state = 02, FF39, X -> the
+;                     closing quote (or before the 0D), Y, K = length, A, B, P,
+;                     Q, DP
+;   Error conditions: C and (34) = 1 (no operand allowed here) or 5 (the string
+;                     would run past FEAF)
 ;------------------------------------------------------------------------------
 EV_STRING:
 	cal   CHK_37_26               ; 0C0F  F36D       operand allowed here? else error 1
-	jrcp  L0C37                   ; 0C11  3A25
+	jrcp  EV_STR_END.ret          ; 0C11  3A25
 	cal   STR_DESC_FE             ; 0C13  F32E       floatX := descriptor at FExx, Y := FExx - 1
 	lp    0x06                    ; 0C15  86         P -> Y low for the buffer-end test
 
 ; Copy to the closing quote or the line end.
-L0C16:
+.copy:
 	ixl                           ; 0C16  24
 	cpia  0x22                    ; 0C17  6722       closing quote?
 	jrzp  EV_STR_END              ; 0C19  3811
 	cpia  0x0D                    ; 0C1B  670D       line end?
-	jrzp  L0C2A                   ; 0C1D  380C
+	jrzp  .line_end               ; 0C1D  380C
 	cpim  0xAF                    ; 0C1F  63AF       Y low >= AF: buffer FE60-FEAF full?
-	jrncp L0C27                   ; 0C21  2A05
+	jrncp .full                   ; 0C21  2A05
 	iys                           ; 0C23  26         character -> buffer
 	inck                          ; 0C24  48         length + 1
-	jrncm L0C16                   ; 0C25  2B10
-L0C27:
-	cal   ERR_5                   ; 0C27  ED83       yes: ERROR 5
+	jrncm .copy                   ; 0C25  2B10       always taken: K stays below 50
+.full:
+	cal   ERR_5                   ; 0C27  ED83       ERROR 5
 	rtn                           ; 0C29  37
-L0C2A:
+.line_end:
 	dx                            ; 0C2A  05         X back before the 0D
 
 
@@ -4849,7 +5451,7 @@ EV_STR_END:
 	lidp  0xFF39                  ; 0C31  10FF39     FF39 := next free byte of the buffer
 	mvdm                          ; 0C34  53
 	cal   EV_STATE02              ; 0C35  EDB9       state 02: operand done
-L0C37:
+.ret:
 	rtn                           ; 0C37  37
 
 
@@ -4872,10 +5474,10 @@ EV_HEX_INIT:
 	lp    0x08                    ; 0C3F  88
 	lia   0x0A                    ; 0C40  020A       K := 10: digits at most
 	exam                          ; 0C42  DB
-L0C43:
+.skip_zeros:
 	ixl                           ; 0C43  24         skip leading '0's
 	cpia  0x30                    ; 0C44  6730
-	jrzm  L0C43                   ; 0C46  3904
+	jrzm  .skip_zeros             ; 0C46  3904
 	rtn                           ; 0C48  37
 
 
@@ -4904,7 +5506,7 @@ READ_NUM:
 	lp    0x33                    ; 0C49  B3
 	orim  0x10                    ; 0C4A  6110       b4 := 1: nothing read yet
 	anim  0xF3                    ; 0C4C  60F3       b2 (point), b3 (exponent sign) := 0
-	cal   L0152                   ; 0C4E  E152       floatX := 0
+	cal   CLR_X_KEEP              ; 0C4E  E152       floatX := 0
 	lia   0x00                    ; 0C50  0200       B := 0: digit count
 	exab                          ; 0C52  DA
 	lp    0x08                    ; 0C53  88
@@ -4914,107 +5516,107 @@ READ_NUM:
 	lp    0x33                    ; 0C59  B3
 
 ; Leading zeros.
-L0C5A:
+.lead_zeros:
 	ixl                           ; 0C5A  24
 	cpia  0x30                    ; 0C5B  6730       '0'?
-	jrnzp L0C63                   ; 0C5D  2805
+	jrnzp .next_char              ; 0C5D  2805
 	anim  0xEF                    ; 0C5F  60EF       yes: b4 := 0, a digit was read
-	jrm   L0C5A                   ; 0C61  2D08
+	jrm   .lead_zeros             ; 0C61  2D08
 
 ; Main loop, A = the character.
-L0C63:
+.next_char:
 	cpia  0x20                    ; 0C63  6720       space: skipped
-	jrzp  L0C94                   ; 0C65  382E
+	jrzp  .advance                ; 0C65  382E
 	cpia  0x45                    ; 0C67  6745       'E': exponent
-	jrzp  L0CB6                   ; 0C69  384C
+	jrzp  .exponent               ; 0C69  384C
 	cpia  0x2E                    ; 0C6B  672E       '.'
-	jrzp  L0C97                   ; 0C6D  3829
+	jrzp  .point                  ; 0C6D  3829
 	cpia  0x30                    ; 0C6F  6730       not a digit: end of the number
-	jrcp  L0D17                   ; 0C71  3AA5
+	jrcp  .end_mantissa           ; 0C71  3AA5
 	cpia  0x3A                    ; 0C73  673A
-	jrncp L0D17                   ; 0C75  2AA1
+	jrncp .end_mantissa           ; 0C75  2AA1
 	lp    0x33                    ; 0C77  B3
 	anim  0xEF                    ; 0C78  60EF       b4 := 0: a digit was read
 	tsim  0x04                    ; 0C7A  6204       after the point?
-	jrnzp L0C86                   ; 0C7C  2809
+	jrnzp .count_digit            ; 0C7C  2809
 	push                          ; 0C7E  34         no: KL += 1 (BCD), A kept
 	lp    0x09                    ; 0C7F  89
 	lia   0x01                    ; 0C80  0201
 	lii   0x01                    ; 0C82  0001
 	adn                           ; 0C84  0C
 	pop                           ; 0C85  5B
-L0C86:
+.count_digit:
 	incb                          ; 0C86  C2         one more significant digit
 	lp    0x03                    ; 0C87  83
 	cpim  0x0B                    ; 0C88  630B       eleventh or later: not stored
-	jrncp L0C94                   ; 0C8A  2A09
+	jrncp .advance                ; 0C8A  2A09
 	lp    0x16                    ; 0C8C  96         mantissa 12-16 one digit left
 	lii   0x04                    ; 0C8D  0004
 	slw                           ; 0C8F  1D
 	lp    0x16                    ; 0C90  96         digit -> low nibble of (16)
 	ania  0x0F                    ; 0C91  640F
 	orma                          ; 0C93  47
-L0C94:
+.advance:
 	ixl                           ; 0C94  24         next character
-	jrm   L0C63                   ; 0C95  2D33
+	jrm   .next_char              ; 0C95  2D33
 
 ; Decimal point.
-L0C97:
+.point:
 	lp    0x33                    ; 0C97  B3
 	tsim  0x02                    ; 0C98  6202       (33) b1: '.' ends the number
-	jrnzp L0D17                   ; 0C9A  287C
+	jrnzp .end_mantissa           ; 0C9A  287C
 	anim  0xEF                    ; 0C9C  60EF       b4 := 0: a point was read
 	tsim  0x04                    ; 0C9E  6204       second point: skipped ***
-	jrnzm L0C94                   ; 0CA0  290D
+	jrnzm .advance                ; 0CA0  290D
 	orim  0x04                    ; 0CA2  6104       b2 := 1: point seen
 	lp    0x03                    ; 0CA4  83
 	cpim  0x00                    ; 0CA5  6300       digits before the point?
-	jrnzm L0C94                   ; 0CA7  2914
+	jrnzm .advance                ; 0CA7  2914
 	lii   0x01                    ; 0CA9  0001       no: count the zeros after it
-L0CAB:
+.point_zeros:
 	ixl                           ; 0CAB  24
 	cpia  0x30                    ; 0CAC  6730       another zero?
-	jrnzm L0C63                   ; 0CAE  294C
+	jrnzm .next_char              ; 0CAE  294C
 	lp    0x09                    ; 0CB0  89         yes: KL -= 1 (BCD)
 	lia   0x01                    ; 0CB1  0201
 	sbn                           ; 0CB3  0D
-	jrm   L0CAB                   ; 0CB4  2D0A
+	jrm   .point_zeros            ; 0CB4  2D0A
 
 ; Exponent: the mantissa is left-aligned first; the exponent digits collect in (11), the
 ; last two kept, the sign in (33) b3.
-L0CB6:
+.exponent:
 	lp    0x33                    ; 0CB6  B3
 	tsim  0x02                    ; 0CB7  6202       (33) b1: 'E' ends the number
-	jrnzp L0D17                   ; 0CB9  285D
-	cal   L0D3D                   ; 0CBB  ED3D       left-align the mantissa digits
-L0CBD:
+	jrnzp .end_mantissa           ; 0CB9  285D
+	cal   MANT_LALIGN             ; 0CBB  ED3D       left-align the mantissa digits
+.exp_next:
 	cal   SKIP_SPACES             ; 0CBD  F598       next non-space character
 	cpia  0x2E                    ; 0CBF  672E       '.': skipped
-	jrzp  L0CD3                   ; 0CC1  3811
+	jrzp  .exp_skip               ; 0CC1  3811
 	cpia  0x30                    ; 0CC3  6730
-	jrcp  L0D20                   ; 0CC5  3A5A       below '0': sign or end
+	jrcp  .exp_sign               ; 0CC5  3A5A       below '0': sign or end
 	cpia  0x3A                    ; 0CC7  673A
-	jrncp L0D33                   ; 0CC9  2A69       above '9': 'E' or end
-L0CCB:
+	jrncp .exp_e                  ; 0CC9  2A69       above '9': 'E' or end
+.exp_digit:
 	ania  0x0F                    ; 0CCB  640F       (11) := old low digit, new digit
 	lp    0x11                    ; 0CCD  91
 	exam                          ; 0CCE  DB
 	swp                           ; 0CCF  58
 	ania  0xF0                    ; 0CD0  64F0
 	orma                          ; 0CD2  47
-L0CD3:
+.exp_skip:
 	cal   SKIP_SPACES             ; 0CD3  F598       next non-space character
 	cpia  0x2E                    ; 0CD5  672E       '.': skipped
-	jrzm  L0CD3                   ; 0CD7  3905
+	jrzm  .exp_skip               ; 0CD7  3905
 	cpia  0x45                    ; 0CD9  6745       'E': skipped
-	jrzm  L0CD3                   ; 0CDB  3909
+	jrzm  .exp_skip               ; 0CDB  3909
 	cpia  0x30                    ; 0CDD  6730       another digit?
-	jrcp  L0CE5                   ; 0CDF  3A05
+	jrcp  .exp_sum                ; 0CDF  3A05
 	cpia  0x3A                    ; 0CE1  673A
-	jrcm  L0CCB                   ; 0CE3  3B19
+	jrcm  .exp_digit              ; 0CE3  3B19
 
 ; (10-11) := the signed exponent digits as 4-digit BCD, plus KL; then the range check.
-L0CE5:
+.exp_sum:
 	lp    0x10                    ; 0CE5  90         (10) := 0
 	lia   0x00                    ; 0CE6  0200
 	exam                          ; 0CE8  DB
@@ -5022,82 +5624,90 @@ L0CE5:
 	lp    0x33                    ; 0CEA  B3
 	tsim  0x08                    ; 0CEB  6208       exponent negative ((33) b3)?
 	lii   0x01                    ; 0CED  0001
-	jrzp  L0CF4                   ; 0CEF  3804
+	jrzp  .add_kl                 ; 0CEF  3804
 	lp    0x11                    ; 0CF1  91         yes: (10-11) := 0000 - digits
 	exam                          ; 0CF2  DB
 	sbn                           ; 0CF3  0D
-L0CF4:
+.add_kl:
 	lp    0x11                    ; 0CF4  91         (10-11) += KL (BCD)
 	liq   0x09                    ; 0CF5  1309
 	adw                           ; 0CF7  0E
 	lp    0x10                    ; 0CF8  90
 	cpim  0x90                    ; 0CF9  6390       below 9000: exponent 0 or more?
-	jrcp  L0D06                   ; 0CFB  3A0A
+	jrcp  .exp_pos                ; 0CFB  3A0A
 	cpim  0x99                    ; 0CFD  6399       99xx: -1 to -100?
-	jrzp  L0D0C                   ; 0CFF  380C
-L0D01:
-	cal   L0152                   ; 0D01  E152       -101 or less: floatX := 0
-L0D03:
+	jrzp  .exp_neg                ; 0CFF  380C
+.zero:
+	cal   CLR_X_KEEP              ; 0D01  E152       -100 or less: floatX := 0
+.ret_nc:
 	rc                            ; 0D03  D1         NC
 	dx                            ; 0D04  05         X back onto the last character
 	rtn                           ; 0D05  37
-L0D06:
+.exp_pos:
 	cpim  0x00                    ; 0D06  6300       00xx: in range
-	jrzp  L0D11                   ; 0D08  3808
+	jrzp  .store_exp              ; 0D08  3808
 	jrp   ERR_9                   ; 0D0A  2C88       0100-8999: too large, ERROR 9
-L0D0C:
+.exp_neg:
 	incp                          ; 0D0C  50
 	cpim  0x00                    ; 0D0D  6300       9900 = -100: underflow, 0
-	jrzm  L0D01                   ; 0D0F  390F
-L0D11:
+	jrzm  .zero                   ; 0D0F  390F
+.store_exp:
 	lp    0x11                    ; 0D11  91         exponent to 3 digits, sign nibble 0
 	lii   0x01                    ; 0D12  0001
 	slw                           ; 0D14  1D
-	jrm   L0D03                   ; 0D15  2D13
+	jrm   .ret_nc                 ; 0D15  2D13
 
 ; End of the number without an exponent part.
-L0D17:
+.end_mantissa:
 	lp    0x03                    ; 0D17  83
 	cpim  0x00                    ; 0D18  6300       no digit: floatX stays 0
-	jrzm  L0D03                   ; 0D1A  3918
-	cal   L0D3D                   ; 0D1C  ED3D       left-align the mantissa digits
-	jrp   L0D37                   ; 0D1E  2C18       exponent := KL
+	jrzm  .ret_nc                 ; 0D1A  3918
+	cal   MANT_LALIGN             ; 0D1C  ED3D       left-align the mantissa digits
+	jrp   .exp_kl                 ; 0D1E  2C18       exponent := KL
 
 ; Exponent sign.
-L0D20:
+.exp_sign:
 	cpia  0x2B                    ; 0D20  672B       '+': ignored
-	jrzm  L0CBD                   ; 0D22  3966
+	jrzm  .exp_next               ; 0D22  3966
 	cpia  0x2D                    ; 0D24  672D       not '-': end of the exponent
-	jrnzp L0D37                   ; 0D26  2810
+	jrnzp .exp_kl                 ; 0D26  2810
 	lp    0x33                    ; 0D28  B3         toggle b3 (a second '-' sets b4 ***)
 	ldm                           ; 0D29  59
 	ania  0x08                    ; 0D2A  6408
 	adia  0x08                    ; 0D2C  7408
 	anim  0xF7                    ; 0D2E  60F7
 	orma                          ; 0D30  47
-	jrm   L0CBD                   ; 0D31  2D75
-L0D33:
+	jrm   .exp_next               ; 0D31  2D75
+.exp_e:
 	cpia  0x45                    ; 0D33  6745       another 'E': skipped
-	jrzm  L0CBD                   ; 0D35  3979
-L0D37:
+	jrzm  .exp_next               ; 0D35  3979
+.exp_kl:
 	lp    0x10                    ; 0D37  90         (10-11) := KL (J = 1)
 	liq   0x08                    ; 0D38  1308
 	mvb                           ; 0D3A  0A
-	jrm   L0D11                   ; 0D3B  2D2B
+	jrm   .store_exp              ; 0D3B  2D2B
 
-; Shifts the mantissa left until it holds 10 digits: B counts up to 11. JRCM always jumps
-; (C is left by CPIM, SLW keeps it).
-L0D3D:
+
+
+;------------------------------------------------------------------------------
+; $0D3D - Shifts the mantissa digits left until 10 are counted
+; Helper of READ_NUM: B (digits read) counts up to 11, one SLW of 12-16 per step. JRCM always
+; jumps (C is left by CPIM, SLW keeps it).
+;
+;   Entry parameters: B = digit count
+; Modified registers: B = 11 or more, mantissa 12-16 left-aligned, I = 4, P, Q
+;------------------------------------------------------------------------------
+MANT_LALIGN:
 	lii   0x04                    ; 0D3D  0004       I := 4: the 5 bytes 12-16
-L0D3F:
+.shift:
 	incb                          ; 0D3F  C2
 	lp    0x03                    ; 0D40  83
 	cpim  0x0B                    ; 0D41  630B       B = 11: aligned
-	jrncp L0D49                   ; 0D43  2A05
+	jrncp .ret                    ; 0D43  2A05
 	lp    0x16                    ; 0D45  96         one digit left
 	slw                           ; 0D46  1D
-	jrcm  L0D3F                   ; 0D47  3B09
-L0D49:
+	jrcm  .shift                  ; 0D47  3B09
+.ret:
 	rtn                           ; 0D49  37
 
 
@@ -5120,24 +5730,27 @@ EX_X_R38:
 
 
 ;------------------------------------------------------------------------------
-; $0D4F - Runs bank 08 vector 400C when FF13 b4 is set
-; FF13 b4 is set by the bank 08 evaluator at B08:4A4D and 5DC9 after a number conversion
-; (4ABD); this clears it and far-calls bank 08 vector 400C (4AB6, J = 0C through 1D3E) with
-; X swapped with (38-39). Called by B08:48E8, 5CB7 (end of an expression with FF13 b5 set),
-; 5E21, 5EB4, 5FAD. What 4AB6 does is not traced.
+; $0D4F - Converts a pending HEX result in floatX back to a number
+; FF13 b4 marks floatX as a HEX result; B08:4A4D (function HEX) and 5DC9 (HEX with a constant)
+; set it. When it is set, this clears it and far-calls B08:DO_DECI with X swapped with (38-39).
+; The evaluator calls it before the value is used: B08:48E8, 5CB7 (end of EVAL_EXPR), 5E21,
+; 5EB4, 5FAD.
 ;
-; Modified registers: FF13 b4 := 0; NC when it was clear, else the flags of 4AB6; DP
+;   Entry parameters: J = 1; floatX, X -> the text after the number
+; Modified registers: NC: FF13 b4 = 0; P, Q, DP; when b4 was set also floatX = the number,
+;                     X moved past ".000", floatY, floatZ, (30), (31), FF46, A, B, I, K
+;   Error conditions: C and (34) = 2 from DO_DECI (fraction, negative, more than 10 digits)
 ;------------------------------------------------------------------------------
 CHK_FF13B4:
 	lidp  WAIT_FLAG               ; 0D4F  10FF13
 	rc                            ; 0D52  D1         NC when there is nothing to do
 	tsid  0x10                    ; 0D53  D610       FF13 b4 set?
-	jrzp  L0D5F                   ; 0D55  3809
+	jrzp  .ret                    ; 0D55  3809
 	anid  0xEF                    ; 0D57  D4EF       yes: clear it
 	cal   EX_X_R38                ; 0D59  ED4A       X <-> (38-39)
-	cal   FAR_DO_DECI             ; 0D5B  FD3E       bank 08 400C (4AB6)
+	cal   FAR_DO_DECI             ; 0D5B  FD3E       B08:DO_DECI: floatX := DECI(floatX)
 	cal   EX_X_R38                ; 0D5D  ED4A       X back
-L0D5F:
+.ret:
 	rtn                           ; 0D5F  37
 
 
@@ -5191,7 +5804,9 @@ ERR_SET:
 
 
 ;------------------------------------------------------------------------------
-; $0D77 - Raises ERROR 1 (syntax); also the statement handler of TO, STEP, THEN, OUTPUT, APPEND, AS
+; $0D77 - Raises ERROR 1 (syntax)
+; Also the statement handler of TO, STEP, THEN, OUTPUT, APPEND and AS in the keyword tables:
+; ERROR 1 when they start a statement.
 ;------------------------------------------------------------------------------
 ERR_1:
 	lia   0x01                    ; 0D77  0201
@@ -5394,17 +6009,17 @@ VPOP_CHKTYPE:
 	lp    0x1C                    ; 0DE0  9C
 	cpim  0xD0                    ; 0DE1  63D0       floatY a string ((1C) = D0)?
 	lp    0x14                    ; 0DE3  94
-	jrzp  L0DEC                   ; 0DE4  3807
+	jrzp  .y_string               ; 0DE4  3807
 	cpim  0xD0                    ; 0DE6  63D0       no: floatX a string?
-	jrzp  L0DF2                   ; 0DE8  3809
+	jrzp  .mismatch               ; 0DE8  3809
 	rc                            ; 0DEA  D1         both numbers: NC
 	rtn                           ; 0DEB  37
-L0DEC:
+.y_string:
 	cpim  0xD0                    ; 0DEC  63D0       floatX a string too?
-	jrnzp L0DF2                   ; 0DEE  2803
+	jrnzp .mismatch               ; 0DEE  2803
 	sc                            ; 0DF0  D0         both strings: C
 	rtn                           ; 0DF1  37
-L0DF2:
+.mismatch:
 	pop                           ; 0DF2  5B         drop the caller's return address
 	pop                           ; 0DF3  5B
 	jrm   ERR_9                   ; 0DF4  2D62       type mismatch: ERROR 9
@@ -5460,10 +6075,10 @@ POP_X:
 
 ;------------------------------------------------------------------------------
 ; $0E0F - Copies B bytes from X+1 to Y+1
-; Called by 0F85, 1124, 11EE and B08:620B, 6D4D, B09:4E5A, 4E7B, 4F91, 598E, B0B:5217,
-; 5686. B = 0 copies 256 bytes.
+; Called by 0F85, 1124, 11EE and by banks 08, 09 and 0B. B = 0 copies 256 bytes.
 ;
-; Modified registers: X, Y -> the last bytes copied, B = 0, A, DP
+;   Entry parameters: X -> before the source, Y -> before the destination, B = count
+; Modified registers: X, Y -> the last bytes copied, B = 0, A, Q, DP
 ;------------------------------------------------------------------------------
 COPY_XY_B:
 	ixl                           ; 0E0F  24
@@ -5484,11 +6099,11 @@ COPY_XY_B:
 TST_NUM_B4:
 	lidp  WAIT_FLAG               ; 0E15  10FF13
 	tsid  0x10                    ; 0E18  D610       FF13 b4 set?
-	jrnzp L0E20                   ; 0E1A  2805
+	jrnzp .ret_c                  ; 0E1A  2805
 	lp    0x14                    ; 0E1C  94
 	cpim  0xD0                    ; 0E1D  63D0       no: C = number, NC = string
 	rtn                           ; 0E1F  37
-L0E20:
+.ret_c:
 	sc                            ; 0E20  D0         yes: C
 	rtn                           ; 0E21  37
 
@@ -5531,18 +6146,18 @@ BIN8_TO_BCD:
 	lii   0x02                    ; 0E35  0002       I := 2: 3-byte BCD adds
 	lp    0x0E                    ; 0E37  8E
 	ldm                           ; 0E38  59         A := the byte
-L0E39:
+.next_bit:
 	sr                            ; 0E39  D2         next bit -> C, low bit first
-	jrncp L0E40                   ; 0E3A  2A05
+	jrncp .double                 ; 0E3A  2A05
 	lp    0x14                    ; 0E3C  94         set: (12-14) += weight (BCD)
 	liq   0x1C                    ; 0E3D  131C
 	adw                           ; 0E3F  0E
-L0E40:
+.double:
 	lp    0x1C                    ; 0E40  9C         weight := weight x 2 (BCD)
 	liq   0x1C                    ; 0E41  131C
 	adw                           ; 0E43  0E
 	deck                          ; 0E44  49         K + 1 bits
-	jrncm L0E39                   ; 0E45  2B0D
+	jrncm .next_bit               ; 0E45  2B0D
 	lp    0x22                    ; 0E47  A2         (22-24) := weight
 	liq   0x1A                    ; 0E48  131A
 	mvw                           ; 0E4A  08
@@ -5559,7 +6174,7 @@ L0E40:
 ;------------------------------------------------------------------------------
 LDX_STRY:
 	liq   0x1D                    ; 0E4C  131D       Q -> floatY's address bytes (1D-1E)
-	jrp   L0E52                   ; 0E4E  2C03
+	jrp   LDX_STRX.load           ; 0E4E  2C03
 
 
 
@@ -5568,7 +6183,7 @@ LDX_STRY:
 ;------------------------------------------------------------------------------
 LDX_STRX:
 	liq   0x15                    ; 0E50  1315       Q -> floatX's address bytes (15-16)
-L0E52:
+.load:
 	lp    0x04                    ; 0E52  84
 	mvb                           ; 0E53  0A         X := the address
 	dx                            ; 0E54  05         - 1, for IXL
@@ -5580,27 +6195,29 @@ L0E52:
 ; $0E56 - Converts the closed IA lines of one strobe into a key code
 ; Called by KEY_SCAN for each strobe with a key. The first key gives B := K + 8 - m, m = the
 ; highest closed IA line (IA8 -> + 0); a key on a second strobe gives B := 55 (several
-; keys). The Z test at 0E62 relies on RC setting Z = 1 (C, Z left by INCB otherwise).
+; keys). The Z test at 0E62 relies on RC setting Z = 1 (C, Z left by INCB otherwise). K is
+; advanced to the code as well, so KEY_SCAN's later bases are off by 8 - m; any further key
+; gives 55 anyway.
 ;
 ;   Entry parameters: A = closed IA lines (not 0), K = code base of the strobe, B = code so
 ;                     far (FF = none)
-; Modified registers: B = code, K + (8 - m) on the first key, A, P
+; Modified registers: first key: B = K = K + (8 - m), P = 08; later key: B = 55; A, Q
 ;------------------------------------------------------------------------------
 KEY_BITPOS:
 	incb                          ; 0E56  C2         first key of this scan (B was FF)?
-	jrncp L0E60                   ; 0E57  2A08       no: several keys
-L0E59:
+	jrncp .code                   ; 0E57  2A08       no: several keys
+.find_line:
 	rc                            ; 0E59  D1         RC also sets Z, kept for 0E62
 	sl                            ; 0E5A  5A         next IA line, from IA8 down
-	jrcp  L0E60                   ; 0E5B  3A04       highest closed line found
+	jrcp  .code                   ; 0E5B  3A04       highest closed line found
 	inck                          ; 0E5D  48         code + 1 per open line above it
-	jrm   L0E59                   ; 0E5E  2D06
-L0E60:
+	jrm   .find_line              ; 0E5E  2D06
+.code:
 	lia   0x55                    ; 0E60  0255       55: several keys
-	jrnzp L0E66                   ; 0E62  2803       B was a code: B := 55
+	jrnzp .store                  ; 0E62  2803       B was a code: B := 55
 	lp    0x08                    ; 0E64  88         first key: B := K
 	ldm                           ; 0E65  59
-L0E66:
+.store:
 	exab                          ; 0E66  DA         B := code K, or 55 for several keys
 	rtn                           ; 0E67  37
 
@@ -5624,7 +6241,7 @@ L0E66:
 KEY_SCAN:
 	lia   0x54                    ; 0E68  0254       A := 54: BRK code
 	test  0x08                    ; 0E6A  6B08       ON/BRK (KON) held?
-	jrnzp L0EC5                   ; 0E6C  2858       yes: C, A = 54
+	jrnzp .ret_c                  ; 0E6C  2858       yes: C, A = 54
 	lp    0x08                    ; 0E6E  88         K := 0: code base of IA1
 	anim  0x00                    ; 0E6F  6000
 	lp    0x09                    ; 0E71  89
@@ -5643,7 +6260,7 @@ KEY_SCAN:
 
 ; Phase 1: strobe IA s, read the lines above it. IA s+1 is driven before the decoding, so
 ; the decoding is its settle time.
-L0E87:
+.phase1:
 	ldm                           ; 0E87  59         A := bit of IA s
 	rc                            ; 0E88  D1
 	sl                            ; 0E89  5A         bit of IA s+1
@@ -5656,16 +6273,16 @@ L0E87:
 	sl                            ; 0E90  5A         mask moved past IA s
 	anma                          ; 0E91  46         keep the lines above IA s
 	exam                          ; 0E92  DB         A := keys found, M := new mask
-	jrzp  L0EC7                   ; 0E93  3833       none: settle for the next line
+	jrzp  .no_key                 ; 0E93  3833       none: settle for the next line
 	cal   KEY_BITPOS              ; 0E95  EE56       B := code (or 55)
-L0E97:
+.next_ia:
 	lp    0x09                    ; 0E97  89
 	ldm                           ; 0E98  59
 	lp    0x08                    ; 0E99  88
 	adm                           ; 0E9A  44         K += L: base of the next IA line
 	decl                          ; 0E9B  C9         all 7 IA strobes done?
 	lip   0x5C                    ; 0E9C  125C       P := 5C, the IA latch
-	jrnzm L0E87                   ; 0E9E  2918
+	jrnzm .phase1                 ; 0E9E  2918
 	anim  0x00                    ; 0EA0  6000       latch := 00
 	outa                          ; 0EA2  5D         IA1-IA8 all inputs
 
@@ -5676,7 +6293,7 @@ L0E97:
 	lp    0x09                    ; 0EA7  89
 	lia   0x07                    ; 0EA8  0207       L := 7: KO1-KO7
 	exam                          ; 0EAA  DB
-L0EAB:
+.phase2:
 	lp    0x0B                    ; 0EAB  8B
 	ldm                           ; 0EAC  59
 	std                           ; 0EAD  52         3E00 := N: drive KO n
@@ -5684,24 +6301,24 @@ L0EAB:
 	adm                           ; 0EB0  44
 	wait  0x25                    ; 0EB1  4E25       settle, 43 cycles
 	ina                           ; 0EB3  4C         read IA1-IA8
-	jrzp  L0EB8                   ; 0EB4  3803       none on this strobe
+	jrzp  .next_ib                ; 0EB4  3803       none on this strobe
 	cal   KEY_BITPOS              ; 0EB6  EE56       B := code (or 55)
-L0EB8:
+.next_ib:
 	lp    0x08                    ; 0EB8  88
 	adim  0x08                    ; 0EB9  7008       K += 8: base of the next KO line
 	decl                          ; 0EBB  C9
-	jrnzm L0EAB                   ; 0EBC  2912
+	jrnzm .phase2                 ; 0EBC  2912
 	anid  0x00                    ; 0EBE  D400       3E00 := 00: KO1-KO7 low
 	exab                          ; 0EC0  DA         A := code, FF = none
 	cpia  0x56                    ; 0EC1  6756       FF: no key, NC
-	jrncp L0EC6                   ; 0EC3  2A02
-L0EC5:
+	jrncp .ret                    ; 0EC3  2A02
+.ret_c:
 	sc                            ; 0EC5  D0         key: C
-L0EC6:
+.ret:
 	rtn                           ; 0EC6  37
-L0EC7:
+.no_key:
 	wait  0x05                    ; 0EC7  4E05       no key: short settle for IA s+1
-	jrm   L0E97                   ; 0EC9  2D33
+	jrm   .next_ia                ; 0EC9  2D33
 
 
 
@@ -5724,6 +6341,9 @@ X_MINUS_BA:
 
 ;------------------------------------------------------------------------------
 ; $0ED2 - BA := X
+;
+;   Entry parameters: J = 1
+; Modified registers: BA, P, Q
 ;------------------------------------------------------------------------------
 LD_BA_X:
 	lp    0x02                    ; 0ED2  82
@@ -5738,6 +6358,7 @@ LD_BA_X:
 ; Called by B08:6B06 and B09:482C. X is kept (copied to Y and back); only the flags of the
 ; subtraction are the result.
 ;
+;   Entry parameters: J = 1
 ; Modified registers: C = X below (FF6C-FF6D), Y = X, BA = (FF6C-FF6D), P, Q, DP
 ;------------------------------------------------------------------------------
 CMP_X_DISPEND:
@@ -5754,6 +6375,9 @@ CMP_X_DISPEND:
 
 ;------------------------------------------------------------------------------
 ; $0EE3 - Saves X in (3A-3B)
+;
+;   Entry parameters: J = 1
+; Modified registers: (3A-3B), P, Q
 ;------------------------------------------------------------------------------
 X_TO_R3A:
 	lp    0x3A                    ; 0EE3  BA
@@ -5765,6 +6389,9 @@ X_TO_R3A:
 
 ;------------------------------------------------------------------------------
 ; $0EE8 - X := (3A-3B)
+;
+;   Entry parameters: J = 1
+; Modified registers: X, P, Q
 ;------------------------------------------------------------------------------
 R3A_TO_X:
 	lp    0x04                    ; 0EE8  84
@@ -5777,6 +6404,8 @@ R3A_TO_X:
 ;------------------------------------------------------------------------------
 ; $0EED - Sets FF14 b3 (B09:466B then shows ':' after the line number)
 ; Called from B08:5B8D, 6D5A, 7587, 77AF and B09:48CB, 4953.
+;
+; Modified registers: FF14 b3, DP
 ;------------------------------------------------------------------------------
 SET_FF14B3:
 	lidp  PASS_FLAG               ; 0EED  10FF14
@@ -5787,6 +6416,8 @@ SET_FF14B3:
 
 ;------------------------------------------------------------------------------
 ; $0EF3 - FF3F := X low
+;
+; Modified registers: FF3F, P, DP
 ;------------------------------------------------------------------------------
 XL_TO_FF3F:
 	cal   DP_FF3F                 ; 0EF3  E870       DP := FF3F
@@ -5798,6 +6429,8 @@ XL_TO_FF3F:
 
 ;------------------------------------------------------------------------------
 ; $0EF8 - Clears FF54 b1: no auto-repeat
+;
+; Modified registers: FF54 b1, DP
 ;------------------------------------------------------------------------------
 KEY_NOREPEAT:
 	lidp  KEY_FLAGS               ; 0EF8  10FF54
@@ -5808,6 +6441,8 @@ KEY_NOREPEAT:
 
 ;------------------------------------------------------------------------------
 ; $0EFE - K := 10, A := old K
+;
+; Modified registers: K, A, P
 ;------------------------------------------------------------------------------
 K_SET_10:
 	lia   0x10                    ; 0EFE  0210
@@ -5858,18 +6493,20 @@ END_LINE_CR:
 
 
 ;------------------------------------------------------------------------------
-; $0F1F - Tests (33) b0, or b0-b2 when b5 is set
-; Called by B09:504B, 50EA, 512C, 51BE, 5200 (meaning of the bits there not traced).
+; $0F1F - Tests whether a PRINT or LPRINT item has the ',' form
+; (33) b5 is set on the serial path: there b0-b2 stand for ',', otherwise b0 alone. Called by
+; B09:504B, 50EA, 512C, 51BE, 5200.
 ;
-; Modified registers: Z = the bits clear, P = 33
+;   Entry parameters: (33) = separator flags
+; Modified registers: NZ = ',' form, Z = not; P = 33
 ;------------------------------------------------------------------------------
 TST_33_FLAGS:
 	lp    0x33                    ; 0F1F  B3
-	tsim  0x20                    ; 0F20  6220       (33) b5 set?
-	jrnzp L0F27                   ; 0F22  2804
+	tsim  0x20                    ; 0F20  6220       serial path ((33) b5)?
+	jrnzp .serial                 ; 0F22  2804
 	tsim  0x01                    ; 0F24  6201       no: Z = b0 clear
 	rtn                           ; 0F26  37
-L0F27:
+.serial:
 	tsim  0x07                    ; 0F27  6207       yes: Z = b0-b2 clear
 	rtn                           ; 0F29  37
 
@@ -5904,8 +6541,6 @@ PWRSW_TEST:
 ; FF16 b7 := 0; IA8 low: FF16 b7 := 1 (the Japanese mode bit of FF16). The only writer of
 ; FF16 b7. On a PC-1403H (2026-12-01) PEEK &FF16 after power-on gives 00: the export unit has
 ; the link, so b7 marks a unit without it (Japanese model?).
-; *** PC-1403-Ref PC-140x-System-RAM.md (FF16) and PC-140x-Keyboard.md (OUT5) said b7 is set
-; when OUT5 reads back on IA8; the code sets it when IA8 does not follow OUT5.
 ;
 ;   Entry parameters: None
 ; Modified registers: FF16 b7; (5C) = 00, 3E00 = 00; A, P, DP
@@ -5923,9 +6558,9 @@ JP_LINK_TEST:
 	anid  0x7F                    ; 0F4A  D47F       FF16 b7 := 0
 	ina                           ; 0F4C  4C         read IA
 	tsia  0x80                    ; 0F4D  6680       IA8 high: OUT5 linked to IA8?
-	jrnzp L0F53                   ; 0F4F  2803       yes: b7 stays 0
+	jrnzp .out5_low               ; 0F4F  2803       yes: b7 stays 0
 	orid  0x80                    ; 0F51  D580       no link: FF16 b7 := 1
-L0F53:
+.out5_low:
 	lidp  GA_KEYSTROBE            ; 0F53  103E00     3E00 := 00: OUT5 low again
 	anid  0x00                    ; 0F56  D400
 	rtn                           ; 0F58  37
@@ -5933,11 +6568,11 @@ L0F53:
 
 
 ;------------------------------------------------------------------------------
-; $0F59 - Clears the small symbol (303C b1) and the edit state in FF6B, FF70, FFC8-FFCB
+; $0F59 - Clears the small symbol (303C b1) and the romaji input state
 ; Called from bank 08 (6096, 6120, 61B7, 61BE, 6223, 6247, 62A0, 6311, 633D, 63B1, 6BF1)
 ; and B0B:5649. Falls into EDIT_RESET2.
 ;
-; Modified registers: A, I, DP
+; Modified registers: 303C b1 = 0, FF6B b0-b3 = 0, FF70 = C8, FFC8-FFCB = 00; A, I, DP
 ;------------------------------------------------------------------------------
 EDIT_RESET:
 	lidp  LCD_STAT_3C             ; 0F59  10303C     303C b1 := 0: small symbol off
@@ -5946,13 +6581,13 @@ EDIT_RESET:
 
 
 ;------------------------------------------------------------------------------
-; $0F5E - Clears FF6B b0-b3, points FF70 back at FFC8 and clears FFC8-FFCB
-; Called from 04C8, INPUT_RESET and bank 08 (5BBD, 60AC, 60E6, 763D, 76A4, 76CB).
-; FF70 is the low byte of a pointer into FFC8.. (LDX_FF70); FF6B holds flags of the line
-; input and PRINT paths (b7 tested at B09:481B). What FFC8-FFCB hold is not traced (bank 0B
-; 5763 reads them as a name?). 0F72 is the shared tail: A := 00, fill I+1 bytes at DP.
+; $0F5E - Resets the romaji input: flags FF6B b0-b3 and buffer FFC8-FFCB
+; Called from 04C8, INPUT_RESET and bank 08 (5BBD, 60AC, 60E6, 763D, 76A4, 76CB). FFC8-FFCB
+; hold the letters of an unfinished syllable, FF70 the low byte of the next free place; FF6B
+; b0 = handakuten next, b1/b2 = one/two consonants pending, b3 = voicing mark keyed. Falls
+; into EDIT_RESET3.
 ;
-; Modified registers: A, I, DP
+; Modified registers: FF6B b0-b3 = 0, FF70 = C8, FFC8-FFCB = 00; A, I, DP
 ;------------------------------------------------------------------------------
 EDIT_RESET2:
 	lidp  0xFF6B                  ; 0F5E  10FF6B     FF6B b0-b3 := 0
@@ -5961,8 +6596,11 @@ EDIT_RESET2:
 
 
 ;------------------------------------------------------------------------------
-; $0F63 - Clears only FF6B b1-b2, then as EDIT_RESET2
-; Called from B08 62EE, 6348.
+; $0F63 - Empties the romaji buffer, the voicing flags FF6B b0 and b3 kept
+; Called from B08:62EE, 6348. The tail at 0F72 (A := 00, fill I+1 bytes at DP) also serves
+; CLR_FFC0.
+;
+; Modified registers: FF6B b1, b2 = 0, FF70 = C8, FFC8-FFCB = 00; A, I, DP
 ;------------------------------------------------------------------------------
 EDIT_RESET3:
 	lidp  0xFF6B                  ; 0F63  10FF6B     FF6B b1, b2 := 0
@@ -5972,7 +6610,7 @@ EDIT_RESET3:
 	std                           ; 0F6D  52
 	lidl  0xC8                    ; 0F6E  11C8       FFC8-FFCB := 00 (I = 3: 4 bytes)
 	lii   0x03                    ; 0F70  0003
-L0F72:
+.clear:
 	lia   0x00                    ; 0F72  0200       fill I+1 bytes at DP with 00
 	fild                          ; 0F74  1F
 	rtn                           ; 0F75  37
@@ -5980,21 +6618,25 @@ L0F72:
 
 
 ;------------------------------------------------------------------------------
-; $0F76 - Clears FFC0-FFC6
+; $0F76 - Clears FFC0-FFC6, the converted katakana syllable (length, codes)
 ; Called from B0B:5761. Shares the fill at 0F72.
+;
+; Modified registers: FFC0-FFC6 = 00, A, I, DP
 ;------------------------------------------------------------------------------
 CLR_FFC0:
 	lidp  0xFFC0                  ; 0F76  10FFC0     7 bytes (I = 6)
 	lii   0x06                    ; 0F79  0006
-	jrm   L0F72                   ; 0F7B  2D0A
+	jrm   EDIT_RESET3.clear       ; 0F7B  2D0A
 
 
 
 ;------------------------------------------------------------------------------
 ; $0F7D - Copies the text saved at FFC1 (length in FFC0) to Y+1 and sets FF3F behind it
-; Called from B08:630F. The copy runs with IXL/IYS (0E0F); a length of 00 copies 256
-; bytes. FF3F := YL + 1 afterwards, so Y is expected in the input buffer page FE.
+; Called from B08:630F with the katakana syllable just converted. The copy runs with IXL/IYS
+; (0E0F); a length of 00 copies 256 bytes. FF3F := YL + 1 afterwards, so Y is expected in the
+; input buffer page FE.
 ;
+;   Entry parameters: Y -> before the destination, J = 1
 ; Modified registers: X, Y, A, B, P, Q, DP; FF3F
 ;------------------------------------------------------------------------------
 COPY_FFC0_Y:
@@ -6028,6 +6670,8 @@ LDX_FFBF:
 ;------------------------------------------------------------------------------
 ; $0F96 - Loads A := (FF3F), the input-buffer position (low byte, page FE)
 ; Called from bank 08 (61DD, 6210, 62D2, 62DC, 6371), B09 4694, 46E1 and B0B:57D7.
+;
+; Modified registers: A, DP = FF3F
 ;------------------------------------------------------------------------------
 LDA_INPOS:
 	lidp  0xFF3F                  ; 0F96  10FF3F
@@ -6072,12 +6716,12 @@ INBUF_CR:
 ;------------------------------------------------------------------------------
 IS_UPPER:
 	cpia  0x41                    ; 0FA9  6741       A < 'A'?
-	jrcp  L0FB1                   ; 0FAB  3A05       yes: C := 0
+	jrcp  .no_letter              ; 0FAB  3A05       yes: C := 0
 	cpia  0x5B                    ; 0FAD  675B       A < '[' (A <= 'Z')?
-	jrcp  L0FB2                   ; 0FAF  3A02       yes: return C = 1
-L0FB1:
+	jrcp  .ret                    ; 0FAF  3A02       yes: return C = 1
+.no_letter:
 	rc                            ; 0FB1  D1         not a letter: C := 0
-L0FB2:
+.ret:
 	rtn                           ; 0FB2  37
 
 
@@ -6085,18 +6729,19 @@ L0FB2:
 ;------------------------------------------------------------------------------
 ; $0FB3 - Points X at the input-buffer position: X := FE(FF3F) - 1
 ; The next IXL reads the byte at FE(FF3F). Called from bank 08 (61F9, 6229, 6268, 62B3,
-; 6368, 6BD4, 75EF, 7692) and bank 0B (56F8, 5711, 5725, 57E7). The MVB at 0FBC moves J+1
-; bytes and relies on J = 1, as the other pointer loads here.
+; 6368, 6BD4, 75EF, 7692) and bank 0B (56F8, 5711, 5725, 57E7). LDX_FF34 joins at 0FB7,
+; LDX_FF70 at 0FB9.
 ;
-;       Entry points: 0FB7 X := FE(A) - 1; 0FB9 X := BA - 1 (from LDX_FF34, LDX_FF70)
+;       Entry points: 0FB7 X := FE(A) - 1; 0FB9 X := BA - 1
+;   Entry parameters: J = 1
 ; Modified registers: X, DP = X; A, B, P, Q
 ;------------------------------------------------------------------------------
 LDX_INPOS:
 	lidp  0xFF3F                  ; 0FB3  10FF3F     A := (FF3F)
 	ldd                           ; 0FB6  57
-L0FB7:
+.page_fe:
 	lib   0xFE                    ; 0FB7  03FE       page FE
-L0FB9:
+.from_ba:
 	lp    0x04                    ; 0FB9  84         X := BA (J = 1: 2 bytes)
 	liq   0x02                    ; 0FBA  1302
 	mvb                           ; 0FBC  0A
@@ -6109,6 +6754,7 @@ L0FB9:
 ; $0FBF - Points Y at the input-buffer position: Y := FE(FF3F) - 1
 ; Called from bank 08 (6231, 627A, 6BE8). The next IYS stores at FE(FF3F).
 ;
+;   Entry parameters: J = 1
 ; Modified registers: Y, DP = Y; A, B, P, Q
 ;------------------------------------------------------------------------------
 LDY_INPOS:
@@ -6124,25 +6770,32 @@ LDY_INPOS:
 
 
 ;------------------------------------------------------------------------------
-; $0FCB - Points X at FE(FF34) - 1, a second position in the input buffer
-; Called from B08 6520, 6578. FF34 is set to B0 on a key release (PC-1403-Ref Keyboard).
+; $0FCB - Points X at the start of the entry in the input buffer: X := FE(FF34) - 1
+; FF34 is the low byte of the entry's start: B0, or the end of an INPUT prompt. Called from
+; B08:6520, 6578.
+;
+;   Entry parameters: J = 1
+; Modified registers: X, DP = X; A, B, P, Q
 ;------------------------------------------------------------------------------
 LDX_FF34:
 	lidp  0xFF34                  ; 0FCB  10FF34     A := (FF34)
 	ldd                           ; 0FCE  57
-	jrm   L0FB7                   ; 0FCF  2D19       X := FE(FF34) - 1 at 0FB7
+	jrm   LDX_INPOS.page_fe       ; 0FCF  2D19       X := FE(FF34) - 1 at 0FB7
 
 
 
 ;------------------------------------------------------------------------------
-; $0FD1 - Points X at FF(FF70) - 1, the current place in FFC8..
-; Called from B08:6359, B0B 55FB, 56D4.
+; $0FD1 - Points X before the free place in the romaji buffer: X := FF(FF70) - 1
+; Called from B08:6359 and B0B:55FB, 56D4.
+;
+;   Entry parameters: J = 1
+; Modified registers: X, DP = X; A, B, P, Q
 ;------------------------------------------------------------------------------
 LDX_FF70:
 	lidp  0xFF70                  ; 0FD1  10FF70     A := (FF70), set to C8 by EDIT_RESET2
 	ldd                           ; 0FD4  57
 	lib   0xFF                    ; 0FD5  03FF       page FF
-	jrm   L0FB9                   ; 0FD7  2D1F       X := FF(FF70) - 1 at 0FB9
+	jrm   LDX_INPOS.from_ba       ; 0FD7  2D1F       X := FF(FF70) - 1 at 0FB9
 
 
 
@@ -6161,7 +6814,7 @@ LDX_FF70:
 ;
 ;   Entry parameters: floatX
 ; Modified registers: floatX rounded, (17) = 00; (30) = 00, (31), FF46, FF57 b0; A, I, J = 1,
-;                     P, DP
+;                     P, Q, DP
 ;   Error conditions: C and (34) = 2 (ERROR 2) when rounding reaches exponent 100; NC else
 ;------------------------------------------------------------------------------
 BCD_ROUND:
@@ -6174,8 +6827,8 @@ BCD_ROUND:
 
 ;------------------------------------------------------------------------------
 ; $0FE0 - Subtracts floatY - floatX -> floatX, signs in (31) (core of BCD_SUB)
-; Called from BCD_SUB, from bank 08 (516B, 557E, 55B6, 57FD, 583C) and bank 0B (52A7, 52CD,
-; 52F5, 5313, 5345), which prepare the signs themselves. Flips the X sign flag and adds.
+; Called from BCD_SUB, from bank 08 (516B, 557E, 55B6, 57FD, 583C) and bank 0B (4570, 52A7,
+; 52CD, 52F5, 5313, 5345), which prepare the signs themselves. Flips the X sign flag and adds.
 ; Interface as ADD_CORE.
 ;------------------------------------------------------------------------------
 SUB_CORE:
@@ -6186,7 +6839,7 @@ SUB_CORE:
 ;------------------------------------------------------------------------------
 ; $0FE2 - Adds floatY + floatX -> floatX, signs in (31) (core of BCD_ADD)
 ; Called from BCD_ADD, SUB_CORE (falls in), bank 08 (513E, 53BF, 542C, 556C, 5586, 55AE,
-; 55DD, 55E4, 55F8, 5608, 5626, 56FD, 57C6, 585C) and bank 0B (5096, 5231, 5364). The sign
+; 55DD, 55E4, 55F8, 5608, 5626, 56FD, 57C6, 585C) and bank 0B (4570, 5096, 5231, 5364). The sign
 ; bits (11) b3 and (19) b3 must be clear (ARITH_PRE), so (11) and (19) low nibbles act as a
 ; carry digit above the mantissa. X = 0 gives X := Y; Y = 0 keeps X. Otherwise EXP_SUB_YX
 ; puts Ye - Xe in (18-19) and the smaller operand is aligned one digit per pass: Y shifts
@@ -6207,82 +6860,82 @@ SUB_CORE:
 ADD_CORE:
 	lp    0x12                    ; 0FE2  92         X zero (first mantissa digit 0)?
 	tsim  0xF0                    ; 0FE3  62F0
-	jrzp  L0FFF                   ; 0FE5  3819       yes: result = Y
+	jrzp  .x_zero                 ; 0FE5  3819       yes: result = Y
 	lp    0x1A                    ; 0FE7  9A         Y zero?
 	tsim  0xF0                    ; 0FE8  62F0
-	jrzp  L1001                   ; 0FEA  3816       yes: result = X
+	jrzp  .result                 ; 0FEA  3816       yes: result = X
 	cal   EXP_SUB_YX              ; 0FEC  E192       (18-19) := Ye - Xe
 	lia   0x10                    ; 0FEE  0210       A = 10: one exponent unit (19 high)
-L0FF0:
+.align:
 	lp    0x18                    ; 0FF0  98         difference negative ((18) b7: 8xx, 9xx)?
 	tsim  0x80                    ; 0FF1  6280
-	jrzp  L101A                   ; 0FF3  3826       no: Ye >= Xe
+	jrzp  .ye_ge_xe               ; 0FF3  3826       no: Ye >= Xe
 	lp    0x1A                    ; 0FF5  9A         Ye < Xe: Y mantissa 1A-1F >> 1 digit
 	lii   0x05                    ; 0FF6  0005
 	srw                           ; 0FF8  1C
 	lp    0x19                    ; 0FF9  99         and difference + 1
-L0FFA:
+.exp_inc:
 	lii   0x01                    ; 0FFA  0001
 	adn                           ; 0FFC  0C         (P-1, P) += 10: difference or Xe + 1
-	jrm   L0FF0                   ; 0FFD  2D0E
-L0FFF:
+	jrm   .align                  ; 0FFD  2D0E
+.x_zero:
 	cal   MV_Y_TO_X               ; 0FFF  E1CA       X = 0: X := Y, with Y's sign flag
 
 ; Result in X: a last-digit residue counts as zero, then normalise.
-L1001:
+.result:
 	lp    0x11                    ; 1001  91         carry digit (11 low) set?
 	tsim  0x0F                    ; 1002  620F
-	jrnzp L1017                   ; 1004  2812       yes: normalise
+	jrnzp .normalise              ; 1004  2812       yes: normalise
 	lii   0x04                    ; 1006  0004       mantissa 12-16 all zero?
-L1008:
+.test_mant:
 	incp                          ; 1008  50
 	cpim  0x00                    ; 1009  6300
-	jrnzp L1017                   ; 100B  280B       a digit: normalise
+	jrnzp .normalise              ; 100B  280B       a digit: normalise
 	deci                          ; 100D  41
-	jrncm L1008                   ; 100E  2B07       5 bytes
+	jrncm .test_mant              ; 100E  2B07       5 bytes
 	incp                          ; 1010  50
 	tsim  0xF0                    ; 1011  62F0       first guard digit (17 high) set?
-	jrnzp L1017                   ; 1013  2803
+	jrnzp .normalise              ; 1013  2803
 	anim  0x00                    ; 1015  6000       only the last digit left: (17) := 00
-L1017:
+.normalise:
 	cal   FX_NORM                 ; 1017  E5C1       normalise, range check (ERROR 2)
 	rtn                           ; 1019  37
-L101A:
+.ye_ge_xe:
 	lp    0x19                    ; 101A  99         difference - 1
 	lii   0x01                    ; 101B  0001
 	sbn                           ; 101D  0D
-	jrcp  L1027                   ; 101E  3A08       borrow: exponents equal, aligned
+	jrcp  .aligned                ; 101E  3A08       borrow: exponents equal, aligned
 	lp    0x12                    ; 1020  92         Ye > Xe: X mantissa 12-17 >> 1 digit
 	lii   0x05                    ; 1021  0005
 	srw                           ; 1023  1C
 	lp    0x11                    ; 1024  91         and Xe + 1 (at 0FFA)
-	jrm   L0FFA                   ; 1025  2D2C
-L1027:
+	jrm   .exp_inc                ; 1025  2D2C
+.aligned:
 	cal   SGN_XOR_XY              ; 1027  E311       (31) b0 := X sign xor Y sign
 	lp    0x31                    ; 1029  B1
 	tsim  0x01                    ; 102A  6201       signs differ?
-	jrnzp L1036                   ; 102C  2809       yes: subtract
+	jrnzp .subtract               ; 102C  2809       yes: subtract
 	cal   MANT_ADD_YX             ; 102E  E32C       Y mantissa += X mantissa
-L1030:
+.to_x:
 	cal   MANT_Y_TO_X             ; 1030  E254       X mantissa := Y's, X exponent kept
 	cal   SGN_XOR_XY              ; 1032  E311       b0 xor b1 again: the result sign
-	jrm   L1001                   ; 1034  2D34
-L1036:
+	jrm   .result                 ; 1034  2D34
+.subtract:
 	cal   MANT_SUB_YX             ; 1036  E360       Y mantissa -= X mantissa
-	jrcp  L103E                   ; 1038  3A05       borrow: |Y| < |X|
+	jrcp  .negative               ; 1038  3A05       borrow: |Y| < |X|
 	cal   SGN_NEG_X               ; 103A  E355       |Y| >= |X|: flip b0, result sign = Y's
-	jrm   L1030                   ; 103C  2D0D
-L103E:
+	jrm   .to_x                   ; 103C  2D0D
+.negative:
 	cal   MANT_Y_TO_X             ; 103E  E254       X mantissa := the negative difference
 	cal   CLRMANT_Y               ; 1040  E159       Y mantissa := 0
 	cal   MANT_SUB_YX             ; 1042  E360       Y := 0 - X = |X| - |Y|
-	jrm   L1030                   ; 1044  2D15       result sign = X's
+	jrm   .to_x                   ; 1044  2D15       result sign = X's
 
 
 
 ;------------------------------------------------------------------------------
 ; $1046 - Squares floatX: floatY := floatX, then MUL_CORE
-; Called from bank 08 (4AE5, 53B5, 53BB, 5548, 55D0, 56F9, 57F9) and bank 0B (51CC, 51E9,
+; Called from bank 08 (4AE5, 53B5, 53BB, 5548, 55D0, 56F9, 57F9) and bank 0B (4E2F, 51CC, 51E9,
 ; 529D, 52B1). Interface as MUL_CORE.
 ;------------------------------------------------------------------------------
 SQUARE_CORE:
@@ -6301,7 +6954,7 @@ SQUARE_CORE:
 ; to the caller). The exponent units digits wait in M meanwhile (EXPLO_SAVE).
 ;
 ;   Entry parameters: floatX, floatY with the sign bits clear; (31) b0, b1 = signs; FF46
-; Modified registers: floatX = X * Y, (31) b0 = its sign; floatY kept; (20-27) destroyed;
+; Modified registers: floatX = X * Y, (31) b0 = its sign; floatY kept; (21-27) destroyed;
 ;                     A, B, I, L = FF, M, P, Q
 ;   Error conditions: C and (34) = 2 (ERROR 2) on exponent overflow; underflow gives 0
 ;------------------------------------------------------------------------------
@@ -6322,7 +6975,7 @@ MUL_CORE:
 	lp    0x09                    ; 105C  89         L := 11: 12 multiplier digits
 	lia   0x0B                    ; 105D  020B
 	exam                          ; 105F  DB
-L1060:
+.next_digit:
 	lp    0x27                    ; 1060  A7         next digit = (27) low nibble
 	ldm                           ; 1061  59
 	ania  0x0F                    ; 1062  640F
@@ -6330,22 +6983,32 @@ L1060:
 	lii   0x05                    ; 1065  0005
 	srw                           ; 1067  1C
 	inci                          ; 1068  40         I := 6: 7 bytes for the add
-L1069:
+.add_times:
 	deca                          ; 1069  43         digit times:
-	jrcp  L1072                   ; 106A  3A07
+	jrcp  .digit_done             ; 106A  3A07
 	lp    0x17                    ; 106C  97         product (11-17) += Y mantissa (19-1F)
 	liq   0x1F                    ; 106D  131F
 	adw                           ; 106F  0E
-	jrm   L1069                   ; 1070  2D08
-L1072:
+	jrm   .add_times              ; 1070  2D08
+.digit_done:
 	decl                          ; 1072  C9         all 12 digits done?
-	jrcp  L1079                   ; 1073  3A05
+	jrcp  MULDIV_END              ; 1073  3A05
 	lp    0x11                    ; 1075  91         no: product >> 1 digit
 	srw                           ; 1076  1C
-	jrm   L1060                   ; 1077  2D18
+	jrm   .next_digit             ; 1077  2D18
 
-; Shared exit of MUL_CORE and DIV_CORE.
-L1079:
+
+
+;------------------------------------------------------------------------------
+; $1079 - Shared exit of MUL_CORE and DIV_CORE
+; Puts the exponent units digits back from M and normalises (FX_NORM).
+;
+;   Entry parameters: floatX = result mantissa, M as left by EXPLO_SAVE, (31) b0 = sign, FF46
+; Modified registers: floatX normalised or 0 ((31) b0 = 0 then), (19) high digit,
+;                     A, I, P, Q
+;   Error conditions: C and (34) = 2 (ERROR 2) on exponent overflow
+;------------------------------------------------------------------------------
+MULDIV_END:
 	cal   EXPLO_REST              ; 1079  E2BC       exponent units digits back from M
 	cal   FX_NORM                 ; 107B  E5C1       normalise, range check (ERROR 2)
 	rtn                           ; 107D  37
@@ -6354,8 +7017,8 @@ L1079:
 
 ;------------------------------------------------------------------------------
 ; $107E - Computes 1 / floatX: floatY := 1, then DIV_CORE
-; Called from bank 08 (4ADF, 546F, 5488, 549B, 5578, 56EB, 5758, 5787, 581F). Interface as
-; DIV_CORE; ONE_Y also clears the Y sign flag (31) b1.
+; Called from bank 08 (4ADF, 546F, 5488, 549B, 5578, 56EB, 5758, 5787, 581F) and B0B:4E2F.
+; Interface as DIV_CORE; ONE_Y also clears the Y sign flag (31) b1.
 ;------------------------------------------------------------------------------
 RECIP_CORE:
 	cal   ONE_Y                   ; 107E  E169       floatY := 1, (31) b1 := 0
@@ -6365,8 +7028,8 @@ RECIP_CORE:
 ;------------------------------------------------------------------------------
 ; $1080 - Divides floatY / floatX -> floatX, signs in (31) (core of BCD_DIV)
 ; Called from BCD_DIV, RECIP_CORE, bank 08 (53FF, 5430, 54F7, 5568, 5592, 55BA, 5616, 562C,
-; 56DB, 5712, 57D8, 5810, 5864) and bank 0B (510D, 52A3, 52B7, 52D1, 52F1, 5306, 5319, 5338,
-; 534E, 538C). Exponent Ye - Xe - 1; 13 quotient digits into 21-27 by repeated subtraction
+; 56DB, 5712, 57D8, 5810, 5864) and bank 0B (4570, 510D, 52A3, 52B7, 52D1, 52F1, 5306, 5319,
+; 5338, 534E, 538C). Exponent Ye - Xe - 1; 13 quotient digits into 21-27 by repeated subtraction
 ; of X's mantissa from Y's, the remainder (Y) and the quotient shifting left one digit per
 ; step. With normalised operands a digit can reach 10 only for X = 0: ERROR 2 (10A8). The
 ; first digit lands in the carry digit, so FX_NORM adds the missing exponent unit back when
@@ -6375,7 +7038,7 @@ RECIP_CORE:
 ;   Entry parameters: floatX = divisor, floatY = dividend, sign bits clear; (31) b0, b1 =
 ;                     signs; FF46
 ; Modified registers: floatX = Y / X, (31) b0 = its sign; floatY = remainder digits with
-;                     exponent Ye - Xe - 1; (20-27) = quotient; A, B, I, L = FF, M, P, Q
+;                     exponent Ye - Xe - 1; (21-27) = quotient; A, B, I, L = FF, M, P, Q
 ;   Error conditions: C and (34) = 2 (ERROR 2) for X = 0 or exponent overflow; underflow 0
 ;------------------------------------------------------------------------------
 DIV_CORE:
@@ -6396,33 +7059,33 @@ DIV_CORE:
 	lp    0x09                    ; 1096  89         L := 12: 13 quotient digits
 	lia   0x0C                    ; 1097  020C
 	exam                          ; 1099  DB
-L109A:
+.next_digit:
 	lp    0x27                    ; 109A  A7         quotient (21-27) << 1 digit
 	slw                           ; 109B  1D
-L109C:
+.subtract:
 	lp    0x1F                    ; 109C  9F         Y mantissa -= X mantissa
 	liq   0x17                    ; 109D  1317
 	sbw                           ; 109F  0F
-	jrcp  L10AF                   ; 10A0  3A0E       borrow: this digit is done
+	jrcp  .digit_done             ; 10A0  3A0E       borrow: this digit is done
 	lp    0x27                    ; 10A2  A7         quotient digit + 1
 	adim  0x01                    ; 10A3  7001
 	ldm                           ; 10A5  59
 	ania  0x0F                    ; 10A6  640F
 	cpia  0x0A                    ; 10A8  670A       digit reached 10?
-	jrnzm L109C                   ; 10AA  290F       no: subtract again
+	jrnzm .subtract               ; 10AA  290F       no: subtract again
 	jp    ERR_CALC                ; 10AC  790D60     10: divisor 0, ERROR 2
-L10AF:
+.digit_done:
 	lp    0x1F                    ; 10AF  9F         undo the last subtraction
 	liq   0x17                    ; 10B0  1317
 	adw                           ; 10B2  0E
 	lp    0x1F                    ; 10B3  9F         remainder (19-1F) << 1 digit
 	slw                           ; 10B4  1D
 	decl                          ; 10B5  C9         all 13 digits?
-	jrncm L109A                   ; 10B6  2B1D
+	jrncm .next_digit             ; 10B6  2B1D
 	lp    0x11                    ; 10B8  91         X mantissa := quotient
 	liq   0x21                    ; 10B9  1321
 	mvw                           ; 10BB  08
-	jrm   L1079                   ; 10BC  2D44       exponent digits back, normalise
+	jrm   MULDIV_END              ; 10BC  2D44       exponent digits back, normalise
 
 
 
@@ -6430,20 +7093,16 @@ L10AF:
 ; $10BE - Operator +: number addition or string concatenation
 ; Reached through the operator table of the bank 08 evaluator (B08:4971, entry 2B).
 ; VPOP_CHKTYPE pops the left operand into floatY; floatX holds the right one. Two numbers
-; fall into BCD_ADD, two strings go to 10C9, one of each gives ERROR 9 (VPOP_CHKTYPE).
-; Strings: X keeps the descriptor layout (14) = D0, (15-16) address, (17) length; it takes
-; Y's address and the sum of both lengths, so the right string must already follow the
-; left one in the string buffer. The MVB copies J+1 bytes (J = 1 assumed); the length
-; sum is not checked here.
+; fall into BCD_ADD, two strings go to STR_CONCAT, one of each gives ERROR 9 (VPOP_CHKTYPE).
 ;
-;   Entry parameters: floatX = right operand; left operand on the value stack (FF37)
+;   Entry parameters: floatX = right operand; left operand on the value stack (FF37); J = 1
 ; Modified registers: floatX = the sum or the joined descriptor; floatY = left operand
-;                     (destroyed by BCD_ADD); FF37 -= 8; as BCD_ADD
+;                     (destroyed by BCD_ADD); FF37 -= 8; X; as BCD_ADD
 ;   Error conditions: C and (34) = 9 for mixed types, 2 on overflow
 ;------------------------------------------------------------------------------
 OP_ADD:
 	cal   VPOP_CHKTYPE            ; 10BE  EDDE       left into Y; both strings: C, mixed: ERR 9
-	jrcp  L10C9                   ; 10C0  3A08       two strings: join
+	jrcp  STR_CONCAT              ; 10C0  3A08       two strings: join
 
 
 
@@ -6456,7 +7115,7 @@ OP_ADD:
 ;
 ;   Entry parameters: floatX, floatY (8-byte BCD numbers)
 ; Modified registers: floatX = Y + X; floatY destroyed (sign kept); (30) = 00, (31), FF46;
-;                     A, B, I, J = 1, P, Q
+;                     A, B, I, J = 1, P, Q, DP
 ;   Error conditions: C and (34) = 2 (ERROR 2) when |result| >= 1E100; NC else. In CAL mode
 ;                     (303D b6) ERR_CALC continues in bank 0B (0D97) instead
 ;------------------------------------------------------------------------------
@@ -6465,7 +7124,20 @@ BCD_ADD:
 	cal   ADD_CORE                ; 10C4  EFE2       X := Y + X
 	cal   ARITH_POST              ; 10C6  E2F5       sign bits back from (31); NC, J := 1
 	rtn                           ; 10C8  37
-L10C9:
+
+
+
+;------------------------------------------------------------------------------
+; $10C9 - Joins the strings floatY and floatX
+; Part of OP_ADD. No byte is moved: the result is floatY's address with the sum of the
+; lengths, so floatX's text must already follow floatY's in the string buffer. The length sum
+; is not checked.
+;
+;   Entry parameters: descriptors floatY (left), floatX (right); J = 1
+; Modified registers: NC: (15-16) = left address, (17) = length; A, P, Q
+;   Error conditions: None
+;------------------------------------------------------------------------------
+STR_CONCAT:
 	liq   0x1D                    ; 10C9  131D       X address (15-16) := Y address (1D-1E)
 	lp    0x15                    ; 10CB  95
 	mvb                           ; 10CC  0A
@@ -6500,7 +7172,7 @@ OP_SUB:
 ;
 ;   Entry parameters: floatX, floatY
 ; Modified registers: floatX = Y - X; floatY destroyed; (30) = 00, (31), FF46; A, B, I,
-;                     J = 1, P, Q
+;                     J = 1, P, Q, DP
 ;   Error conditions: C and (34) = 2 (ERROR 2) on overflow; NC else
 ;------------------------------------------------------------------------------
 BCD_SUB:
@@ -6526,14 +7198,24 @@ OP_MUL:
 ; Jump table 1E88 and OP_MUL. ARITH_PRE, MUL_CORE, ARITH_POST as in BCD_ADD.
 ;
 ;   Entry parameters: floatX, floatY
-; Modified registers: floatX = X * Y; floatY kept; (20-27) destroyed; (30) = 00, (31), FF46;
-;                     A, B, I, J = 1, L, M, P, Q
+; Modified registers: floatX = X * Y; floatY kept; (21-27) destroyed; (30) = 00, (31), FF46;
+;                     A, B, I, J = 1, L, M, P, Q, DP
 ;   Error conditions: C and (34) = 2 (ERROR 2) on overflow; NC else
 ;------------------------------------------------------------------------------
 BCD_MUL:
 	cal   ARITH_PRE               ; 10E1  E2CE       (31) := signs, sign bits off, FF46
 	cal   MUL_CORE                ; 10E3  F048       X := X * Y
-L10E5:
+
+
+
+;------------------------------------------------------------------------------
+; $10E5 - Puts the signs back after a two-operand operation
+; Shared exit of BCD_MUL and BCD_DIV.
+;
+;   Entry parameters: floatX, floatY, (31) b0, b1 = signs
+; Modified registers: as ARITH_POST; NC, J = 1
+;------------------------------------------------------------------------------
+ARITH_DONE:
 	cal   ARITH_POST              ; 10E5  E2F5       sign bits back from (31); NC, J := 1
 	rtn                           ; 10E7  37
 
@@ -6553,19 +7235,18 @@ OP_DIV:
 ; Jump table 1E8C and OP_DIV. ARITH_PRE, DIV_CORE, ARITH_POST as in BCD_ADD.
 ;
 ;   Entry parameters: floatX = divisor, floatY = dividend
-; Modified registers: floatX = Y / X; floatY = remainder digits; (20-27) = quotient digits;
-;                     (30) = 00, (31), FF46; A, B, I, J = 1, L, M, P, Q
+; Modified registers: floatX = Y / X; floatY = remainder digits; (21-27) = quotient digits;
+;                     (30) = 00, (31), FF46; A, B, I, J = 1, L, M, P, Q, DP
 ;   Error conditions: C and (34) = 2 (ERROR 2) for X = 0 or overflow; NC else
 ;------------------------------------------------------------------------------
 BCD_DIV:
 	cal   ARITH_PRE               ; 10EA  E2CE       (31) := signs, sign bits off, FF46
 	cal   DIV_CORE                ; 10EC  F080       X := Y / X
-	jrm   L10E5                   ; 10EE  2D0A       ARITH_POST at 10E5
+	jrm   ARITH_DONE              ; 10EE  2D0A       signs back, NC
 
 ; Unreferenced, not traced: F3 45 E2 CE FD 36 2D 12 = CAL VPOP_TO_Y; CAL ARITH_PRE;
-; CAL FAR_FN_POWER (V08_00 -> B08:5466); JRM 10E5 (ARITH_POST). The same sequence as B08:4A50,
-; the default entry of the B08:4A34 operator table (^?), which calls 5466 directly; no table
-; or call points here.
+; CAL FAR_FN_POWER (V08_00 -> B08:5466); JRM ARITH_DONE. The same sequence as B08:OP_POWER
+; (4A50, operators ^ and ROT), which calls 5466 directly; no table or call points here.
 	.db   0xF3,0x45,0xE2,0xCE,0xFD,0x36,0x2D,0x12 ; 10F0  .E...6-.
 
 
@@ -6575,7 +7256,9 @@ BCD_DIV:
 ; Called from 1B88 (which stores a space there: insert) and B08:7601. Moves X..FEFE up by
 ; one byte, from the top down; the byte at FEFF is lost. Nothing moves when XL = FF.
 ;
-; Modified registers: Y = X + 1 (the gap is at Y - 1), X = Y - 1, K = 0, A, B, P, Q, DP
+;   Entry parameters: X -> the place for the gap (page FE), J = 1
+; Modified registers: Y = old X + 1 (the gap is at Y - 1), X = Y - 1 (FEFF when XL was FF:
+;                     then Y = FF00), K = 0, A, B, P, Q, DP
 ;------------------------------------------------------------------------------
 BUF_INS_GAP:
 	lp    0x04                    ; 10F8  84         A := XL
@@ -6590,13 +7273,13 @@ BUF_INS_GAP:
 	lib   0xFE                    ; 1103  03FE
 	cal   LD_X_BA                 ; 1105  E39D
 	cal   LDY_BA_INC              ; 1107  F5C3       Y := FF00 (write pointer)
-	jrzp  L1110                   ; 1109  3806       XL = FF: nothing to move
-L110B:
+	jrzp  .ret                    ; 1109  3806       XL = FF: nothing to move
+.move_byte:
 	dxl                           ; 110B  25         (Y-1) := (X-1), from the top down
 	dys                           ; 110C  27
 	deck                          ; 110D  49
-	jrnzm L110B                   ; 110E  2904
-L1110:
+	jrnzm .move_byte              ; 110E  2904
+.ret:
 	rtn                           ; 1110  37
 
 
@@ -6606,7 +7289,9 @@ L1110:
 ; Called from B08:75FB and B0B 5713, 57EA. A two-byte code (first byte EF or FE, see 1B80)
 ; goes as a whole. The rest of the page up to FEFF moves down and a 0D follows it.
 ;
-; Modified registers: Y -> the 0D, X = FEFF; A = 0D, B = 0, P, Q, DP
+;   Entry parameters: X -> the character (page FE), J = 1
+; Modified registers: Y -> the 0D, X = FEFF (FEFE when the character was at FEFF); A = 0D,
+;                     B = 0, P, Q, DP
 ;------------------------------------------------------------------------------
 BUF_DEL_CHAR:
 	lp    0x04                    ; 1111  84         A := XL
@@ -6616,15 +7301,15 @@ BUF_DEL_CHAR:
 	sbm                           ; 1116  45
 	dx                            ; 1117  05         X := X - 1
 	cal   CP_X_TO_Y               ; 1118  F589       Y := X - 1 too
-	jrzp  L1126                   ; 111A  380B       XL = FF: nothing behind it
+	jrzp  .end_cr                 ; 111A  380B       XL = FF: nothing behind it
 	cal   NEXT_IS_PREFIX          ; 111C  FB80       X back on the char: prefix EF or FE?
-	jrnzp L1124                   ; 111E  2805       no: delete one byte
+	jrnzp .copy                   ; 111E  2805       no: delete one byte
 	ix                            ; 1120  04         yes: skip the second byte too
 	decb                          ; 1121  C3         one byte less to move
-	jrzp  L1126                   ; 1122  3803
-L1124:
+	jrzp  .end_cr                 ; 1122  3803
+.copy:
 	cal   COPY_XY_B               ; 1124  EE0F       (Y+1..) := (X+1..), B bytes
-L1126:
+.end_cr:
 	lia   0x0D                    ; 1126  020D       0D (CR) behind the moved text
 	iys                           ; 1128  26
 	rtn                           ; 1129  37
@@ -6632,11 +7317,12 @@ L1126:
 
 
 ;------------------------------------------------------------------------------
-; $112A - Copies a block downward: (Y-1) := (X-1), LK + 1 bytes
-; Called from B0A:44DB. X and Y point one above the last byte; the copy runs from the top
-; down, safe for a move to higher addresses. K = low, L = high byte of the count - 1.
+; $112A - Copies a block from the top down: (Y-1) := (X-1), LK + 1 bytes
+; Called from B0A:44DB. Safe for a move to higher addresses.
 ;
-; Modified registers: X, Y, K = L = FF, A, DP
+;   Entry parameters: X, Y -> one above the last byte of source and destination; K = low,
+;                     L = high byte of the count - 1
+; Modified registers: X, Y -> the first bytes, K = L = FF, A, Q, DP
 ;------------------------------------------------------------------------------
 COPY_DOWN:
 	dxl                           ; 112A  25         (--Y) := (--X)
@@ -6650,11 +7336,12 @@ COPY_DOWN:
 
 
 ;------------------------------------------------------------------------------
-; $1133 - Copies a block upward: (Y+1) := (X+1), LK + 1 bytes
-; Called from B0A:449A. X and Y point one below the first byte. K = low, L = high byte of
-; the count - 1.
+; $1133 - Copies a block from the bottom up: (Y+1) := (X+1), LK + 1 bytes
+; Called from B0A:449A. Safe for a move to lower addresses.
 ;
-; Modified registers: X, Y, K = L = FF, A, DP
+;   Entry parameters: X, Y -> one below the first byte of source and destination; K = low,
+;                     L = high byte of the count - 1
+; Modified registers: X, Y -> the last bytes, K = L = FF, A, Q, DP
 ;------------------------------------------------------------------------------
 COPY_UP:
 	ixl                           ; 1133  24         (++Y) := (++X)
@@ -6670,9 +7357,10 @@ COPY_UP:
 ;------------------------------------------------------------------------------
 ; $113C - Discards all arrays and two-letter variables: VAR_PTR := FB10
 ; Called from B08:6E08 and B0A 420D, 4701, 63E6. Also sets FF00 b4 and clears FF13 b0, b3
-; (A() extension), b6, b7 (the array flags). The EXBD moves J+1 bytes (J = 1).
+; (A() extension), b6, b7 (the array flags).
 ;
-; Modified registers: BA = the old VAR_PTR; P, DP
+;   Entry parameters: J = 1
+; Modified registers: BA = the old VAR_PTR; FF00 b4, FF13; P, DP
 ;------------------------------------------------------------------------------
 VARS_RESET:
 	lidp  0xFF00                  ; 113C  10FF00     FF00 b4 := 1
@@ -6691,6 +7379,8 @@ VARS_RESET:
 ;------------------------------------------------------------------------------
 ; $1150 - Clears K and L
 ; Called from B09:4DCD. Entry CLR_P2 clears (P) and (P+1) for the caller's P.
+;
+; Modified registers: K = L = 0, P = 09
 ;------------------------------------------------------------------------------
 CLR_KL:
 	lp    0x08                    ; 1150  88
@@ -6701,7 +7391,8 @@ CLR_KL:
 ; $1151 - Clears (P) and (P+1)
 ; Called from B0A 4160 (the IB and FO latches 5D, 5E), 43AC, 43F1, 63FE.
 ;
-; Modified registers: P = P + 1
+;   Entry parameters: P = first register
+; Modified registers: (P), (P+1) = 0, P = P + 1
 ;------------------------------------------------------------------------------
 CLR_P2:
 	anim  0x00                    ; 1151  6000
@@ -6720,19 +7411,19 @@ CLR_P2:
 ; $1164 - Writes the image signature (10-15) := 10..15
 ; Called from B0A:465E; SIG10_CHECK tests it. Shares the loop with SIG20_SET.
 ;
-; Modified registers: P = last register, A, B = 0
+; Modified registers: P = last register, A, B = 0, Q
 ;------------------------------------------------------------------------------
 SIG10_SET:
 	lp    0x0F                    ; 1164  8F
 	lib   0x06                    ; 1165  0306
 
 ; Each register gets its own address.
-L1167:
+.next_reg:
 	incp                          ; 1167  50
 	ldp                           ; 1168  20         A := P
 	exam                          ; 1169  DB         (P) := its own address
 	decb                          ; 116A  C3
-	jrnzm L1167                   ; 116B  2905
+	jrnzm .next_reg               ; 116B  2905
 	rtn                           ; 116D  37
 
 
@@ -6740,11 +7431,13 @@ L1167:
 ;------------------------------------------------------------------------------
 ; $116E - Writes the RAM signature (20-29) := 20..29
 ; Called from B0A 41B7, 431A, 451C; SIG20_CHECK tests the first six bytes.
+;
+; Modified registers: (20-29), P = 29, A, B = 0, Q
 ;------------------------------------------------------------------------------
 SIG20_SET:
 	lp    0x1F                    ; 116E  9F
 	lib   0x0A                    ; 116F  030A       10 registers
-	jrm   L1167                   ; 1171  2D0B
+	jrm   SIG10_SET.next_reg      ; 1171  2D0B
 
 
 
@@ -6764,22 +7457,25 @@ RAMBASE_B:
 
 ;------------------------------------------------------------------------------
 ; $1177 - Converts the RAM-size code in A into the RAM base page in B (see RAMBASE_B)
+;
+;   Entry parameters: A = RAM-size code (one of b0-b4 set)
+; Modified registers: B = RAM base page; A shifted
 ;------------------------------------------------------------------------------
 RAMBASE_A:
 	lib   0xF8                    ; 1177  03F8       b0: 2 KB, base F800
 	sr                            ; 1179  D2
-	jrcp  L118D                   ; 117A  3A12
+	jrcp  .ret                    ; 117A  3A12
 	lib   0xF0                    ; 117C  03F0       b1: 4 KB, F000
 	sr                            ; 117E  D2
-	jrcp  L118D                   ; 117F  3A0D
+	jrcp  .ret                    ; 117F  3A0D
 	lib   0xE0                    ; 1181  03E0       b2: 8 KB, E000
 	sr                            ; 1183  D2
-	jrcp  L118D                   ; 1184  3A08
+	jrcp  .ret                    ; 1184  3A08
 	lib   0xC0                    ; 1186  03C0       b3: 16 KB, C000
 	sr                            ; 1188  D2
-	jrcp  L118D                   ; 1189  3A03
+	jrcp  .ret                    ; 1189  3A03
 	lib   0x80                    ; 118B  0380       else 32 KB, 8000
-L118D:
+.ret:
 	rtn                           ; 118D  37
 
 
@@ -6788,6 +7484,7 @@ L118D:
 ; $118E - Points DP at the RAM base for the size code in (P)
 ; Called from B0A 41AE, 41EF, 4312; RAMBASE_DP (B0A:464F) takes the code in A.
 ;
+;   Entry parameters: P -> the RAM-size code
 ; Modified registers: DP = F800, F000, E000, C000 or 8000; A shifted
 ;------------------------------------------------------------------------------
 RAMBASE_DPM:
@@ -6797,22 +7494,25 @@ RAMBASE_DPM:
 
 ;------------------------------------------------------------------------------
 ; $118F - Points DP at the RAM base for the size code in A (see RAMBASE_DPM)
+;
+;   Entry parameters: A = RAM-size code (one of b0-b4 set)
+; Modified registers: DP = RAM base; A shifted
 ;------------------------------------------------------------------------------
 RAMBASE_DP:
 	lidp  0xF800                  ; 118F  10F800     b0: 2 KB, DP := F800
 	sr                            ; 1192  D2
-	jrcp  L11AA                   ; 1193  3A16
+	jrcp  .ret                    ; 1193  3A16
 	lidp  0xF000                  ; 1195  10F000     b1: 4 KB, F000
 	sr                            ; 1198  D2
-	jrcp  L11AA                   ; 1199  3A10
+	jrcp  .ret                    ; 1199  3A10
 	lidp  0xE000                  ; 119B  10E000     b2: 8 KB, E000
 	sr                            ; 119E  D2
-	jrcp  L11AA                   ; 119F  3A0A
+	jrcp  .ret                    ; 119F  3A0A
 	lidp  0xC000                  ; 11A1  10C000     b3: 16 KB, C000
 	sr                            ; 11A4  D2
-	jrcp  L11AA                   ; 11A5  3A04
+	jrcp  .ret                    ; 11A5  3A04
 	lidp  0x8000                  ; 11A7  108000     else 32 KB, 8000
-L11AA:
+.ret:
 	rtn                           ; 11AA  37
 
 ; Unreferenced, not traced (17 bytes): F1 73 02 05 E3 9D 02 00 03 FF E3 AE 03 20 EE 0F 37 =
@@ -6834,7 +7534,7 @@ L11AA:
 ;
 ;   Entry parameters: DP = RAM base
 ; Modified registers: C = 1 signature missing, NC present; (20-25) := the RAM bytes;
-;                     DP = base + 05, L, P = 03, Q; A kept
+;                     DP = base + 05, I, L, P = 03, Q; A kept
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SIG20_CHECK:
@@ -6846,25 +7546,30 @@ SIG20_CHECK:
 	lp    0x09                    ; 11C3  89
 	exam                          ; 11C4  DB
 	lp    0x1F                    ; 11C5  9F
-L11C6:
+.next_reg:
 	incp                          ; 11C6  50         next register
 	ldp                           ; 11C7  20         A := its address
 	cpma                          ; 11C8  C7         byte = its address?
-	jrnzp L11D1                   ; 11C9  2807       no: signature missing
+	jrnzp .missing                ; 11C9  2807       no: signature missing
 	decl                          ; 11CB  C9
-	jrnzm L11C6                   ; 11CC  2907
-L11CE:
+	jrnzm .next_reg               ; 11CC  2907
+.done:
 	pop                           ; 11CE  5B         A back; P := 03
 	lp    0x03                    ; 11CF  83
 	rtn                           ; 11D0  37
-L11D1:
+.missing:
 	sc                            ; 11D1  D0         C: missing
-	jrm   L11CE                   ; 11D2  2D05
+	jrm   .done                   ; 11D2  2D05
 
 
 
 ;------------------------------------------------------------------------------
-; $11D4 - Tests the image signature: RAM base+00..05 must read 10..15 (see SIG20_CHECK)
+; $11D4 - Tests the image signature: RAM base+00..05 must read 10..15
+; As SIG20_CHECK, with which it shares the compare loop.
+;
+;   Entry parameters: DP = RAM base
+; Modified registers: C = 1 signature missing, NC present; (10-15) := the RAM bytes;
+;                     DP = base + 05, I, L, P = 03, Q; A kept
 ;------------------------------------------------------------------------------
 SIG10_CHECK:
 	push                          ; 11D4  34
@@ -6875,7 +7580,7 @@ SIG10_CHECK:
 	lp    0x09                    ; 11DB  89
 	exam                          ; 11DC  DB
 	lp    0x0F                    ; 11DD  8F
-	jrm   L11C6                   ; 11DE  2D19       compare at 11C6
+	jrm   SIG20_CHECK.next_reg    ; 11DE  2D19       compare at 11C6
 
 
 
@@ -6918,6 +7623,9 @@ MERGE_RESET:
 ;------------------------------------------------------------------------------
 ; $11FB - Loads X := (FF03), the BASIC end pointer
 ; Called from B08 6D00, 6D81, 6DBB, 77A3 and bank 0A (436C, 4EF2, 63D9, 63E8, 70A0).
+;
+;   Entry parameters: J = 1
+; Modified registers: X, P, DP = FF04
 ;------------------------------------------------------------------------------
 LDX_BASEND:
 	lidp  BAS_END                 ; 11FB  10FF03
@@ -6930,6 +7638,9 @@ LDX_BASEND:
 ;------------------------------------------------------------------------------
 ; $1201 - Loads Y := (FF03), the BASIC end pointer
 ; Called from B0A 4E8A, 586D, 70A7.
+;
+;   Entry parameters: J = 1
+; Modified registers: Y, P, DP = FF04
 ;------------------------------------------------------------------------------
 LDY_BASEND:
 	lidp  BAS_END                 ; 1201  10FF03
@@ -6941,7 +7652,10 @@ LDY_BASEND:
 
 ;------------------------------------------------------------------------------
 ; $1207 - Exchanges Y and the BASIC end pointer FF03
-; Called from B08:6D3B and bank 0A (4DD4, 4E71, 5947, 59D8, 6432, 6FAF, 7086, 7159).
+; Called from B08:69E6, 6D3B and bank 0A (4DD4, 4E71, 5947, 59D8, 6432, 6FAF, 7086, 7159).
+;
+;   Entry parameters: J = 1
+; Modified registers: Y <-> (FF03-FF04), P, DP
 ;------------------------------------------------------------------------------
 EX_Y_BASEND:
 	lidp  BAS_END                 ; 1207  10FF03
@@ -6963,17 +7677,19 @@ EX_Y_BASEND:
 ;------------------------------------------------------------------------------
 CLR_MEM_M:
 	lidp  MEM_M                   ; 1213  10FFE8
-	jrp   L121B                   ; 1216  2C04
+	jrp   CLR_ANSWER.fill8        ; 1216  2C04
 
 
 
 ;------------------------------------------------------------------------------
 ; $1218 - Clears ANSWER (FFF8-FFFF), the last value computed
 ; Called from B0A 4127, 4212, 443D.
+;
+; Modified registers: A = 0, I = 7, DP
 ;------------------------------------------------------------------------------
 CLR_ANSWER:
 	lidp  ANSWER                  ; 1218  10FFF8
-L121B:
+.fill8:
 	lia   0x00                    ; 121B  0200       8 bytes (I = 7) of 00
 	lii   0x07                    ; 121D  0007
 	fild                          ; 121F  1F
@@ -6984,6 +7700,9 @@ L121B:
 ;------------------------------------------------------------------------------
 ; $1221 - Exchanges X and BA
 ; Called from B0A 439A, 439E, 47F4.
+;
+;   Entry parameters: J = 1
+; Modified registers: X <-> BA, P, Q
 ;------------------------------------------------------------------------------
 EX_X_BA:
 	lp    0x04                    ; 1221  84
@@ -6995,9 +7714,10 @@ EX_X_BA:
 
 ;------------------------------------------------------------------------------
 ; $1226 - Clears the display buffer: FD60-FDBF := spaces, FF67 := FD60
-; Called from B09 4E87, 5715. The old FF67 comes back in BA. PRTBUF_CLR shares the fill.
+; Called from B09 4E87, 5715. PRTBUF_CLR shares the fill.
 ;
-; Modified registers: BA = old FF67; A = 20, I = 5F, P, DP
+;   Entry parameters: J = 1
+; Modified registers: B = high byte of the old FF67; A = 20, I = 5F, P, DP
 ;------------------------------------------------------------------------------
 DISPBUF_CLR:
 	lia   0x60                    ; 1226  0260       BA := FD60
@@ -7006,7 +7726,7 @@ DISPBUF_CLR:
 	lp    0x02                    ; 122D  82
 	exbd                          ; 122E  1B
 	lidp  DISP_BUF                ; 122F  10FD60
-	jrp   L1237                   ; 1232  2C04
+	jrp   PRTBUF_CLR.fill_line    ; 1232  2C04
 
 
 
@@ -7015,10 +7735,12 @@ DISPBUF_CLR:
 ; Called from B09:58E0 and bank 0A (4D58, 4DD8, 4DE9, 4E24, 5189, 52AE, 5332, 55BB, 6F6D,
 ; 6F82). FD00 is the line buffer of the serial and print output (PC-1403-Ref ROM-Routines
 ; 1F14).
+;
+; Modified registers: A = 20, I = 5F, DP
 ;------------------------------------------------------------------------------
 PRTBUF_CLR:
 	lidp  0xFD00                  ; 1234  10FD00
-L1237:
+.fill_line:
 	lia   0x20                    ; 1237  0220       fill with spaces (20)
 	lii   0x5F                    ; 1239  005F       96 bytes (I = 5F)
 	fild                          ; 123B  1F
@@ -7027,10 +7749,12 @@ L1237:
 
 
 ;------------------------------------------------------------------------------
-; $123D - Copies a block upward with a negated count: (Y+1) := (X+1)
-; Called from B08:6D39 and B0A 59D6, 7157. K and L count up to 0000: 10000h - LK bytes.
+; $123D - Copies a block from the bottom up with a negated count: (Y+1) := (X+1)
+; Called from B08:6D39 and B0A 59D6, 7157.
 ;
-; Modified registers: X, Y, K = L = 0, A, DP
+;   Entry parameters: X, Y -> one below the first byte of source and destination; LK =
+;                     10000h - the number of bytes (counts up to 0000)
+; Modified registers: X, Y -> the last bytes, K = L = 0, A, Q, DP
 ;------------------------------------------------------------------------------
 COPY_UP_NEG:
 	ixl                           ; 123D  24         (++Y) := (++X)
@@ -7046,6 +7770,9 @@ COPY_UP_NEG:
 ;------------------------------------------------------------------------------
 ; $1246 - Loads BA := (FF05), the MERGE pointer
 ; Called from bank 0A (5819, 59E4, 7167, 71B0).
+;
+;   Entry parameters: J = 1
+; Modified registers: BA, P, DP = FF06
 ;------------------------------------------------------------------------------
 LDBA_MERGE:
 	lidp  MERGE_PTR               ; 1246  10FF05
@@ -7060,38 +7787,52 @@ LDBA_MERGE:
 ; Called from B08 6D90, 70C7 and B0A 5987, 7176. Each line: number (2 bytes, high first),
 ; length, text; a high byte FF ends the block.
 ;
-; Modified registers: X -> the FF, A = FF, B = 0, P, DP
+;   Entry parameters: X -> the byte before a line
+; Modified registers: X -> the FF, A = FF, Q, DP; B = 0, P when a line was skipped
 ;------------------------------------------------------------------------------
 SKIP_BLOCK:
 	ixl                           ; 124C  24         high byte of the line number
 	cpia  0xFF                    ; 124D  67FF       FF: end of the block
-	jrzp  L1259                   ; 124F  3809
+	jrzp  .ret                    ; 124F  3809
 	ix                            ; 1251  04         skip the low byte
 	ixl                           ; 1252  24         A := line length
 	lib   0x00                    ; 1253  0300       X += length: next line
 	lp    0x04                    ; 1255  84
 	adb                           ; 1256  14
 	jrm   SKIP_BLOCK              ; 1257  2D0C
-L1259:
+.ret:
 	rtn                           ; 1259  37
 
 
 
 ;------------------------------------------------------------------------------
 ; $125A - Checks for another merged block after the end mark at X
-; Called after SKIP_BLOCK from B0A 5989, 7178. X not at the BASIC end: FF05 := X (the FF
-; that starts the next block), FF12 b7 := 1, C = 1. X at the end: FF98 := FF05, C = 0.
+; Called after SKIP_BLOCK from B0A 5989, 7178 and from B08:6ABB. Y := X, then NEXT_BLOCK_Y.
 ;
-; Modified registers: Y, BA, M:N, P, DP; FF05 or FF98
+;   Entry parameters: X -> the end mark FF, J = 1
+; Modified registers: as NEXT_BLOCK_Y
 ;------------------------------------------------------------------------------
 NEXT_BLOCK:
 	cal   CP_X_TO_Y               ; 125A  F589       Y := X
+
+
+
+;------------------------------------------------------------------------------
+; $125C - Checks for another merged block after the end mark at Y
+; NEXT_BLOCK without the Y := X, called from B08:69DE. Y not at the BASIC end: FF05 := Y (the
+; FF before the next block), FF12 b7 := 1. Y at the end: FF98 := FF05.
+;
+;   Entry parameters: Y -> the end mark FF, J = 1
+; Modified registers: C = another block: FF05 = old Y, Y = old FF05, FF12 b7; NC = last block:
+;                     FF98 = (FF05), M:N = old FF98; BA, P, Q, DP
+;------------------------------------------------------------------------------
+NEXT_BLOCK_Y:
 	cal   ROOM_BELOW_Y            ; 125C  F757       BA := (FF03) - Y: X at the BASIC end?
-	jrnzp L1264                   ; 125E  2805       no: another block follows
+	jrnzp .another                ; 125E  2805       no: another block follows
 	cal   SET_CUR_MERGE           ; 1260  F5DD       last block: FF98 := (FF05)
 	rc                            ; 1262  D1         C = 0
 	rtn                           ; 1263  37
-L1264:
+.another:
 	lidp  PRT_EQ_LPRT             ; 1264  10FF12     FF12 b7 := 1: merged blocks
 	orid  0x80                    ; 1267  D580
 	lp    0x06                    ; 1269  86         FF05 <-> Y: FF05 := X
@@ -7105,6 +7846,9 @@ L1264:
 ;------------------------------------------------------------------------------
 ; $126F - Loads BA := (P) + 1 as a 16-bit value
 ; Called from bank 0B (6468, 646F, 79AD, 79B4).
+;
+;   Entry parameters: P -> the byte
+; Modified registers: NC; BA = (P) + 1 (A low); Q; P kept
 ;------------------------------------------------------------------------------
 INC_P_TO_BA:
 	ldm                           ; 126F  59         A := (P)
@@ -7123,6 +7867,7 @@ INC_P_TO_BA:
 ; caller's two IYS put the address (high, low) into FF61-FF62. The CALL handler then calls
 ; FF60 (PC-1403-Ref ROM-Routines, How BASIC CALL enters).
 ;
+;   Entry parameters: J = 1
 ; Modified registers: Y = DP = FF60, A = 79, B = FF, P, Q
 ;------------------------------------------------------------------------------
 MK_CALL_JP:
@@ -7140,6 +7885,7 @@ MK_CALL_JP:
 ; Called from B08 711F, 7138, 714F. FF35 = 06 + 12h (18 bytes) per FOR level; 60 is full
 ; (5 levels in FE06-FE5F, ERROR 5 at B08:710A).
 ;
+;   Entry parameters: J = 1
 ; Modified registers: Y, DP = Y; A, B = FE, P, Q
 ;------------------------------------------------------------------------------
 LDY_FORTOP:
@@ -7155,6 +7901,7 @@ LDY_FORTOP:
 ; $128A - Empties the FOR and GOSUB stacks: FF35 := 06, FF36 := AC
 ; Called from B08 63B3, 732B and B0A 59F8, 70B7.
 ;
+;   Entry parameters: J = 1
 ; Modified registers: A = old FF35, B = old FF36; P, DP
 ;------------------------------------------------------------------------------
 STACKS_RESET:
@@ -7170,6 +7917,8 @@ STACKS_RESET:
 ;------------------------------------------------------------------------------
 ; $1294 - Clears the USING format bytes FF40-FF43
 ; Called from 09BD and B0A:473D.
+;
+; Modified registers: FF40-FF43 = 00; A = 0, I = 3, DP
 ;------------------------------------------------------------------------------
 CLR_USING:
 	lidp  0xFF40                  ; 1294  10FF40     4 bytes (I = 3) of 00
@@ -7182,9 +7931,11 @@ CLR_USING:
 
 ;------------------------------------------------------------------------------
 ; $129D - Points X into the number text at 30A0-30B8: X := 30xx - 1 with xx = AA - (0D)
-; FMT_FIXED builds the text there, in a part of the LCD RAM that is not displayed.
-; Called from B09 5177, 51E0.
+; Called from B09 5177, 51E0 (FMT_FIXED), where the decimal point stands at 30AB and (0D) is
+; the exponent: X + 1 is the first digit, X the sign position. The text lies in a part of the
+; LCD RAM that is not displayed.
 ;
+;   Entry parameters: (0D) = exponent (0-9), J = 1
 ; Modified registers: X, DP = X; A = AA - (0D), B = 30, P, Q
 ;------------------------------------------------------------------------------
 LDX_NUMTEXT:
@@ -7203,7 +7954,10 @@ LDX_NUMTEXT:
 
 ;------------------------------------------------------------------------------
 ; $12AA - Computes B := A - M, A := M
-; Called from B09 5122, 51BC, 51FE.
+; Called from B09 5122, 51BC, 51FE: the length of a text from its end (YL) and its start
+; mark M.
+;
+; Modified registers: B = A - M, C and Z from it; A = M; P = 03
 ;------------------------------------------------------------------------------
 SUB_A_M:
 	exab                          ; 12AA  DA         B := A
@@ -7217,8 +7971,10 @@ SUB_A_M:
 
 ;------------------------------------------------------------------------------
 ; $12B0 - Takes the digit byte (19): K := (19), (19) := 00, A := old K
-; Called from B09 50AC, 515A, around the digit output of 16D5 (which leaves the next digit
-; in (19)).
+; Called from B09 50AC, 515A. (19) holds flags (b6: exponent negative); it must be 0 before
+; DIGITS_TO_TEXT shifts 19-1E.
+;
+; Modified registers: K, (19), A; P = 08
 ;------------------------------------------------------------------------------
 TAKE_DIGIT:
 	lp    0x19                    ; 12B0  99         A := (19), (19) := 00
@@ -7233,9 +7989,12 @@ TAKE_DIGIT:
 ;------------------------------------------------------------------------------
 ; $12B7 - Writes digits of floatY until X reads a '.', then steps Y over the point
 ; Called from B09 5186, 51EB. Per character: one digit from the top of 1A-1E as ASCII at
-; Y+1 (16D5 with B = 1), then the next byte at X+1; a '.' (2E) ends the loop.
+; Y+1 (DIGITS_TO_TEXT with B = 1), then the next byte at X+1; a '.' (2E) ends the loop.
 ;
-; Modified registers: X -> the '.', Y = the point position; A, B, I, P, (19)
+;   Entry parameters: Y = output - 1; X runs level with it towards a '.'; 1A-1E = digits,
+;                     (19) = 0
+; Modified registers: X -> the '.', Y -> the same position; (19-1E) shifted; A, B = 0, I = 5,
+;                     P, Q, DP
 ;------------------------------------------------------------------------------
 DIGITS_TO_DOT:
 	lib   0x01                    ; 12B7  0301       one digit
@@ -7269,10 +8028,11 @@ CMP_17_18:
 
 ;------------------------------------------------------------------------------
 ; $12CB - Saves (38-39) in FF5C-FF5D, (38-39) kept
-; Called from B08 4DDE, 4E4D. Exchanges and then reloads the same bytes: a net copy out.
-; LOAD_R38 (B08 4DE3, 4E51) is the reverse.
+; Called from B08 4DDE, 4E4D. Exchanges and then reloads the same bytes (falls into
+; LOAD_R38): a net copy out.
 ;
-; Modified registers: P, DP
+;   Entry parameters: J = 1
+; Modified registers: (FF5C-FF5D); P, DP
 ;------------------------------------------------------------------------------
 SAVE_R38:
 	lidp  0xFF5C                  ; 12CB  10FF5C     (38-39) <-> FF5C-FF5D
@@ -7283,6 +8043,10 @@ SAVE_R38:
 
 ;------------------------------------------------------------------------------
 ; $12D0 - Restores (38-39) from FF5C-FF5D (see SAVE_R38)
+; Called from B08 4DE3, 4E51.
+;
+;   Entry parameters: J = 1
+; Modified registers: (38-39); P, DP; flags kept
 ;------------------------------------------------------------------------------
 LOAD_R38:
 	lidp  0xFF5C                  ; 12D0  10FF5C     (38-39) := FF5C-FF5D
@@ -7294,36 +8058,41 @@ LOAD_R38:
 
 ;------------------------------------------------------------------------------
 ; $12D6 - Resets the line input unless FF55 says not to
-; Called from B08 6065, 638F. FF55 b1 set: C = 1, nothing done. Otherwise C = 0, and the
-; edit state (EDIT_RESET2) and the input buffer (INBUF_RESET) are reset when b5 is clear or
-; b5 and b0 are both set. A and B are swapped on the C = 0 exit.
+; Called from B08 6065, 638F with the key code in B. FF55 b1 set (an error is shown): C,
+; nothing done. Otherwise NC, and the romaji input (EDIT_RESET2) and the input buffer
+; (INBUF_RESET) are reset when b5 (cursor on) is clear or b5 and b0 (result shown) are both
+; set.
 ;
-; Modified registers: C; A, B, I, DP
+;   Entry parameters: B = byte to keep (key code)
+; Modified registers: NC: A = the caller's B, B; I, DP. C: DP only
+;   Error conditions: None (C = not allowed, the key is ignored)
 ;------------------------------------------------------------------------------
 INPUT_RESET:
 	sc                            ; 12D6  D0         C := 1
 	cal   DP_FF55                 ; 12D7  E844       DP -> FF55
 	tsid  0x02                    ; 12D9  D602       b1 set?
-	jrnzp L12EB                   ; 12DB  280F       yes: return C = 1
-	tsid  0x20                    ; 12DD  D620       b5 clear?
-	jrzp  L12E5                   ; 12DF  3805       yes: reset
-	tsid  0x01                    ; 12E1  D601       b5 set, b0 clear?
-	jrzp  L12E9                   ; 12E3  3805       yes: no reset
-L12E5:
+	jrnzp .ret                    ; 12DB  280F       yes (error shown): return C = 1
+	tsid  0x20                    ; 12DD  D620       b5 (cursor on) clear?
+	jrzp  .reset                  ; 12DF  3805       yes: reset
+	tsid  0x01                    ; 12E1  D601       b5 set, b0 (result shown) clear?
+	jrzp  .ret_nc                 ; 12E3  3805       yes: no reset
+.reset:
 	cal   EDIT_RESET2             ; 12E5  EF5E       FF6B, FF70, FFC8-FFCB
 	cal   INBUF_RESET             ; 12E7  EF9B       FF3F := B0, FEB0-FEFF := 0D
-L12E9:
+.ret_nc:
 	rc                            ; 12E9  D1         C := 0
-	exab                          ; 12EA  DA         A <-> B
-L12EB:
+	exab                          ; 12EA  DA         A := the caller's B (key code)
+.ret:
 	rtn                           ; 12EB  37
 
 
 
 ;------------------------------------------------------------------------------
-; $12EC - Loads X := (FFF5-FFF6) - 1
-; Called from B09 5299, 52B0.
+; $12EC - Points X before the string at (FFF5-FFF6): X := start - 1
+; FFF5-FFF7 are the address and length bytes of the string descriptor in LAST_CALC
+; (FFF0-FFF7). Called from B09 5299, 52B0 and LDX_FFF5_OFS.
 ;
+;   Entry parameters: J = 1
 ; Modified registers: X, DP = X; P, Q
 ;------------------------------------------------------------------------------
 LDX_FFF5:
@@ -7336,16 +8105,17 @@ LDX_FFF5:
 
 
 ;------------------------------------------------------------------------------
-; $12F3 - Loads X := (FFF5-FFF6) - 1 + (FFF7)
+; $12F3 - Points X to the last character of the string at (FFF5-FFF6), length (FFF7)
 ; Called from B09 527F, 52B8.
 ;
-; Modified registers: X; A = 0, P, Q, DP
+;   Entry parameters: J = 1
+; Modified registers: X = last character (start - 1 when empty); A = 0, P, Q, DP
 ;------------------------------------------------------------------------------
 LDX_FFF5_OFS:
 	cal   LDX_FFF5                ; 12F3  F2EC
-	lidp  0xFFF7                  ; 12F5  10FFF7     A := (FFF7), the offset
+	lidp  0xFFF7                  ; 12F5  10FFF7     X += length (FFF7), 16 bits
 	ldd                           ; 12F8  57
-	lp    0x04                    ; 12F9  84         XL += offset
+	lp    0x04                    ; 12F9  84         XL += length
 	adm                           ; 12FA  44
 	incp                          ; 12FB  50         XH += carry
 	lia   0x00                    ; 12FC  0200
@@ -7355,18 +8125,21 @@ LDX_FFF5_OFS:
 
 
 ;------------------------------------------------------------------------------
-; $1300 - Sets the cursor position FF3E := K when XL = B
-; A and B are kept.
+; $1300 - Notes the cursor: FF3E := K when XL is the cursor position
+; Called by the text expander in bank 08 (6B2C, 6B41, 6B83, 6BC4) for each item.
+;
+;   Entry parameters: B = cursor position (low byte of its address), X = the item's address, K
+; Modified registers: FF3E := K when XL = B; P, DP; A and B kept
 ;------------------------------------------------------------------------------
 CURS_IF_XL:
 	exab                          ; 1300  DA         A = B for the compare
 	lp    0x04                    ; 1301  84
 	cpma                          ; 1302  C7         XL = B?
-	jrnzp L130A                   ; 1303  2806       no: FF3E unchanged
+	jrnzp .ret                    ; 1303  2806       no: FF3E unchanged
 	lidp  0xFF3E                  ; 1305  10FF3E     FF3E := K (cursor position)
 	lp    0x08                    ; 1308  88
 	mvdm                          ; 1309  53
-L130A:
+.ret:
 	exab                          ; 130A  DA         A, B restored
 	rtn                           ; 130B  37
 
@@ -7378,6 +8151,10 @@ L130A:
 ; 5F := 00 (LCD off) and sends device code 00 (deselect?) through B0A:DEV_SELCORE: XOUT
 ; and DOUT (3A00 b2) high, wait for ACK, then 8 bits LSB first on DOUT with the ACK/BUSY
 ; handshake. Without ACK it gives up quietly. Falls into PORTS_RESET.
+;
+; Modified registers: as B0A:DEV_OFF and PORTS_RESET: A, B, J = 1, P, Q, DP, (5C-5F),
+;                     3A00 = 3E00 = 00, FF52, FF12 b0 := 1, 303D b0 := 0
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 DEVSEL0_PORTRST:
 	cal   JT_DEV_OFF              ; 130C  FF28       B0A:DEV_OFF: device code 00 (deselect?)
@@ -7386,18 +8163,31 @@ DEVSEL0_PORTRST:
 
 ;------------------------------------------------------------------------------
 ; $130E - Puts the CPU ports, the 11-pin outputs and the key strobes at rest
-; Called before power off (PWR_OFF_CTL, OFF_UNLESS_BRK), after BRK (0A92) and from the
-; banks after a peripheral transfer. Kept: FO b0, b1, b3 (serial ER, RR, SD), FO b4 (FO5,
-; memory enable), the IB b0-b6 latches and the LCD bit 5F b0.
-;        Entry points: 1313 the same without the control port; 1321 only IA and 3E00
-;    Entry parameters: None
-;  Modified registers: P, DP; (5C), (5D), (5E), (5F)
-;    Error conditions: None
+; Called before power off (04D8), after BRK (0A92) and from the banks after a peripheral
+; transfer. Kept: FO b0, b1, b3 (serial ER, RR, SD), FO b4 (FO5, memory enable), the IB
+; b0-b6 latches and the LCD bit 5F b0.
+;
+;       Entry points: PORTS_RESET2 (1313) without the control port; IA_KO_OFF (1321) only
+;                     IA and 3E00
+;   Entry parameters: None
+; Modified registers: (5C), (5D), (5E), (5F), 3A00, 3E00; P, DP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 PORTS_RESET:
 	lip   0x5F                    ; 130E  125F       5F &= 01: XOUT low, tone off, no halt
 	anim  0x01                    ; 1310  6001
 	outc                          ; 1312  DF
+
+
+
+;------------------------------------------------------------------------------
+; $1313 - Sets BUSY, the EXT outputs, the IA latch and the key strobes low
+; PORTS_RESET without the control port 5F. First step of the print byte output (B09:4A17,
+; 4A8B) and of the 11-pin device select (B0A:631B); also B0A:65A0.
+;
+; Modified registers: (5C), (5D) b7, (5E) b2, 3A00, 3E00; P, DP
+;------------------------------------------------------------------------------
+PORTS_RESET2:
 	lip   0x5E                    ; 1313  125E       FO b2 := 0: BUSY (pin 4) low
 	anim  0xFB                    ; 1315  60FB
 	outf                          ; 1317  5F
@@ -7406,6 +8196,16 @@ PORTS_RESET:
 	outb                          ; 131B  DD
 	lidp  GA_EXT                  ; 131C  103A00     3A00 := 00: EXT1-4 low (pins 11, 10, 5, 8)
 	anid  0x00                    ; 131F  D400
+
+
+
+;------------------------------------------------------------------------------
+; $1321 - Switches the key strobes off: IA latch and 3E00 := 00
+; The tail of PORTS_RESET. Called from B08:6651 and B09 (4BA8, 4C09, 4C3C, 4C4F, 5B37).
+;
+; Modified registers: (5C) = 00, 3E00 = 00; P = 5C, DP = 3E00
+;------------------------------------------------------------------------------
+IA_KO_OFF:
 	lip   0x5C                    ; 1321  125C       IA latch := 00 (all IA lines low)
 	anim  0x00                    ; 1323  6000
 	outa                          ; 1325  5D
@@ -7449,7 +8249,7 @@ STR_DESC_FE:
 ;------------------------------------------------------------------------------
 VPOP_TO_Y:
 	lib   0x18                    ; 1345  0318       target floatY (18-1F)
-L1347:
+VPOP_TO_B:
 	lidp  0xFF37                  ; 1347  10FF37     FF37 -= 8: new stack top
 	ldd                           ; 134A  57
 	sbia  0x08                    ; 134B  7508
@@ -7474,7 +8274,7 @@ L1347:
 ;------------------------------------------------------------------------------
 VPOP_TO_X:
 	lib   0x10                    ; 135C  0310       target floatX (10-17)
-	jrm   L1347                   ; 135E  2D18
+	jrm   VPOP_TO_B               ; 135E  2D18
 	.db   0x03,0x20,0x2D,0x1C                 ; 1360  . -. unreferenced: LIB $20; JRM 1347 (to 20-27)
 
 
@@ -7489,10 +8289,10 @@ CHK_37_22:
 	lp    0x37                    ; 1364  B7
 	rc                            ; 1365  D1
 	tsim  0x22                    ; 1366  6222       any of b1, b5 set?
-L1368:
-	jrzp  L136C                   ; 1368  3803
+ERR1_IF_NZ:
+	jrzp  .ret                    ; 1368  3803
 	cal   ERR_1                   ; 136A  ED77       yes: ERROR 1, C = 1
-L136C:
+.ret:
 	rtn                           ; 136C  37
 
 
@@ -7504,7 +8304,7 @@ CHK_37_26:
 	lp    0x37                    ; 136D  B7
 	rc                            ; 136E  D1
 	tsim  0x26                    ; 136F  6226       any of b1, b2, b5 set?
-	jrm   L1368                   ; 1371  2D0A
+	jrm   ERR1_IF_NZ              ; 1371  2D0A
 
 
 
@@ -7515,7 +8315,7 @@ CHK_37_1D:
 	lp    0x37                    ; 1373  B7
 	rc                            ; 1374  D1
 	tsim  0x1D                    ; 1375  621D       any of b0, b2, b3, b4 set?
-	jrm   L1368                   ; 1377  2D10
+	jrm   ERR1_IF_NZ              ; 1377  2D10
 
 
 
@@ -7553,7 +8353,7 @@ FIND_VAR:
 	lp    0x04                    ; 1386  84
 	mvbd                          ; 1387  1A
 	dx                            ; 1388  05
-L1389:
+.next_entry:
 	lia   0x0F                    ; 1389  020F       BA := FB0F (one below FB10)
 	lib   0xFB                    ; 138B  03FB
 	lp    0x02                    ; 138D  82         BA <-> X: X = FB0F, BA = entry - 1
@@ -7564,25 +8364,25 @@ L1389:
 	lp    0x02                    ; 1393  82
 	liq   0x04                    ; 1394  1304
 	exb                           ; 1396  0B
-	jrzp  L13AA                   ; 1397  3812       reached FB10: not found
+	jrzp  .not_found              ; 1397  3812       reached FB10: not found
 	ixl                           ; 1399  24         first name byte
 	lp    0x0A                    ; 139A  8A
 	cpma                          ; 139B  C7         = M?
 	ixl                           ; 139C  24         second name byte
-	jrnzp L13A3                   ; 139D  2805       no: next entry
+	jrnzp .skip_entry             ; 139D  2805       no: next entry
 	lp    0x0B                    ; 139F  8B
 	cpma                          ; 13A0  C7         second byte = N?
-	jrzp  L13AB                   ; 13A1  3809       yes: found, NC, X -> 2nd byte
-L13A3:
+	jrzp  .done                   ; 13A1  3809       yes: found, NC, X -> 2nd byte
+.skip_entry:
 	ixl                           ; 13A3  24         BA := length (high byte first)
 	exab                          ; 13A4  DA
 	ixl                           ; 13A5  24
 	lp    0x04                    ; 13A6  84
 	adb                           ; 13A7  14         X += length: next entry
-	jrncm L1389                   ; 13A8  2B20       no wrap: test it
-L13AA:
+	jrncm .next_entry             ; 13A8  2B20       no wrap: test it
+.not_found:
 	sc                            ; 13AA  D0         wrapped or end: not found, C
-L13AB:
+.done:
 	rtn                           ; 13AB  37
 
 
@@ -7595,13 +8395,13 @@ Y_PUT00_CHK:
 	lia   0x00                    ; 13AC  0200       (--Y) := 00
 	dys                           ; 13AE  27
 	cal   ROOM_BELOW_Y            ; 13AF  F757       BA := (FF03) - Y; Z when Y = end?
-	jrnzp L13B9                   ; 13B1  2807       not the end: NC
+	jrnzp .not_end                ; 13B1  2807       not the end: NC
 	iy                            ; 13B3  06         end marker: FF back in place
 	lia   0xFF                    ; 13B4  02FF
 	dys                           ; 13B6  27
 	sc                            ; 13B7  D0         C: hit the end of the BASIC text
 	rtn                           ; 13B8  37
-L13B9:
+.not_end:
 	rc                            ; 13B9  D1
 	rtn                           ; 13BA  37
 
@@ -7628,12 +8428,12 @@ FILL0_BA:
 	lp    0x08                    ; 13C3  88         KL := -count
 	sbb                           ; 13C4  15
 	lia   0x00                    ; 13C5  0200
-L13C7:
+.loop:
 	iys                           ; 13C7  26         00 -> (++Y)
 	inck                          ; 13C8  48
-	jrncm L13C7                   ; 13C9  2B03
+	jrncm .loop                   ; 13C9  2B03
 	incl                          ; 13CB  C8
-	jrncm L13C7                   ; 13CC  2B06
+	jrncm .loop                   ; 13CC  2B06
 	rtn                           ; 13CE  37
 
 
@@ -7724,23 +8524,29 @@ SIO_PARM_LD:
 ;------------------------------------------------------------------------------
 SIO_WAIT_CS:
 	exab                          ; 13FB  DA         keep A in B
-L13FC:
+.poll:
 	test  0x08                    ; 13FC  6B08       BRK (ON key) pressed?
-	jrnzp L1408                   ; 13FE  2809       yes: confirm it
+	jrnzp SIO_READY_RET.confirm_brk ; 13FE  2809       yes: confirm it
 	inb                           ; 1400  CC         read the IB lines
 	tsia  0x04                    ; 1401  6604       CS (IB b2) high?
-	jrzm  L13FC                   ; 1403  3908       no: poll again
+	jrzm  .poll                   ; 1403  3908       no: poll again
 	exab                          ; 1405  DA         yes: A back, NC
-L1406:
+
+
+
+;------------------------------------------------------------------------------
+; $1406 - Returns with NC: the serial line is high
+;------------------------------------------------------------------------------
+SIO_READY_RET:
 	rc                            ; 1406  D1
 	rtn                           ; 1407  37
 
 ; BRK seen: check it again after 21 cycles (82 us).
-L1408:
+.confirm_brk:
 	wait  0x0F                    ; 1408  4E0F       82 us
 	test  0x08                    ; 140A  6B08       still pressed?
-	jrnzp L141F                   ; 140C  2812       yes: break exit
-	jrm   L13FC                   ; 140E  2D13       bounce: keep polling
+	jrnzp SIO_BRK_RET             ; 140C  2812       yes: break exit
+	jrm   SIO_WAIT_CS.poll        ; 140E  2D13       bounce: keep polling
 
 
 
@@ -7750,15 +8556,19 @@ L1408:
 SIO_WAIT_CD:
 	inb                           ; 1410  CC         read the IB lines
 	tsia  0x01                    ; 1411  6601       CD (IB b0) high?
-	jrnzm L1406                   ; 1413  290E       yes: NC exit at 1406 (A = IB value)
+	jrnzm SIO_READY_RET           ; 1413  290E       yes: NC exit at 1406 (A = IB value)
 	test  0x08                    ; 1415  6B08       BRK pressed?
 	jrzm  SIO_WAIT_CD             ; 1417  3908       no: poll again
 	wait  0x0F                    ; 1419  4E0F       82 us
 	test  0x08                    ; 141B  6B08       still pressed?
 	jrzm  SIO_WAIT_CD             ; 141D  390E       bounce: keep polling
 
-; Break exit of both waits.
-L141F:
+
+
+;------------------------------------------------------------------------------
+; $141F - Sets the BREAK flag (35) b5 and returns with C
+;------------------------------------------------------------------------------
+SIO_BRK_RET:
 	lp    0x35                    ; 141F  B5         (35) b5 := 1: BREAK
 	orim  0x20                    ; 1420  6120
 	sc                            ; 1422  D0         C = break
@@ -7806,7 +8616,7 @@ SIO_RR_OFF:
 ;------------------------------------------------------------------------------
 SIO_IDLE:
 	cal   TST_SIO_OPEN            ; 1436  E885       FF9C b7: serial port open?
-	jrzp  L1445                   ; 1438  380C       no: lines untouched
+	jrzp  .ret                    ; 1438  380C       no: lines untouched
 	lip   0x5D                    ; 143A  125D       IB b0-b3 := 0: RS low, inputs free
 	anim  0xF0                    ; 143C  60F0
 	outb                          ; 143E  DD
@@ -7814,7 +8624,7 @@ SIO_IDLE:
 	anim  0xFD                    ; 1440  60FD       FO b1 := 0: RR low
 	orim  0x01                    ; 1442  6101       FO b0 := 1: ER high
 	outf                          ; 1444  5F
-L1445:
+.ret:
 	rtn                           ; 1445  37
 
 
@@ -7828,14 +8638,14 @@ UINT_TO_BCD:
 	lp    0x30                    ; 1446  B0
 	orim  0x02                    ; 1447  6102       (30) b1: unsigned
 	cal   CLR_X                   ; 1449  E14F       floatX := 0
-	jrp   L1464                   ; 144B  2C18
+	jrp   INT_TO_BCD.convert      ; 144B  2C18
 
 
 
 ;------------------------------------------------------------------------------
 ; $144D - Converts the signed 16-bit number in 18-19 to BCD in floatX
-; The magnitude is converted bit by bit (L0E35 adds the BCD weights 1, 2, 4 ... of each set
-; bit into floatX), normalized by L05C1, then the sign is set.
+; The magnitude is converted bit by bit (0E35 adds the BCD weights 1, 2, 4 ... of each set
+; bit into floatX), normalized by FX_NORM, then the sign is set.
 ;    Entry parameters: (18) = low byte, (19) = high byte (-32768 to 32767)
 ;  Modified registers: floatX = value, NC; floatY, (20-27), (0E-0F), (30) b0/b1, K
 ;------------------------------------------------------------------------------
@@ -7845,7 +8655,7 @@ INT_TO_BCD:
 	anim  0xFC                    ; 1450  60FC       (30) b0 (negative), b1 (unsigned) := 0
 	lp    0x19                    ; 1452  99
 	tsim  0x80                    ; 1453  6280       negative (b7 of the high byte)?
-	jrzp  L1464                   ; 1455  380E
+	jrzp  .convert                ; 1455  380E
 	lp    0x30                    ; 1457  B0         yes: (30) b0 := 1
 	orim  0x01                    ; 1458  6101
 	lia   0x00                    ; 145A  0200       (19) := 0, B = old high byte
@@ -7858,7 +8668,7 @@ INT_TO_BCD:
 	sbb                           ; 1463  15         (18-19) := 0 - value: magnitude
 
 ; Binary -> BCD: low byte with weights 1..128, then high byte with 256..32768.
-L1464:
+.convert:
 	lp    0x0E                    ; 1464  8E         (0E-0F) := the binary value
 	liq   0x18                    ; 1465  1318
 	mvb                           ; 1467  0A
@@ -7883,13 +8693,13 @@ L1464:
 	cal   FX_NORM                 ; 1482  E5C1       normalize floatX
 	lp    0x30                    ; 1484  B0
 	tsim  0x02                    ; 1485  6202       unsigned entry?
-	jrnzp L1492                   ; 1487  280A
+	jrnzp .done                   ; 1487  280A
 	tsim  0x01                    ; 1489  6201       negative?
-	jrzp  L1492                   ; 148B  3806
+	jrzp  .done                   ; 148B  3806
 	anim  0xFE                    ; 148D  60FE       (30) b0 := 0
 	lp    0x11                    ; 148F  91
 	orim  0x08                    ; 1490  6108       (11) sign nibble := 8: floatX negative
-L1492:
+.done:
 	rc                            ; 1492  D1
 	rtn                           ; 1493  37
 
@@ -7917,7 +8727,7 @@ WAIT_KEY_DISP:
 ; 512 ms timer. On each tick the cursor is drawn (FF54 b2), every 16th tick the LCD goes
 ; off for 0.9 ms (why?), and the counter 307D-307E (low byte first) counts up from FB01:
 ; after 1279 ticks (655 s, about 11 min) OFF_UNLESS_BRK powers off. The power switch at
-; OFF powers down at once (L04C6).
+; OFF powers down at once (PWRSW_OFF).
 ; FF54 key flags: b0 key held, b1 repeat allowed (set by the caller?), b2 blink the
 ; cursor, b3 no repeat; on the release B08:406F is called with FF34 = B0.
 ;        Entry points: 14BF KEY_STORE (A taken as the debounced key), 1494 WAIT_KEY_DISP
@@ -7934,24 +8744,24 @@ KEY_WAIT:
 	iys                           ; 14A2  26
 	lia   0xFB                    ; 14A3  02FB       307E := FB: auto-off counter := FB01
 	iys                           ; 14A5  26
-L14A6:
+.await_release:
 	lii   0xFC                    ; 14A6  00FC       release counter: 4 empty scans
-L14A8:
+.next_scan:
 	cal   PWRSW_TEST              ; 14A8  EF2A       power switch OFF?
-	jrzp  L14B0                   ; 14AA  3805       no: scan
+	jrzp  .scan                   ; 14AA  3805       no: scan
 	cal   PWRSW_OFF               ; 14AC  E4C6       yes: power down, restart on power on
 	jrm   KEY_WAIT                ; 14AE  2D15
-L14B0:
+.scan:
 	cal   KEY_SCAN                ; 14B0  EE68       first scan
-	jrncp L150F                   ; 14B2  2A5C       no key
+	jrncp KEY_STORE.no_key        ; 14B2  2A5C       no key
 	push                          ; 14B4  34
 	cal   KEY_SCAN                ; 14B5  EE68       second scan (debounce)
 	exab                          ; 14B7  DA
 	pop                           ; 14B8  5B
-	jrncp L150F                   ; 14B9  2A55       no key now
+	jrncp KEY_STORE.no_key        ; 14B9  2A55       no key now
 	lp    0x03                    ; 14BB  83         same code twice?
 	cpma                          ; 14BC  C7
-	jrnzp L150F                   ; 14BD  2851       no: treat as no key
+	jrnzp KEY_STORE.no_key        ; 14BD  2851       no: treat as no key
 
 
 
@@ -7963,7 +8773,7 @@ L14B0:
 KEY_STORE:
 	cal   DP_KEYFLAGS             ; 14BF  E82E       FF54: a key already held?
 	tsid  0x01                    ; 14C1  D601
-	jrnzp L14D2                   ; 14C3  280E       yes: repeat logic
+	jrnzp .key_held               ; 14C3  280E       yes: repeat logic
 	orid  0x01                    ; 14C5  D501       b0 := 1 (held), b1 := 0
 	anid  0xFD                    ; 14C7  D4FD
 	lidp  KEYCODE                 ; 14C9  10FF5E     FF5E := key code
@@ -7974,43 +8784,43 @@ KEY_STORE:
 	rtn                           ; 14D1  37         return A = code, NC
 
 ; The key is still held: repeat only if allowed and it is the same key.
-L14D2:
+.key_held:
 	tsid  0x02                    ; 14D2  D602       repeat allowed (FF54 b1)?
-	jrzp  L1519                   ; 14D4  3844       no: wait for the release
+	jrzp  .stop_repeat            ; 14D4  3844       no: wait for the release
 	lidp  KEYCODE                 ; 14D6  10FF5E     same code as FF5E?
 	mvmd                          ; 14D9  55
 	cpma                          ; 14DA  C7
-	jrnzp L1519                   ; 14DB  283D       no: wait for the release
+	jrnzp .stop_repeat            ; 14DB  283D       no: wait for the release
 	cal   DP_KEYFLAGS             ; 14DD  E82E       FF54 b3: no repeat for this key?
 	tsid  0x08                    ; 14DF  D608
-	jrnzp L14F7                   ; 14E1  2815       yes: blink the cursor only
+	jrnzp .blink_held             ; 14E1  2815       yes: blink the cursor only
 	push                          ; 14E3  34
 	lidp  KEY_REPEAT              ; 14E4  10303E     BA := repeat counter 303E-303F
 	lp    0x02                    ; 14E7  82
 	mvbd                          ; 14E8  1A
 	cpia  0x00                    ; 14E9  6700       counter = 0000?
-	jrnzp L1503                   ; 14EB  2817
+	jrnzp .count_pass             ; 14EB  2817
 	exab                          ; 14ED  DA
 	cpia  0x00                    ; 14EE  6700
 	exab                          ; 14F0  DA
-	jrnzp L1503                   ; 14F1  2811
+	jrnzp .count_pass             ; 14F1  2811
 	cal   KEY_REPEAT_NEXT         ; 14F3  F70C       yes: next repeat on the 3rd pass (FFFE)
 	pop                           ; 14F5  5B
 	rtn                           ; 14F6  37         return the held key again, NC
 
 ; Held key without repeat: blink the cursor on the 512 ms tick, keep waiting.
-L14F7:
+.blink_held:
 	test  0x01                    ; 14F7  6B01       512 ms tick?
 	jrzm  KEY_WAIT                ; 14F9  3960       no: wait on
 	tsid  0x04                    ; 14FB  D604       cursor blink wanted (FF54 b2)?
 	jrzm  KEY_WAIT                ; 14FD  3964
 	cal   FAR_LCD_DRAW_CURSOR     ; 14FF  FD54       draw the cursor (B09:4000)
 	jrm   KEY_WAIT                ; 1501  2D68
-L1503:
+.count_pass:
 	inca                          ; 1503  42         counter + 1
-	jrncp L1507                   ; 1504  2A02
+	jrncp .store_count            ; 1504  2A02
 	incb                          ; 1506  C2
-L1507:
+.store_count:
 	lp    0x02                    ; 1507  82         store it back
 	lidp  KEY_REPEAT              ; 1508  10303E
 	exbd                          ; 150B  1B
@@ -8018,32 +8828,32 @@ L1507:
 	jrm   KEY_WAIT                ; 150D  2D74       wait on (auto-off counter reset)
 
 ; No stable key.
-L150F:
+.no_key:
 	cal   DP_KEYFLAGS             ; 150F  E82E       a key held before?
 	tsid  0x01                    ; 1511  D601
-	jrzp  L1551                   ; 1513  383D       no: count 30BC, then idle
+	jrzp  .released               ; 1513  383D       no: count 30BC, then idle
 	tsid  0x02                    ; 1515  D602       repeat allowed (b1)?
-	jrzp  L154C                   ; 1517  3834       no: count the release
+	jrzp  .count_release          ; 1517  3834       no: count the release
 
 ; Key changed, repeat not allowed, or released while repeating: drop b1, restart the
 ; release count.
-L1519:
+.stop_repeat:
 	cal   DP_KEYFLAGS             ; 1519  E82E       FF54 b1 := 0
 	anid  0xFD                    ; 151B  D4FD
 	lii   0xFC                    ; 151D  00FC       4 more empty scans to release
 
 ; Idle: on each 512 ms tick count the auto power off counter at 307D-307E.
-L151F:
+.idle:
 	test  0x01                    ; 151F  6B01       512 ms tick?
-	jrzp  L156D                   ; 1521  384B       no: halt or rescan
+	jrzp  .halt_or_scan           ; 1521  384B       no: halt or rescan
 	lia   0x7D                    ; 1523  027D       X := 307C
 	lib   0x30                    ; 1525  0330
 	cal   LD_X_BA1                ; 1527  E3A6
 	lib   0x02                    ; 1529  0302
-L152B:
+.count_tick:
 	ixl                           ; 152B  24         A = counter byte
 	tsia  0x0F                    ; 152C  660F       low nibble 0 (every 16th tick)?
-	jrnzp L153C                   ; 152E  280D
+	jrnzp .inc_count              ; 152E  280D
 	push                          ; 1530  34
 	lia   0x00                    ; 1531  0200       yes: LCD off for 230 cycles (0.9 ms)
 	cal   SET_CTRL                ; 1533  E4BA
@@ -8051,12 +8861,12 @@ L152B:
 	lia   0x01                    ; 1537  0201       LCD on again
 	cal   SET_CTRL                ; 1539  E4BA
 	pop                           ; 153B  5B
-L153C:
+.inc_count:
 	inca                          ; 153C  42         count it
 	std                           ; 153D  52
-	jrncp L1567                   ; 153E  2A28       no carry: done
+	jrncp .check_blink            ; 153E  2A28       no carry: done
 	decb                          ; 1540  C3
-	jrnzm L152B                   ; 1541  2917       carry: count 307E too
+	jrnzm .count_tick             ; 1541  2917       carry: count 307E too
 
 ; Counter overflowed (about 11 minutes): auto power off unless BRK is held.
 	lia   0xFF                    ; 1543  02FF       307E := FF
@@ -8064,36 +8874,36 @@ L153C:
 	dx                            ; 1546  05         307D := FF
 	std                           ; 1547  52
 	cal   OFF_UNLESS_BRK          ; 1548  E4E3       power off unless BRK
-	jrm   L14A6                   ; 154A  2DA5       BRK held or back on: wait on, counter FFFF
-L154C:
+	jrm   KEY_WAIT.await_release  ; 154A  2DA5       BRK held or back on: wait on, counter FFFF
+.count_release:
 	inci                          ; 154C  40         4 empty scans yet?
-	jrncm L14A8                   ; 154D  2BA6       no: scan again
+	jrncm KEY_WAIT.next_scan      ; 154D  2BA6       no: scan again
 	anid  0xFE                    ; 154F  D4FE       yes: FF54 b0 := 0, key released
-L1551:
+.released:
 	cal   KEYCNT_INC              ; 1551  E497       (30BC-30BD) += 1, BCD (30BD low); X lost
 	cal   DP_KEYFLAGS             ; 1553  E82E       report the release (FF54 b3)?
 	tsid  0x08                    ; 1555  D608
-	jrzm  L151F                   ; 1557  3939       no: idle
+	jrzm  .idle                   ; 1557  3939       no: idle
 	lidp  0xFF34                  ; 1559  10FF34     FF34 := B0 (tested by B08:5A4E)
 	lia   0xB0                    ; 155C  02B0
 	std                           ; 155E  52
 	cal   FAR_LINE_CLEAR          ; 155F  FD46       B08:406F (5A4E): release handler?
 	cal   DP_KEYFLAGS             ; 1561  E82E       FF54 b1-b4 := 0
 	anid  0xE1                    ; 1563  D4E1
-	jrm   L14A6                   ; 1565  2DC0
-L1567:
+	jrm   KEY_WAIT.await_release  ; 1565  2DC0
+.check_blink:
 	cal   DP_KEYFLAGS             ; 1567  E82E       cursor blink wanted (FF54 b2)?
 	tsid  0x04                    ; 1569  D604
-	jrnzp L1577                   ; 156B  280B       yes: draw it
-L156D:
+	jrnzp .draw_cursor            ; 156B  280B       yes: draw it
+.halt_or_scan:
 	cal   DP_KEYFLAGS             ; 156D  E82E       key still held?
 	tsid  0x01                    ; 156F  D601
-	jrnzm L14A8                   ; 1571  29CA       yes: rescan without halting
+	jrnzm KEY_WAIT.next_scan      ; 1571  29CA       yes: rescan without halting
 	cal   KEY_HALT                ; 1573  E4A7       halt until a key or the 512 ms timer
-	jrm   L14A8                   ; 1575  2DCE
-L1577:
+	jrm   KEY_WAIT.next_scan      ; 1575  2DCE
+.draw_cursor:
 	cal   FAR_LCD_DRAW_CURSOR     ; 1577  FD54       draw the cursor (B09:4000)
-	jrm   L14A8                   ; 1579  2DD2
+	jrm   KEY_WAIT.next_scan      ; 1579  2DD2
 
 
 
@@ -8318,11 +9128,11 @@ STAT_E_OFF:
 ;------------------------------------------------------------------------------
 ; $15EE - Converts floatX to binary with range mode 06
 ; 15F2, 15F6, 15FA and 15FE are the same with modes 0E, 04, 0C and 0A; BCD_TO_W16 uses
-; mode 08. The mode goes into (32) b0-b3 at L160B; a string gives ERROR 9.
+; mode 08. The mode goes into (32) b0-b3 at BCD_TO_W_A; a string gives ERROR 9.
 ;------------------------------------------------------------------------------
 BCD_TO_W06:
 	lia   0x06                    ; 15EE  0206       mode 06
-	jrp   L160B                   ; 15F0  2C1A
+	jrp   BCD_TO_W_A              ; 15F0  2C1A
 
 
 
@@ -8331,7 +9141,7 @@ BCD_TO_W06:
 ;------------------------------------------------------------------------------
 BCD_TO_W0E:
 	lia   0x0E                    ; 15F2  020E       mode 0E
-	jrp   L160B                   ; 15F4  2C16
+	jrp   BCD_TO_W_A              ; 15F4  2C16
 
 
 
@@ -8340,7 +9150,7 @@ BCD_TO_W0E:
 ;------------------------------------------------------------------------------
 BCD_TO_W04:
 	lia   0x04                    ; 15F6  0204       mode 04
-	jrp   L160B                   ; 15F8  2C12
+	jrp   BCD_TO_W_A              ; 15F8  2C12
 
 
 
@@ -8349,7 +9159,7 @@ BCD_TO_W04:
 ;------------------------------------------------------------------------------
 BCD_TO_W0C:
 	lia   0x0C                    ; 15FA  020C       mode 0C
-	jrp   L160B                   ; 15FC  2C0E
+	jrp   BCD_TO_W_A              ; 15FC  2C0E
 
 
 
@@ -8358,7 +9168,7 @@ BCD_TO_W0C:
 ;------------------------------------------------------------------------------
 BCD_TO_W0A:
 	lia   0x0A                    ; 15FE  020A       mode 0A
-	jrp   L160B                   ; 1600  2C0A       mode -> (32), convert
+	jrp   BCD_TO_W_A              ; 1600  2C0A       mode -> (32), convert
 
 
 
@@ -8377,23 +9187,22 @@ BCD_TO_LINENO:
 	lp    0x32                    ; 1602  B2         (32) := 01: mode 01, b7 (negative) := 0
 	anim  0x00                    ; 1603  6000
 	orim  0x01                    ; 1605  6101
-	jrp   L1617                   ; 1607  2C0F       on without the string test
+	jrp   BCD_TO_W_NUM            ; 1607  2C0F       on without the string test
 
 
 
 ;------------------------------------------------------------------------------
 ; $1609 - Converts floatX to a 16-bit binary number (mode 08, 0-65535)
 ; Called from 08E0, bank 09 (5AF0), bank 0A (7508, 766C, 7684, 76B2) and bank 0B (793B,
-; 7954). The other modes enter at L160B from BCD_TO_W06 ... BCD_TO_W0A, the line-number
-; mode 01 at L1617 from BCD_TO_LINENO, a mode already in (32) at BCD_TO_WMODE (160F).
+; 7954). The other modes enter at 160B from BCD_TO_W06 ... BCD_TO_W0A, the line-number
+; mode 01 at 1617 from BCD_TO_LINENO, a mode already in (32) at BCD_TO_WMODE (160F).
 ; The integer part is taken (the fraction is dropped, |x| < 1 gives 0); more than five
 ; integer digits or a value above FFFF gives ERROR 3. Then the mode, (32) b0-b3, checks
 ; the range: b0-b2 select the limit, b3 set allows 0:
 ;   01 1-65279   04 1-255   06 1-80   08 0-65535
 ;   0A -32768-32767 (two's complement; the only mode for negative numbers)
 ;   0C 0-255     0E 0-80    (no caller: b0-b2 = 3 as 2, 5 as 4, 7 up to 47)
-; *** PC-1403-Ref PC-140x-ROM-Routines (rows 1609, 160F) says ERROR 3 for a non-integer
-; and that 160F converts to signed: the fraction is dropped, only mode 0A is signed.
+; A fraction is dropped without an error. 160F is signed only with mode 0A.
 ;
 ;   Entry parameters: floatX = number; J = 1 (MVB)
 ; Modified registers: NC: (18-19) = value, low byte first; (32) b0-b3 = mode,
@@ -8402,7 +9211,13 @@ BCD_TO_LINENO:
 ;------------------------------------------------------------------------------
 BCD_TO_W16:
 	lia   0x08                    ; 1609  0208       mode 08: 0-65535
-L160B:
+
+
+
+;------------------------------------------------------------------------------
+; $160B - Converts floatX to a 16-bit binary number, mode in A
+;------------------------------------------------------------------------------
+BCD_TO_W_A:
 	lp    0x32                    ; 160B  B2         (32) b0-b3 := mode, b4-b7 kept
 	anim  0xF0                    ; 160C  60F0
 	orma                          ; 160E  47
@@ -8420,26 +9235,30 @@ BCD_TO_WMODE:
 	lp    0x32                    ; 1614  B2         (32) b7 := 0: positive so far
 	anim  0x7F                    ; 1615  607F
 
-; Common part (BCD_TO_LINENO joins here). A negative number is only taken in mode 0A.
-L1617:
+
+
+;------------------------------------------------------------------------------
+; $1617 - Converts floatX to binary without the string test, mode in (32) b0-b3
+;------------------------------------------------------------------------------
+BCD_TO_W_NUM:
 	lp    0x11                    ; 1617  91         mantissa sign negative ((11) b3)?
 	tsim  0x08                    ; 1618  6208
-	jrnzp L165F                   ; 161A  2844
+	jrnzp .negative               ; 161A  2844
 
 ; Exponent: below 0 gives 0, 10 or more ERROR 3, else (11) high nibble = digits - 1.
-L161C:
+.exponent:
 	lp    0x10                    ; 161C  90         exponent negative ((10) >= 90)?
 	cpim  0x90                    ; 161D  6390
-	jrncp L166B                   ; 161F  2A4B       yes: |x| < 1, value 0
+	jrncp .zero                   ; 161F  2A4B       yes: |x| < 1, value 0
 	cpim  0x00                    ; 1621  6300       exponent 10 or more?
-	jrnzp L165C                   ; 1623  2838       yes: ERROR 3
+	jrnzp .err_3                  ; 1623  2838       yes: ERROR 3
 	incp                          ; 1625  50         (11) := 0, A := exponent digit
 	lia   0x00                    ; 1626  0200
 	exam                          ; 1628  DB
 	swp                           ; 1629  58
 	ania  0x0F                    ; 162A  640F
 	cpia  0x05                    ; 162C  6705       exponent 5 or more (above 99999)?
-	jrncp L165C                   ; 162E  2A2D       yes: ERROR 3
+	jrncp .err_3                  ; 162E  2A2D       yes: ERROR 3
 	lp    0x08                    ; 1630  88         K := exponent + 1 = integer digit count
 	exam                          ; 1631  DB
 	inck                          ; 1632  48
@@ -8448,19 +9267,19 @@ L161C:
 	lii   0x03                    ; 1637  0003       shift over (11-14)
 
 ; Per digit: BA := BA + next mantissa digit; BA := 10 * BA before the next one.
-L1639:
+.next_digit:
 	lp    0x14                    ; 1639  94         next digit into (11) low nibble
 	slw                           ; 163A  1D
 	lp    0x11                    ; 163B  91
 	anim  0x0F                    ; 163C  600F       A := BA low + digit
 	adm                           ; 163E  44
 	ldm                           ; 163F  59
-	jrncp L1645                   ; 1640  2A04       carry into B
+	jrncp .digit_added            ; 1640  2A04       carry into B
 	incb                          ; 1642  C2
-	jrcp  L165C                   ; 1643  3A18       B overflow: ERROR 3
-L1645:
+	jrcp  .err_3                  ; 1643  3A18       B overflow: ERROR 3
+.digit_added:
 	deck                          ; 1645  49         last digit?
-	jrzp  L1673                   ; 1646  382C       yes: store the value
+	jrzp  .store                  ; 1646  382C       yes: store the value
 	lp    0x02                    ; 1648  82         BA := 2 * BA
 	adb                           ; 1649  14
 	lp    0x18                    ; 164A  98         (18-19) := 2 * BA
@@ -8470,84 +9289,84 @@ L1645:
 	adb                           ; 164F  14
 	lp    0x02                    ; 1650  82
 	adb                           ; 1651  14
-	jrcp  L165C                   ; 1652  3A09       overflow: ERROR 3
+	jrcp  .err_3                  ; 1652  3A09       overflow: ERROR 3
 	lp    0x18                    ; 1654  98         (18-19) := 8x + 2x = 10 * BA
 	adb                           ; 1655  14
 	lp    0x02                    ; 1656  82         BA := (18-19)
 	liq   0x18                    ; 1657  1318
 	mvb                           ; 1659  0A
-	jrncm L1639                   ; 165A  2B22       no overflow: next digit
+	jrncm .next_digit             ; 165A  2B22       no overflow: next digit
 
 ; Error exit: ERROR 3 (C, (34) = 3).
-L165C:
+.err_3:
 	cal   ERR_3                   ; 165C  ED7B       ERROR 3
 	rtn                           ; 165E  37
 
 ; Negative number: allowed in mode 0A only, marked in (32) b7.
-L165F:
+.negative:
 	lp    0x32                    ; 165F  B2         mode 0A?
 	ldm                           ; 1660  59
 	ania  0x0F                    ; 1661  640F
 	cpia  0x0A                    ; 1663  670A
-	jrnzm L165C                   ; 1665  290A       no: ERROR 3
+	jrnzm .err_3                  ; 1665  290A       no: ERROR 3
 	orim  0x80                    ; 1667  6180       (32) b7 := 1: negative
-	jrm   L161C                   ; 1669  2D4E
-L166B:
+	jrm   .exponent               ; 1669  2D4E
+.zero:
 	lp    0x18                    ; 166B  98         (18-19) := 0
 	lia   0x00                    ; 166C  0200
 	lii   0x01                    ; 166E  0001
 	film                          ; 1670  1E
-	jrp   L1677                   ; 1671  2C05
-L1673:
+	jrp   .range_check            ; 1671  2C05
+.store:
 	lp    0x18                    ; 1673  98         (18-19) := BA
 	liq   0x02                    ; 1674  1302
 	mvb                           ; 1676  0A
 
 ; Range check by mode, (32) b0-b2; P -> (19), the high byte.
-L1677:
+.range_check:
 	lp    0x32                    ; 1677  B2         A := mode b0-b2
 	ldm                           ; 1678  59
 	ania  0x07                    ; 1679  6407       0 (mode 08): any value
-	jrzp  L1699                   ; 167B  381D
+	jrzp  .test_zero              ; 167B  381D
 	lp    0x19                    ; 167D  99
 	cpia  0x02                    ; 167E  6702       1 (mode 01)?
-	jrcp  L16CF                   ; 1680  3A4E
+	jrcp  .mode_01                ; 1680  3A4E
 	cpia  0x04                    ; 1682  6704       2 (mode 0A)?
-	jrcp  L16A9                   ; 1684  3A24
+	jrcp  .mode_0a                ; 1684  3A24
 	cpim  0x00                    ; 1686  6300       4-7: high byte must be 0
-	jrnzm L165C                   ; 1688  292D
+	jrnzm .err_3                  ; 1688  292D
 	lp    0x18                    ; 168A  98
 	cpia  0x06                    ; 168B  6706       4 or 5 (modes 04, 0C): 0-255
-	jrcp  L1699                   ; 168D  3A0B       yes: done
-	jrzp  L1695                   ; 168F  3805       6 (modes 06, 0E): up to 80
+	jrcp  .test_zero              ; 168D  3A0B       yes: done
+	jrzp  .max_80                 ; 168F  3805       6 (modes 06, 0E): up to 80
 	cpim  0x30                    ; 1691  6330       7: up to 47
-	jrp   L1697                   ; 1693  2C03
-L1695:
+	jrp   .check_max              ; 1693  2C03
+.max_80:
 	cpim  0x51                    ; 1695  6351       (18) < 81?
-L1697:
-	jrncm L165C                   ; 1697  2B3C       no: ERROR 3
+.check_max:
+	jrncm .err_3                  ; 1697  2B3C       no: ERROR 3
 
 ; Zero is allowed only with (32) b3 set; success leaves NC.
-L1699:
+.test_zero:
 	lp    0x19                    ; 1699  99         value 0?
 	cpim  0x00                    ; 169A  6300
-	jrnzp L16A8                   ; 169C  280B
+	jrnzp .done                   ; 169C  280B
 	decp                          ; 169E  51
 	cpim  0x00                    ; 169F  6300
-	jrnzp L16A8                   ; 16A1  2806
+	jrnzp .done                   ; 16A1  2806
 	lp    0x32                    ; 16A3  B2         b3 clear (modes 01, 04, 06)?
 	tsim  0x08                    ; 16A4  6208
-	jrzm  L165C                   ; 16A6  394B       yes: ERROR 3
-L16A8:
+	jrzm  .err_3                  ; 16A6  394B       yes: ERROR 3
+.done:
 	rtn                           ; 16A8  37
 
 ; Mode 0A: 0-7FFF as it is; negative 1-7FFF negated; 8000 only negative.
-L16A9:
+.mode_0a:
 	tsim  0x80                    ; 16A9  6280       value 8000 or more?
-	jrnzp L16BE                   ; 16AB  2812
+	jrnzp .above_7fff             ; 16AB  2812
 	lp    0x32                    ; 16AD  B2         negative?
 	tsim  0x80                    ; 16AE  6280       no: positive 0-7FFF, done
-	jrzm  L1699                   ; 16B0  3918
+	jrzm  .test_zero              ; 16B0  3918
 	lp    0x18                    ; 16B2  98         (18-19) := 0 - value
 	lia   0x00                    ; 16B3  0200
 	lib   0x00                    ; 16B5  0300
@@ -8555,22 +9374,22 @@ L16A9:
 	exb                           ; 16B9  0B
 	lp    0x18                    ; 16BA  98
 	sbb                           ; 16BB  15
-	jrm   L1699                   ; 16BC  2D24
-L16BE:
+	jrm   .test_zero              ; 16BC  2D24
+.above_7fff:
 	lp    0x32                    ; 16BE  B2         8000 or more and positive: ERROR 3
 	tsim  0x80                    ; 16BF  6280
-	jrzm  L165C                   ; 16C1  3966
+	jrzm  .err_3                  ; 16C1  3966
 	lp    0x19                    ; 16C3  99         negative: only -32768 (8000) fits
 	cpim  0x80                    ; 16C4  6380
-	jrnzm L165C                   ; 16C6  296B
+	jrnzm .err_3                  ; 16C6  296B
 	decp                          ; 16C8  51
 	cpim  0x00                    ; 16C9  6300
-	jrnzm L165C                   ; 16CB  2970
-	jrm   L1699                   ; 16CD  2D35
-L16CF:
+	jrnzm .err_3                  ; 16CB  2970
+	jrm   .test_zero              ; 16CD  2D35
+.mode_01:
 	cpim  0xFF                    ; 16CF  63FF       mode 01: FFxx?
-	jrzm  L165C                   ; 16D1  3976       yes: ERROR 3
-	jrm   L1699                   ; 16D3  2D3B
+	jrzm  .err_3                  ; 16D1  3976       yes: ERROR 3
+	jrm   .test_zero              ; 16D3  2D3B
 
 
 
@@ -8583,15 +9402,15 @@ L16CF:
 ;   Entry parameters: B = digit count (1-); (19) low nibble 0 (usually (19) = 00);
 ;                     Y -> byte before the output
 ; Modified registers: Y -> last character; (19-1E) shifted by B digits, (19) = 00;
-;                     A, B = 0, I = 5, P; Z
+;                     A, B = 0, I = 5, P, Q; Z
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 DIGITS_TO_TEXT:
 	lii   0x05                    ; 16D5  0005       shift over 6 bytes (19-1E)
-L16D7:
+.next_digit:
 	lp    0x1E                    ; 16D7  9E
 	cal   DIGIT_TO_TEXT           ; 16D8  F71A       one digit out; B - 1
-	jrnzm L16D7                   ; 16DA  2904       more digits?
+	jrnzm .next_digit             ; 16DA  2904       more digits?
 	rtn                           ; 16DC  37
 
 
@@ -8640,34 +9459,34 @@ SET_N_YLOW:
 FMT_SIGN_POS:
 	lp    0x11                    ; 16E8  91         negative ((11) b3)?
 	tsim  0x08                    ; 16E9  6208
-	jrnzp L1704                   ; 16EB  2818       yes: '-'
+	jrnzp .minus                  ; 16EB  2818       yes: '-'
 	lp    0x0F                    ; 16ED  8F         USING digits before the point ((0F))?
 	cpim  0x00                    ; 16EE  6300
-	jrnzp L1702                   ; 16F0  2811       yes: skip the position
+	jrnzp .skip                   ; 16F0  2811       yes: skip the position
 	lp    0x33                    ; 16F2  B3         (33) b5: take b3 instead of b1?
 	tsim  0x20                    ; 16F3  6220
-	jrnzp L1708                   ; 16F5  2812
+	jrnzp .test_b3                ; 16F5  2812
 	tsim  0x02                    ; 16F7  6202       (33) b1 set?
-L16F9:
-	jrzp  L16FC                   ; 16F9  3802       no: M before the skip
+.skip_if_set:
+	jrzp  .set_m                  ; 16F9  3802       no: M before the skip
 	iy                            ; 16FB  06         yes: skip first, then M
-L16FC:
+.set_m:
 	lp    0x06                    ; 16FC  86         M := Y low
 	ldm                           ; 16FD  59
 	lp    0x0A                    ; 16FE  8A
 	exam                          ; 16FF  DB
-	jrnzp L1703                   ; 1700  2802       skipped already: done
-L1702:
+	jrnzp .done                   ; 1700  2802       skipped already: done
+.skip:
 	iy                            ; 1702  06         skip the position
-L1703:
+.done:
 	rtn                           ; 1703  37
-L1704:
+.minus:
 	lia   0x2D                    ; 1704  022D       '-' at ++Y
 	iys                           ; 1706  26
 	rtn                           ; 1707  37
-L1708:
+.test_b3:
 	tsim  0x08                    ; 1708  6208       (33) b3 set?
-	jrm   L16F9                   ; 170A  2D12
+	jrm   .skip_if_set            ; 170A  2D12
 
 
 
@@ -8726,15 +9545,15 @@ DIGIT_TO_TEXT:
 	lia   0x00                    ; 171C  0200
 	exam                          ; 171E  DB
 	cpia  0x0A                    ; 171F  670A       above 9?
-	jrncp L1728                   ; 1721  2A06
+	jrncp .hex_digit              ; 1721  2A06
 	oria  0x30                    ; 1723  6530       '0'-'9'
-L1725:
+.put_char:
 	iys                           ; 1725  26         char at ++Y
 	decb                          ; 1726  C3         Z: last digit
 	rtn                           ; 1727  37
-L1728:
+.hex_digit:
 	adia  0x37                    ; 1728  7437       A-F -> 'A'-'F'
-	jrm   L1725                   ; 172A  2D06
+	jrm   .put_char               ; 172A  2D06
 
 
 
@@ -8752,8 +9571,8 @@ TST_PRT_OUT:
 
 ;------------------------------------------------------------------------------
 ; $1732 - Tests FF12 b6 (NZ = set); unreferenced
-; Not called by the ROM or the banks. FF12 b6 is only ever cleared (B09:ITEM_FORMAT, 4FCE);
-; nothing sets or tests it. Kept as an entry: a complete routine like its neighbours.
+; Not called by the ROM or the banks, and nothing else tests the bit. B09:ITEM_FORMAT sets it (4FC9) while
+; it formats a value that does not go to the printer, and clears it again (4FCE).
 ;  Modified registers: NZ = FF12 b6 set; DP = FF12
 ;------------------------------------------------------------------------------
 TST_FF12_B6:
@@ -8899,9 +9718,9 @@ PUT_EXT_NAME:
 ;------------------------------------------------------------------------------
 SET_EXT_PTRS:
 	lidp  VAR_PTR                 ; 177E  10FF07     FF07 := Y
-	cal   L1785                   ; 1781  F785
+	cal   .store_y                ; 1781  F785
 	lidl  0x18                    ; 1783  1118       FF18 := Y
-L1785:
+.store_y:
 	lp    0x0C                    ; 1785  8C         (0C-0D) := Y
 	liq   0x06                    ; 1786  1306
 	mvb                           ; 1788  0A
@@ -8934,7 +9753,7 @@ ARRAY_ELEM:
 	lp    0x0C                    ; 178F  8C
 	mvbd                          ; 1790  1A
 	cal   FIND_VAR                ; 1791  F383       search the array
-	jrcp  L17D0                   ; 1793  3A3C       not found
+	jrcp  .not_found              ; 1793  3A3C       not found
 	lp    0x33                    ; 1795  B3         found under DIM?
 	tsim  0x40                    ; 1796  6240
 	jpnz  ERR_3                   ; 1798  7C0D7B     yes: ERROR 3 (dimensioned already)
@@ -8982,7 +9801,7 @@ ARRAY_ELEM:
 	rtn                           ; 17CF  37
 
 ; Not found: only DIM may go on (NC), else ERROR 3.
-L17D0:
+.not_found:
 	lp    0x33                    ; 17D0  B3         DIM?
 	tsim  0x40                    ; 17D1  6240
 	jpz   ERR_3                   ; 17D3  7E0D7B     no: ERROR 3 (not dimensioned)
@@ -9010,13 +9829,13 @@ MUL16_MN:
 	anim  0x00                    ; 17D9  6000
 	lp    0x31                    ; 17DB  B1
 	anim  0x00                    ; 17DC  6000
-L17DE:
+.next_bit:
 	cpia  0x00                    ; 17DE  6700       multiplier BA = 0?
-	jrnzp L17E6                   ; 17E0  2805
+	jrnzp .shift                  ; 17E0  2805
 	lp    0x03                    ; 17E2  83
 	cpma                          ; 17E3  C7
-	jrzp  L17FF                   ; 17E4  381A       yes: done
-L17E6:
+	jrzp  .done                   ; 17E4  381A       yes: done
+.shift:
 	rc                            ; 17E6  D1         BA >>= 1, C := its low bit
 	exab                          ; 17E7  DA
 	sr                            ; 17E8  D2
@@ -9025,23 +9844,23 @@ L17E6:
 	lp    0x02                    ; 17EB  82         BA <-> M:N
 	liq   0x0A                    ; 17EC  130A
 	exb                           ; 17EE  0B
-	jrncp L17F5                   ; 17EF  2A05       bit 0: no add
+	jrncp .double                 ; 17EF  2A05       bit 0: no add
 	lp    0x30                    ; 17F1  B0         product += multiplicand
 	adb                           ; 17F2  14
-	jrcp  L1803                   ; 17F3  3A0F       overflow: C
-L17F5:
+	jrcp  .ret                    ; 17F3  3A0F       overflow: C
+.double:
 	lp    0x02                    ; 17F5  82         multiplicand * 2
 	adb                           ; 17F6  14
-	jrcp  L1803                   ; 17F7  3A0B       overflow: C
+	jrcp  .ret                    ; 17F7  3A0B       overflow: C
 	lp    0x02                    ; 17F9  82         swap back
 	liq   0x0A                    ; 17FA  130A
 	exb                           ; 17FC  0B
-	jrncm L17DE                   ; 17FD  2B20       next bit
-L17FF:
+	jrncm .next_bit               ; 17FD  2B20       next bit
+.done:
 	lp    0x0A                    ; 17FF  8A         M:N := product
 	liq   0x30                    ; 1800  1330
 	exb                           ; 1802  0B
-L1803:
+.ret:
 	rtn                           ; 1803  37
 
 
@@ -9066,9 +9885,9 @@ VAR_FETCH:
 	cal   PUSH_X                  ; 1804  EDF6       X onto the stack, under the return
 	lp    0x33                    ; 1806  B3         fetch the value ((33) b5)?
 	tsim  0x20                    ; 1807  6220
-	jrzp  L184A                   ; 1809  3840       no: Y := X only
+	jrzp  .exit                   ; 1809  3840       no: Y := X only
 	tsim  0x04                    ; 180B  6204       a string ((33) b2)?
-	jrzp  L186C                   ; 180D  385E       no: number at L186C
+	jrzp  .number                 ; 180D  385E       no: number at 186C
 	lia   0xD0                    ; 180F  02D0       (14) := D0: string descriptor
 	lp    0x14                    ; 1811  94
 	exam                          ; 1812  DB
@@ -9086,7 +9905,7 @@ VAR_FETCH:
 	anim  0x00                    ; 1823  6000
 	lp    0x33                    ; 1825  B3         fixed variable ((33) b7 or b4)?
 	tsim  0x90                    ; 1826  6290
-	jrnzp L1850                   ; 1828  2827       yes: F5 and up to 7 characters
+	jrnzp .fixed_string           ; 1828  2827       yes: F5 and up to 7 characters
 	ldr                           ; 182A  22         K := maximum length, from the caller's push
 	adia  0x04                    ; 182B  7404
 	stp                           ; 182D  30
@@ -9095,20 +9914,20 @@ VAR_FETCH:
 	exam                          ; 1830  DB
 
 ; Copy characters until 00 or K of them; the buffer ends at FEAF.
-L1831:
+.copy_char:
 	lp    0x06                    ; 1831  86         buffer full (Y low >= AF)?
 	cpim  0xAF                    ; 1832  63AF
-	jrncp L1861                   ; 1834  2A2C
+	jrncp .buffer_full            ; 1834  2A2C
 	ixl                           ; 1836  24         next character
 	cpia  0x00                    ; 1837  6700       end mark 00?
-	jrzp  L1840                   ; 1839  3806
+	jrzp  .copied                 ; 1839  3806
 	iys                           ; 183B  26         copy it
 	incl                          ; 183C  C8         length + 1
 	deck                          ; 183D  49         K characters copied?
-	jrnzm L1831                   ; 183E  290E
+	jrnzm .copy_char              ; 183E  290E
 
 ; String copied: length into (17), next free byte into FF39.
-L1840:
+.copied:
 	lp    0x09                    ; 1840  89         (17) := length
 	ldm                           ; 1841  59
 	lp    0x17                    ; 1842  97
@@ -9119,46 +9938,46 @@ L1840:
 	mvdm                          ; 1849  53
 
 ; Exit: X from the stack, Y := X, NC.
-L184A:
+.exit:
 	cal   POP_X                   ; 184A  EE01       X back
 	rc                            ; 184C  D1
-L184D:
+.y_from_x:
 	cal   CP_X_TO_Y               ; 184D  F589       Y := X
 	rtn                           ; 184F  37
 
 ; Fixed variable as a string: F5 marks a string, a number reads as "" only if 0.
-L1850:
+.fixed_string:
 	lia   0x07                    ; 1850  0207       K := 7: at most 7 characters
 	lp    0x08                    ; 1852  88
 	exam                          ; 1853  DB
 	ixl                           ; 1854  24         first byte F5: a string?
 	cpia  0xF5                    ; 1855  67F5
-	jrzm  L1831                   ; 1857  3927       yes: copy it
+	jrzm  .copy_char              ; 1857  3927       yes: copy it
 	ix                            ; 1859  04         skip the exponent bytes
 	ixl                           ; 185A  24         first mantissa byte 00 (the value 0)?
 	cpia  0x00                    ; 185B  6700
-	jrzm  L1840                   ; 185D  391E       yes: empty string
-	jrp   L1876                   ; 185F  2C16       no: ERROR 9
+	jrzm  .copied                 ; 185D  391E       yes: empty string
+	jrp   .err_9                  ; 185F  2C16       no: ERROR 9
 
 ; Buffer full: fine if the string ends here, else ERROR 5.
-L1861:
+.buffer_full:
 	ixl                           ; 1861  24         end mark 00 next?
 	cpia  0x00                    ; 1862  6700
-	jrzm  L1840                   ; 1864  3925       yes: done
+	jrzm  .copied                 ; 1864  3925       yes: done
 	cal   POP_X                   ; 1866  EE01       X back
 	cal   ERR_5                   ; 1868  ED83       ERROR 5
-	jrm   L184D                   ; 186A  2D1E       Y := X, C
+	jrm   .y_from_x               ; 186A  2D1E       Y := X, C
 
 ; Number: the 8 bytes at X+1 into floatX; F5 (a string in a fixed variable) is ERROR 9.
-L186C:
+.number:
 	ix                            ; 186C  04         DP := X + 1
 	lp    0x10                    ; 186D  90         floatX := 8 bytes of the variable
 	lii   0x07                    ; 186E  0007
 	mvwd                          ; 1870  18
 	lp    0x10                    ; 1871  90         F5: holds a string?
 	cpim  0xF5                    ; 1872  63F5
-	jrnzm L184A                   ; 1874  292B       no: done
-L1876:
+	jrnzm .exit                   ; 1874  292B       no: done
+.err_9:
 	cal   POP_X                   ; 1876  EE01       X back
 	cal   ERR_9                   ; 1878  ED93       ERROR 9
 	rtn                           ; 187A  37
@@ -9183,13 +10002,13 @@ L1876:
 FIXARR_ADDR:
 	lp    0x33                    ; 187B  B3         DIM ((33) b6)?
 	tsim  0x40                    ; 187C  6240
-	jrnzp L18A1                   ; 187E  2822       yes: ERROR 3
+	jrnzp FIXVAR_ADDR.err_3       ; 187E  2822       yes: ERROR 3
 	cal   BCD_TO_BYTE             ; 1880  F74F       (18) := n, 0-255
-	jrcp  L18A3                   ; 1882  3A20       error
+	jrcp  FIXVAR_ADDR.ret         ; 1882  3A20       error
 	cpim  0x1B                    ; 1884  631B       n > 26?
-	jrncp L18A4                   ; 1886  2A1D       yes: the extension
+	jrncp FIXVAR_ADDR.ext_element ; 1886  2A1D       yes: the extension
 	cpim  0x00                    ; 1888  6300       n = 0?
-	jrzp  L18A1                   ; 188A  3816       yes: ERROR 3
+	jrzp  FIXVAR_ADDR.err_3       ; 188A  3816       yes: ERROR 3
 	lia   0x01                    ; 188C  0201       (18) := n - 1
 	sbm                           ; 188E  45
 
@@ -9215,17 +10034,17 @@ FIXVAR_ADDR:
 	lp    0x04                    ; 189D  84
 	sbb                           ; 189E  15         X := FBD7 - 8 * (18)
 	jrm   VAR_FETCH               ; 189F  2D9C       on: Y := X, fetch the value
-L18A1:
+.err_3:
 	cal   ERR_3                   ; 18A1  ED7B       ERROR 3
-L18A3:
+.ret:
 	rtn                           ; 18A3  37
 
 ; n > 26: the extension does not exist yet (FF13 b3 clear). Create it below VAR_PTR:
 ; 7 header bytes and 8 * (n - 26) bytes of elements.
-L18A4:
+.ext_element:
 	lidp  WAIT_FLAG               ; 18A4  10FF13     extension exists (FF13 b3)?
 	tsid  0x08                    ; 18A7  D608
-	jrnzp L18CE                   ; 18A9  2824       yes: L18CE
+	jrnzp .ext_exists             ; 18A9  2824       yes: 18CE
 	lidp  VAR_PTR                 ; 18AB  10FF07     X := VAR_PTR
 	lp    0x04                    ; 18AE  84
 	mvbd                          ; 18AF  1A
@@ -9243,19 +10062,19 @@ L18A4:
 	cal   PUT_EXT_NAME            ; 18C6  F776       name 40 00
 	lia   0x03                    ; 18C8  0203       header bytes after the length: 3
 	lib   0x00                    ; 18CA  0300
-	jrp   L1919                   ; 18CC  2C4C       write the header
+	jrp   .write_header           ; 18CC  2C4C       write the header
 
 ; The extension exists: n up to FF17 is in it, a higher n grows it.
-L18CE:
+.ext_exists:
 	lidp  0xFF17                  ; 18CE  10FF17     n <= highest index (FF17)?
 	ldd                           ; 18D1  57
 	lp    0x18                    ; 18D2  98
 	cpma                          ; 18D3  C7
-	jrzp  L18D8                   ; 18D4  3803
-	jrncp L18ED                   ; 18D6  2A16       no: grow it
+	jrzp  .ext_elem               ; 18D4  3803
+	jrncp .grow_ext               ; 18D6  2A16       no: grow it
 
 ; Element n of the extension: from the entry's end down by 8 * (n - 26).
-L18D8:
+.ext_elem:
 	lp    0x0B                    ; 18D8  8B         M:N := 40 00: the extension's name
 	anim  0x00                    ; 18D9  6000
 	lp    0x0A                    ; 18DB  8A
@@ -9273,7 +10092,7 @@ L18D8:
 
 ; Grow the extension to n: only possible while it is the newest entry. The header
 ; moves down by 8 * (n - old highest); the gap becomes the new elements.
-L18ED:
+.grow_ext:
 	exab                          ; 18ED  DA         B := old highest index
 	lidp  VAR_PTR                 ; 18EE  10FF07     X := VAR_PTR
 	lp    0x04                    ; 18F1  84
@@ -9309,7 +10128,7 @@ L18ED:
 
 ; Write the header: length := BA + KL (high byte first), dim bytes skipped, element
 ; size 08; then KL bytes of 00 for the new elements and FF17 := n.
-L1919:
+.write_header:
 	lp    0x08                    ; 1919  88         KL <-> BA: BA := element bytes
 	liq   0x02                    ; 191A  1302
 	exb                           ; 191C  0B
@@ -9370,81 +10189,81 @@ PARSE_VARNAME:
 	jpc   ERR_1                   ; 1950  7F0D77     yes: ERROR 1
 	ixl                           ; 1953  24         '(' next?
 	cpia  0x28                    ; 1954  6728
-	jrnzp L1983                   ; 1956  282C       no: L1983
+	jrnzp .not_paren              ; 1956  282C       no: 1983
 
 ; Single letter + '(' (or '$('): an array; A( is decided by FF13 b6/b7.
-L1958:
+.array:
 	lp    0x0B                    ; 1958  8B         N b7: array
 	orim  0x80                    ; 1959  6180
 	lp    0x33                    ; 195B  B3         (33) b3 := 1: array
 	orim  0x08                    ; 195C  6108
 	lp    0x0A                    ; 195E  8A         A?
 	cpim  0x41                    ; 195F  6341
-	jrnzp L1973                   ; 1961  2811       no: normal array
+	jrnzp .ret_nc                 ; 1961  2811       no: normal array
 	lidp  WAIT_FLAG               ; 1963  10FF13     decided already (FF13 b6)?
 	tsid  0x40                    ; 1966  D640
-	jrnzp L197D                   ; 1968  2814
+	jrnzp .a_decided              ; 1968  2814
 	orid  0x40                    ; 196A  D540       no: decided now (FF13 b6 := 1)
 	lp    0x33                    ; 196C  B3         under DIM?
 	tsim  0x40                    ; 196D  6240
-	jrzp  L1975                   ; 196F  3805       no: fixed variables
+	jrzp  .fixed_a                ; 196F  3805       no: fixed variables
 	orid  0x80                    ; 1971  D580       FF13 b7 := 1: A is a DIM array
-L1973:
+.ret_nc:
 	rc                            ; 1973  D1         NC
 	rtn                           ; 1974  37
-L1975:
+.fixed_a:
 	lp    0x33                    ; 1975  B3         (33) b7 := 1: A() fixed variables
 	orim  0x80                    ; 1976  6180
 	lp    0x0A                    ; 1978  8A         M := 40
 	anim  0x40                    ; 1979  6040
-	jrm   L1973                   ; 197B  2D09
-L197D:
+	jrm   .ret_nc                 ; 197B  2D09
+.a_decided:
 	tsid  0x80                    ; 197D  D680       A a DIM array (FF13 b7)?
-	jrzm  L1975                   ; 197F  390B       no: fixed variables
-	jrm   L1973                   ; 1981  2D0F
+	jrzm  .fixed_a                ; 197F  390B       no: fixed variables
+	jrm   .ret_nc                 ; 1981  2D0F
 
 ; Second character '$': a single-letter string (N = 20), maybe a string array.
-L1983:
+.not_paren:
 	cpia  0x24                    ; 1983  6724       '$'?
-	jrnzp L199A                   ; 1985  2814       no: L199A
+	jrnzp .two_char               ; 1985  2814       no: 199A
 	lp    0x0B                    ; 1987  8B         N := 20: single-letter string
 	orim  0x20                    ; 1988  6120
 	lp    0x33                    ; 198A  B3         (33) b2 := 1: string
 	orim  0x04                    ; 198B  6104
 	ixl                           ; 198D  24         '(' after the '$'?
 	cpia  0x28                    ; 198E  6728
-	jrnzp L1994                   ; 1990  2803
-	jrm   L1958                   ; 1992  2D3B       yes: string array
+	jrnzp .single                 ; 1990  2803
+	jrm   .array                  ; 1992  2D3B       yes: string array
 
 ; Single letter: a fixed variable.
-L1994:
+.single:
 	lp    0x33                    ; 1994  B3         (33) b4 := 1: single letter
 	orim  0x10                    ; 1995  6110
-L1997:
+.name_end:
 	dx                            ; 1997  05         X -> last name character, NC
 	rc                            ; 1998  D1
 	rtn                           ; 1999  37
 
 ; Second character a letter or a digit: a two-character name.
-L199A:
+.two_char:
 	cpia  0x5B                    ; 199A  675B       above 'Z'?
-	jrncm L1994                   ; 199C  2B09       yes: single letter
+	jrncm .single                 ; 199C  2B09       yes: single letter
 	cpia  0x41                    ; 199E  6741       a letter?
-	jrncp L19AA                   ; 19A0  2A09       yes: second character
+	jrncp .second_char            ; 19A0  2A09       yes: second character
 	cpia  0x3A                    ; 19A2  673A       ':'-'@'?
-	jrncm L1994                   ; 19A4  2B11       yes: single letter
+	jrncm .single                 ; 19A4  2B11       yes: single letter
 	cpia  0x30                    ; 19A6  6730       not a digit?
-	jrcm  L1994                   ; 19A8  3B15       yes: single letter
-L19AA:
+	jrcm  .single                 ; 19A8  3B15       yes: single letter
+.second_char:
 	lp    0x0B                    ; 19AA  8B         N := second character
 	exam                          ; 19AB  DB
-L19AC:
+.next_char:
 	ixl                           ; 19AC  24         '(' next?
 	cpia  0x28                    ; 19AD  6728
-	jrnzp L19CC                   ; 19AF  281C       no: L19CC
+	jrnzp .dollar2                ; 19AF  281C       no: 19CC
 
 ; Two-character array: N + 80.
-L19B1:
+.two_array:
 	lp    0x33                    ; 19B1  B3         (33) b3 := 1: array
 	orim  0x08                    ; 19B2  6108
 	lia   0x80                    ; 19B4  0280       N := N + 80
@@ -9454,19 +10273,19 @@ L19B1:
 	rtn                           ; 19B9  37
 
 ; Third and later letters and digits are skipped.
-L19BA:
+.skip_char:
 	cpia  0x5B                    ; 19BA  675B       above 'Z'?
-	jrncm L1997                   ; 19BC  2B26       yes: name ends
+	jrncm .name_end               ; 19BC  2B26       yes: name ends
 	cpia  0x41                    ; 19BE  6741       a letter?
-	jrncm L19AC                   ; 19C0  2B15       yes: skip it
+	jrncm .next_char              ; 19C0  2B15       yes: skip it
 	cpia  0x3A                    ; 19C2  673A       ':'-'@'?
-	jrncm L1997                   ; 19C4  2B2E       yes: name ends
+	jrncm .name_end               ; 19C4  2B2E       yes: name ends
 	cpia  0x30                    ; 19C6  6730       below '0'?
-	jrcm  L1997                   ; 19C8  3B32       yes: name ends
-	jrm   L19AC                   ; 19CA  2D1F       a digit: skip it
-L19CC:
+	jrcm  .name_end               ; 19C8  3B32       yes: name ends
+	jrm   .next_char              ; 19CA  2D1F       a digit: skip it
+.dollar2:
 	cpia  0x24                    ; 19CC  6724       '$'?
-	jrnzm L19BA                   ; 19CE  2915       no: a further character?
+	jrnzm .skip_char              ; 19CE  2915       no: a further character?
 	lp    0x33                    ; 19D0  B3         (33) b2 := 1: string
 	orim  0x04                    ; 19D1  6104
 	lia   0x40                    ; 19D3  0240       N := N + 40
@@ -9474,8 +10293,8 @@ L19CC:
 	adm                           ; 19D6  44
 	ixl                           ; 19D7  24         '(' after the '$'?
 	cpia  0x28                    ; 19D8  6728
-	jrnzm L1997                   ; 19DA  2944       no: name ends
-	jrm   L19B1                   ; 19DC  2D2C       yes: string array
+	jrnzm .name_end               ; 19DA  2944       no: name ends
+	jrm   .two_array              ; 19DC  2D2C       yes: string array
 
 
 
@@ -9494,7 +10313,7 @@ L19CC:
 ;------------------------------------------------------------------------------
 VAR_ADDR_Y:
 	cal   PARSE_VARNAME           ; 19DE  F93F       parse the name at X+1 -> M:N, (33)
-	jrcp  L1A07                   ; 19E0  3A26       not a name: ERROR 1, C
+	jrcp  VAR_LOCATE.ret          ; 19E0  3A26       not a name: ERROR 1, C
 
 
 
@@ -9527,7 +10346,7 @@ VAR_ADDR_Y:
 VAR_LOCATE:
 	lp    0x33                    ; 19E2  B3
 	tsim  0x80                    ; 19E3  6280       A(n) form ((33) b7)?
-	jrzp  L1A08                   ; 19E5  3822       no: the other kinds at 1A08
+	jrzp  .not_a_n                ; 19E5  3822       no: the other kinds at 1A08
 	ldm                           ; 19E7  59         save (33) over the evaluation
 	push                          ; 19E8  34
 	lp    0x37                    ; 19E9  B7         (37) b7 := 1: index expression?
@@ -9536,23 +10355,23 @@ VAR_LOCATE:
 	pop                           ; 19EE  5B
 	lp    0x33                    ; 19EF  B3         (33) back
 	exam                          ; 19F0  DB
-	jrcp  L1A07                   ; 19F1  3A15       evaluation error: C
+	jrcp  .ret                    ; 19F1  3A15       evaluation error: C
 	ixl                           ; 19F3  24         ')' must follow
 	cpia  0x29                    ; 19F4  6729
-	jrnzp L1A70                   ; 19F6  2879       no: ERROR 1
+	jrnzp .raise_err1             ; 19F6  2879       no: ERROR 1
 	lidp  0xFF3A                  ; 19F8  10FF3A     (FF3A): number of values evaluated?
 	ldd                           ; 19FB  57
 	cpia  0x02                    ; 19FC  6702       two or more values?
 	jpnc  ERR_3                   ; 19FE  7D0D7B     yes: ERROR 3
 	cal   EX_X_R38                ; 1A01  ED4A       text pointer X -> (38-39)
 	cal   FIXARR_ADDR             ; 1A03  F87B       Y := address - 1 of A(n) (187B)
-L1A05:
+.x_back:
 	cal   EX_X_R38                ; 1A05  ED4A       text pointer back to X
-L1A07:
+.ret:
 	rtn                           ; 1A07  37
-L1A08:
+.not_a_n:
 	tsim  0x10                    ; 1A08  6210       one letter without '(' ((33) b4)?
-	jrzp  L1A1D                   ; 1A0A  3812       no: array or two-letter name at 1A1D
+	jrzp  .array                  ; 1A0A  3812       no: array or two-letter name at 1A1D
 	tsim  0x40                    ; 1A0C  6240       DIM ((33) b6)?
 	jpnz  ERR_9                   ; 1A0E  7C0D93     yes: ERROR 9 (DIM of a fixed variable)
 	lp    0x0A                    ; 1A11  8A         (18) := letter - 'A' (0-25)
@@ -9562,14 +10381,14 @@ L1A08:
 	exam                          ; 1A16  DB
 	cal   EX_X_R38                ; 1A17  ED4A       text pointer X -> (38-39)
 	cal   FIXVAR_ADDR             ; 1A19  F88F       Y := FBD7 - 8 * (18) (188F)
-	jrm   L1A05                   ; 1A1B  2D17
+	jrm   .x_back                 ; 1A1B  2D17
 
 ; Array element: one or two indices. EVAL_EXPR leaves the last index in floatX and
 ; pushes a first one at FDC0 (B08 EV_COMMA); the last goes to FF4F, the first to FF50
 ; (0 when there is only one). A(r,c): FF50 = r (row), FF4F = c (column).
-L1A1D:
+.array:
 	tsim  0x08                    ; 1A1D  6208       array ((33) b3)?
-	jrzp  L1A75                   ; 1A1F  3855       no: simple variable at 1A75
+	jrzp  .simple                 ; 1A1F  3855       no: simple variable at 1A75
 	ldm                           ; 1A21  59         save (33) over the evaluation
 	push                          ; 1A22  34
 	lp    0x0A                    ; 1A23  8A         M:N -> 30BE-30BF (display RAM)
@@ -9578,35 +10397,35 @@ L1A1D:
 	lp    0x37                    ; 1A28  B7         (37) b7 := 1: index expression?
 	orim  0x80                    ; 1A29  6180
 	cal   EVAL_EXPR               ; 1A2B  EB28       index list: last in floatX, first at FDC0
-	jrcp  L1A73                   ; 1A2D  3A45       evaluation error: C
+	jrcp  .drop_ret               ; 1A2D  3A45       evaluation error: C
 	cal   BCD_TO_BYTE             ; 1A2F  F74F       floatX -> integer (18-19), range mode 0C
-	jrcp  L1A73                   ; 1A31  3A41
+	jrcp  .drop_ret               ; 1A31  3A41
 	lidp  0xFF4F                  ; 1A33  10FF4F     FF4F := last (or only) index
 	mvdm                          ; 1A36  53
 	lidp  0xFF37                  ; 1A37  10FF37     (FF37) = C0: only one index?
 	ldd                           ; 1A3A  57
 	cpia  0xC0                    ; 1A3B  67C0
-	jrzp  L1A55                   ; 1A3D  3817
+	jrzp  .one_index              ; 1A3D  3817
 	lidp  0xFDC0                  ; 1A3F  10FDC0     floatX := first index, pushed at FDC0
 	lp    0x10                    ; 1A42  90
 	lii   0x07                    ; 1A43  0007
 	mvwd                          ; 1A45  18
 	cal   BCD_TO_BYTE             ; 1A46  F74F       -> integer (18-19)
-	jrcp  L1A73                   ; 1A48  3A2A
+	jrcp  .drop_ret               ; 1A48  3A2A
 	lidp  0xFF50                  ; 1A4A  10FF50     FF50 := first index (the row)
 	mvdm                          ; 1A4D  53
 	ixl                           ; 1A4E  24         ')' must follow
 	cpia  0x29                    ; 1A4F  6729
-	jrnzp L1A6F                   ; 1A51  281D       no: ERROR 1
-	jrp   L1A60                   ; 1A53  2C0C
-L1A55:
+	jrnzp .err_1                  ; 1A51  281D       no: ERROR 1
+	jrp   .locate_elem            ; 1A53  2C0C
+.one_index:
 	ixl                           ; 1A55  24         one index: ')' must follow
 	cpia  0x29                    ; 1A56  6729
-	jrnzp L1A6F                   ; 1A58  2816       no: ERROR 1
+	jrnzp .err_1                  ; 1A58  2816       no: ERROR 1
 	lidp  0xFF50                  ; 1A5A  10FF50     FF50 := 0: no second index
 	lia   0x00                    ; 1A5D  0200
 	std                           ; 1A5F  52
-L1A60:
+.locate_elem:
 	cal   EX_X_R38                ; 1A60  ED4A       text pointer X -> (38-39)
 	pop                           ; 1A62  5B         (33) back
 	lp    0x33                    ; 1A63  B3
@@ -9617,23 +10436,23 @@ L1A60:
 	cal   ARRAY_ELEM              ; 1A6A  F78C       Y := address - 1 of the element (178C)
 	cal   EX_X_R38                ; 1A6C  ED4A       text pointer back to X
 	rtn                           ; 1A6E  37
-L1A6F:
+.err_1:
 	pop                           ; 1A6F  5B         drop the saved (33)
-L1A70:
+.raise_err1:
 	cal   ERR_1                   ; 1A70  ED77       ERROR 1
 	rtn                           ; 1A72  37
-L1A73:
+.drop_ret:
 	pop                           ; 1A73  5B         drop the saved (33); C stays
 	rtn                           ; 1A74  37
 
 ; Simple variable with a two-letter name: search the list, create
 ; it when (33) b1 asks for it.
-L1A75:
+.simple:
 	tsim  0x40                    ; 1A75  6240       DIM ((33) b6)?
-	jrnzm L1A70                   ; 1A77  2908       yes: ERROR 1
+	jrnzm .raise_err1             ; 1A77  2908       yes: ERROR 1
 	cal   EX_X_R38                ; 1A79  ED4A       text pointer X -> (38-39)
 	cal   FIND_VAR                ; 1A7B  F383       search M:N; found: X -> 2nd name byte
-	jrcp  L1A8B                   ; 1A7D  3A0D       not found: 1A8B
+	jrcp  .not_found              ; 1A7D  3A0D       not found: 1A8B
 	ix                            ; 1A7F  04         X -> element size (entry + 6)
 	ix                            ; 1A80  04
 	ix                            ; 1A81  04
@@ -9642,21 +10461,21 @@ L1A75:
 	push                          ; 1A84  34         element size: max. length for VAR_FETCH
 	cal   VAR_FETCH               ; 1A85  F804       Y := address - 1; value if (33) b5
 	pop                           ; 1A87  5B
-L1A88:
+.x_back2:
 	cal   EX_X_R38                ; 1A88  ED4A       text pointer back to X
 	rtn                           ; 1A8A  37
 
 ; Not found. Reading it ((33) b5) gives 0 or an empty string and
 ; creates nothing.
-L1A8B:
+.not_found:
 	lp    0x33                    ; 1A8B  B3         fetch the value ((33) b5)?
 	tsim  0x20                    ; 1A8C  6220
-	jrzp  L1AA6                   ; 1A8E  3817       no: create it?
+	jrzp  .create                 ; 1A8E  3817       no: create it?
 	cal   CLR_X                   ; 1A90  E14F       floatX := 0
 	rc                            ; 1A92  D1         NC
 	lp    0x33                    ; 1A93  B3         string ((33) b2)?
 	tsim  0x04                    ; 1A94  6204
-	jrzm  L1A88                   ; 1A96  390F       no: number 0
+	jrzm  .x_back2                ; 1A96  390F       no: number 0
 	lp    0x14                    ; 1A98  94         (14) := D0: string descriptor
 	orim  0xD0                    ; 1A99  61D0
 	lidp  0xFF39                  ; 1A9B  10FF39     (15) := (FF39): the string buffer top
@@ -9665,23 +10484,23 @@ L1A8B:
 	lp    0x16                    ; 1AA0  96         (16) := FE; length (17) = 0
 	lia   0xFE                    ; 1AA1  02FE
 	exam                          ; 1AA3  DB
-	jrm   L1A88                   ; 1AA4  2D1D
+	jrm   .x_back2                ; 1AA4  2D1D
 
 ; Create it ((33) b1): an entry of 0F (number) or 17 (string) bytes
 ; below VAR_PTR: name M N, length 000B/0013 (high byte first, the bytes
 ; after it), dim1 = dim2 = 00, element size 08/10, data 00.
-L1AA6:
+.create:
 	tsim  0x02                    ; 1AA6  6202       create ((33) b1)?
 	cal   EX_X_R38                ; 1AA8  ED4A       text pointer back to X
-	jrzp  L1AE6                   ; 1AAA  383B       no: NC, Y not set
+	jrzp  .ret_nc                 ; 1AAA  383B       no: NC, Y not set
 	lidp  VAR_PTR                 ; 1AAC  10FF07     Y := VAR_PTR: the lowest entry
 	lp    0x06                    ; 1AAF  86
 	mvbd                          ; 1AB0  1A
 	lp    0x33                    ; 1AB1  B3         string?
 	tsim  0x04                    ; 1AB2  6204
-	jrzp  L1AE8                   ; 1AB4  3833       no: 0F bytes
+	jrzp  .size_num               ; 1AB4  3833       no: 0F bytes
 	lia   0x17                    ; 1AB6  0217       string: 17 bytes
-L1AB8:
+.alloc:
 	lib   0x00                    ; 1AB8  0300       Y := VAR_PTR - size
 	lp    0x06                    ; 1ABA  86
 	sbb                           ; 1ABB  15
@@ -9693,40 +10512,40 @@ L1AB8:
 	iys                           ; 1AC8  26
 	lp    0x33                    ; 1AC9  B3         string?
 	tsim  0x04                    ; 1ACA  6204
-	jrzp  L1AEC                   ; 1ACC  381F
+	jrzp  .len_num                ; 1ACC  381F
 	lia   0x13                    ; 1ACE  0213       string: length 0013
-L1AD0:
+.length_low:
 	iys                           ; 1AD0  26         length low byte; dimensions 00 00
 	lia   0x00                    ; 1AD1  0200
 	iys                           ; 1AD3  26
 	iys                           ; 1AD4  26
 	lp    0x33                    ; 1AD5  B3         string?
 	tsim  0x04                    ; 1AD6  6204
-	jrzp  L1AF0                   ; 1AD8  3817
+	jrzp  .elsize_num             ; 1AD8  3817
 	lia   0x10                    ; 1ADA  0210       element size 10: 16 characters
 	iys                           ; 1ADC  26
 	lii   0x0F                    ; 1ADD  000F       16 data bytes
-L1ADF:
+.clear_data:
 	push                          ; 1ADF  34         element size kept in A
 	iy                            ; 1AE0  06         data := 00
 	lia   0x00                    ; 1AE1  0200
 	fild                          ; 1AE3  1F
 	pop                           ; 1AE4  5B
 	dy                            ; 1AE5  07         Y := address - 1 of the data
-L1AE6:
+.ret_nc:
 	rc                            ; 1AE6  D1         NC
 	rtn                           ; 1AE7  37
-L1AE8:
+.size_num:
 	lia   0x0F                    ; 1AE8  020F       number: 0F bytes
-	jrm   L1AB8                   ; 1AEA  2D33
-L1AEC:
+	jrm   .alloc                  ; 1AEA  2D33
+.len_num:
 	lia   0x0B                    ; 1AEC  020B       number: length 000B
-	jrm   L1AD0                   ; 1AEE  2D1F
-L1AF0:
+	jrm   .length_low             ; 1AEE  2D1F
+.elsize_num:
 	lia   0x08                    ; 1AF0  0208       element size 08
 	iys                           ; 1AF2  26
 	lii   0x07                    ; 1AF3  0007       8 data bytes
-	jrm   L1ADF                   ; 1AF5  2D17
+	jrm   .clear_data             ; 1AF5  2D17
 
 
 
@@ -9743,26 +10562,26 @@ L1AF0:
 ;   Error conditions: none
 ;------------------------------------------------------------------------------
 STORE_ANSWER:
-	cal   L01EF                   ; 1AF7  E1EF       floatY := floatX
+	cal   MV_X_TO_Y_KEEP          ; 1AF7  E1EF       floatY := floatX
 	cal   TST_NUM_B4              ; 1AF9  EE15       string descriptor? (FF13 b4 set: C)
-	jrncp L1B17                   ; 1AFB  2A1B       string: only LAST_CALC
+	jrncp .last_calc              ; 1AFB  2A1B       string: only LAST_CALC
 	lidp  ANSWER                  ; 1AFD  10FFF8     ANSWER := the number
 	lp    0x18                    ; 1B00  98
 	exwd                          ; 1B01  19
-	cal   L01EF                   ; 1B02  E1EF       floatY := floatX
+	cal   MV_X_TO_Y_KEEP          ; 1B02  E1EF       floatY := floatX
 	lidl  0x13                    ; 1B04  1113       FF13 b4?
 	tsid  0x10                    ; 1B06  D610
-	jrzp  L1B17                   ; 1B08  380E       clear: LAST_CALC := the number
+	jrzp  .last_calc              ; 1B08  380E       clear: LAST_CALC := the number
 	cal   EX_X_R38                ; 1B0A  ED4A       text pointer X -> (38-39)
 	cal   FAR_DECI_PLAIN          ; 1B0C  FD42       floatX through B08:4AAF (V08_0A)
 	cal   EX_X_R38                ; 1B0E  ED4A       text pointer back to X
-	cal   L01EF                   ; 1B10  E1EF       floatY := the result
+	cal   MV_X_TO_Y_KEEP          ; 1B10  E1EF       floatY := the result
 	lidp  ANSWER                  ; 1B12  10FFF8     ANSWER := result, floatX := the original
 	lp    0x10                    ; 1B15  90
 	exwd                          ; 1B16  19
-L1B17:
+.last_calc:
 	lp    0x18                    ; 1B17  98         LAST_CALC := floatY, floatY := old one
-L1B18:
+.ex_last:
 	lidp  LAST_CALC               ; 1B18  10FFF0
 	exwd                          ; 1B1B  19
 	rtn                           ; 1B1C  37
@@ -9776,7 +10595,7 @@ L1B18:
 EX_X_LASTCALC:
 	lp    0x10                    ; 1B1D  90         8 bytes 10-17 <-> FFF0-FFF7
 	lii   0x07                    ; 1B1E  0007
-	jrm   L1B18                   ; 1B20  2D09
+	jrm   STORE_ANSWER.ex_last    ; 1B20  2D09
 
 
 
@@ -9862,12 +10681,12 @@ BACK_TO_PREFIX:
 	dxl                           ; 1B4C  25         A := the byte before X
 	lp    0x04                    ; 1B4D  84         X at FEAF, before the input buffer?
 	cpim  0xAF                    ; 1B4E  63AF
-	jrzp  L1B56                   ; 1B50  3805       yes: X back, Z
+	jrzp  .x_back                 ; 1B50  3805       yes: X back, Z
 	cal   IS_PREFIX               ; 1B52  FB81       EF or FE (token prefix)?
-	jrzp  L1B57                   ; 1B54  3802       yes: X stays on it, Z
-L1B56:
+	jrzp  .ret                    ; 1B54  3802       yes: X stays on it, Z
+.x_back:
 	ix                            ; 1B56  04         no: X back, NZ
-L1B57:
+.ret:
 	rtn                           ; 1B57  37
 
 
@@ -9958,9 +10777,9 @@ NEXT_IS_PREFIX:
 ;------------------------------------------------------------------------------
 IS_PREFIX:
 	cpia  0xEF                    ; 1B81  67EF       EF? Z: yes
-	jrzp  L1B87                   ; 1B83  3803
+	jrzp  .ret                    ; 1B83  3803
 	cpia  0xFE                    ; 1B85  67FE       FE? Z: yes
-L1B87:
+.ret:
 	rtn                           ; 1B87  37
 
 
@@ -9994,14 +10813,14 @@ BUF_INS_SPACE:
 ;------------------------------------------------------------------------------
 CHK_FILENO:
 	cal   BCD_DIGIT               ; 1B90  FBAE       one-digit integer -> A?
-	jrcp  L1B9C                   ; 1B92  3A09       no: ERROR 2
+	jrcp  .err_2                  ; 1B92  3A09       no: ERROR 2
 	cpia  0x08                    ; 1B94  6708       8 or 9: ERROR 2
-	jrncp L1B9C                   ; 1B96  2A05
+	jrncp .err_2                  ; 1B96  2A05
 	cpia  0x02                    ; 1B98  6702       2-7: NC
-	jrncp L1B9E                   ; 1B9A  2A03
-L1B9C:
+	jrncp .ret                    ; 1B9A  2A03
+.err_2:
 	cal   ERR_2                   ; 1B9C  ED71       0 or 1: ERROR 2
-L1B9E:
+.ret:
 	rtn                           ; 1B9E  37
 
 
@@ -10016,14 +10835,14 @@ L1B9E:
 ;------------------------------------------------------------------------------
 CHK_DRIVENO:
 	cal   BCD_DIGIT               ; 1B9F  FBAE       one-digit integer -> A?
-	jrcp  L1BAB                   ; 1BA1  3A09       no: ERROR 2
+	jrcp  .err_2                  ; 1BA1  3A09       no: ERROR 2
 	cpia  0x03                    ; 1BA3  6703       3-9: ERROR 2
-	jrncp L1BAB                   ; 1BA5  2A05
+	jrncp .err_2                  ; 1BA5  2A05
 	cpia  0x01                    ; 1BA7  6701       1-2: NC
-	jrncp L1BAD                   ; 1BA9  2A03
-L1BAB:
+	jrncp .ret                    ; 1BA9  2A03
+.err_2:
 	cal   ERR_2                   ; 1BAB  ED71       0: ERROR 2
-L1BAD:
+.ret:
 	rtn                           ; 1BAD  37
 
 
@@ -10040,25 +10859,25 @@ L1BAD:
 BCD_DIGIT:
 	lp    0x10                    ; 1BAE  90         exponent digits in (10) 00?
 	cpim  0x00                    ; 1BAF  6300
-	jrnzp L1BCB                   ; 1BB1  2819
+	jrnzp .not_digit              ; 1BB1  2819
 	incp                          ; 1BB3  50         last exponent digit 0, sign +?
 	cpim  0x00                    ; 1BB4  6300
-	jrnzp L1BCB                   ; 1BB6  2814
+	jrnzp .not_digit              ; 1BB6  2814
 	incp                          ; 1BB8  50         second digit 0?
 	tsim  0x0F                    ; 1BB9  620F
-	jrnzp L1BCB                   ; 1BBB  280F
+	jrnzp .not_digit              ; 1BBB  280F
 	ldm                           ; 1BBD  59         A := the first digit
 	swp                           ; 1BBE  58
 	lib   0x05                    ; 1BBF  0305       rest of the mantissa 13-17 all 00?
-L1BC1:
+.next_byte:
 	incp                          ; 1BC1  50
 	cpim  0x00                    ; 1BC2  6300
-	jrnzp L1BCB                   ; 1BC4  2806
+	jrnzp .not_digit              ; 1BC4  2806
 	decb                          ; 1BC6  C3
-	jrnzm L1BC1                   ; 1BC7  2907
+	jrnzm .next_byte              ; 1BC7  2907
 	rc                            ; 1BC9  D1         yes: NC, A = the digit
 	rtn                           ; 1BCA  37
-L1BCB:
+.not_digit:
 	sc                            ; 1BCB  D0         not a one-digit integer: C
 	rtn                           ; 1BCC  37
 
@@ -10079,46 +10898,46 @@ W16_TO_BCD:
 	lii   0x02                    ; 1BCF  0002       the BCD at 12-14 (3 bytes)
 	lp    0x19                    ; 1BD1  99         high byte 00?
 	cpim  0x00                    ; 1BD2  6300
-	jrzp  L1BEC                   ; 1BD4  3817
-	cal   L1BF3                   ; 1BD6  FBF3       high byte into the BCD
+	jrzp  .high_zero              ; 1BD4  3817
+	cal   .add_byte               ; 1BD6  FBF3       high byte into the BCD
 	lp    0x18                    ; 1BD8  98
-L1BD9:
-	cal   L1BF3                   ; 1BD9  FBF3       low byte into the BCD
+.low_byte:
+	cal   .add_byte               ; 1BD9  FBF3       low byte into the BCD
 	lp    0x11                    ; 1BDB  91         (11) := 40: exponent 4 (5 digits)
 	orim  0x40                    ; 1BDC  6140
-L1BDE:
+.normalize:
 	lp    0x12                    ; 1BDE  92         first digit still 0?
 	tsim  0xF0                    ; 1BDF  62F0
-	jrnzp L1BEA                   ; 1BE1  2808
+	jrnzp .ret_nc                 ; 1BE1  2808
 	lp    0x14                    ; 1BE3  94         mantissa one digit left
 	slw                           ; 1BE4  1D
 	lp    0x11                    ; 1BE5  91         exponent - 1
 	sbim  0x10                    ; 1BE6  7110
-	jrncm L1BDE                   ; 1BE8  2B0B
-L1BEA:
+	jrncm .normalize              ; 1BE8  2B0B
+.ret_nc:
 	rc                            ; 1BEA  D1         NC
 	rtn                           ; 1BEB  37
-L1BEC:
+.high_zero:
 	lp    0x18                    ; 1BEC  98         high byte 00: low byte too?
 	cpim  0x00                    ; 1BED  6300
-	jrnzm L1BD9                   ; 1BEF  2917       no: low byte only
-	jrm   L1BEA                   ; 1BF1  2D08       0: floatX = 0
+	jrnzm .low_byte               ; 1BEF  2917       no: low byte only
+	jrm   .ret_nc                 ; 1BF1  2D08       0: floatX = 0
 
 ; Doubles the BCD at 12-14 and adds the next bit of (P), 8 times.
-L1BF3:
+.add_byte:
 	lij   0x08                    ; 1BF3  0108       8 bits, A := (P)
 	ldm                           ; 1BF5  59
-L1BF6:
+.next_bit:
 	lp    0x14                    ; 1BF6  94         BCD 12-14 := 2 * BCD 12-14
 	liq   0x14                    ; 1BF7  1314
 	adw                           ; 1BF9  0E
 	sl                            ; 1BFA  5A         next bit (MSB first) -> C
-	jrncp L1C00                   ; 1BFB  2A04
+	jrncp .bit_done               ; 1BFB  2A04
 	lp    0x14                    ; 1BFD  94         set: + 1 (fifth digit, (14) high)
 	orim  0x10                    ; 1BFE  6110
-L1C00:
+.bit_done:
 	decj                          ; 1C00  C1
-	jrnzm L1BF6                   ; 1C01  290C
+	jrnzm .next_bit               ; 1C01  290C
 	lij   0x01                    ; 1C03  0101       J := 1 again
 	rtn                           ; 1C05  37
 
@@ -10138,52 +10957,52 @@ W24_TO_BCD:
 	lii   0x03                    ; 1C08  0003       the BCD at 12-15 (4 bytes)
 	lp    0x1A                    ; 1C0A  9A         top byte 00?
 	cpim  0x00                    ; 1C0B  6300
-	jrzp  L1C28                   ; 1C0D  381A
-	cal   L1C34                   ; 1C0F  FC34       (1A) into the BCD
+	jrzp  .top_zero               ; 1C0D  381A
+	cal   .add_byte               ; 1C0F  FC34       (1A) into the BCD
 	lp    0x19                    ; 1C11  99
-L1C12:
-	cal   L1C34                   ; 1C12  FC34       (19) into the BCD
+.mid_byte:
+	cal   .add_byte               ; 1C12  FC34       (19) into the BCD
 	lp    0x18                    ; 1C14  98
-L1C15:
-	cal   L1C34                   ; 1C15  FC34       (18) into the BCD
+.low_byte:
+	cal   .add_byte               ; 1C15  FC34       (18) into the BCD
 	lp    0x11                    ; 1C17  91         (11) := 70: exponent 7 (8 digits)
 	orim  0x70                    ; 1C18  6170
-L1C1A:
+.normalize:
 	lp    0x12                    ; 1C1A  92         first digit still 0?
 	tsim  0xF0                    ; 1C1B  62F0
-	jrnzp L1C26                   ; 1C1D  2808
+	jrnzp .ret_nc                 ; 1C1D  2808
 	lp    0x15                    ; 1C1F  95         mantissa one digit left
 	slw                           ; 1C20  1D
 	lp    0x11                    ; 1C21  91         exponent - 1
 	sbim  0x10                    ; 1C22  7110
-	jrncm L1C1A                   ; 1C24  2B0B
-L1C26:
+	jrncm .normalize              ; 1C24  2B0B
+.ret_nc:
 	rc                            ; 1C26  D1         NC
 	rtn                           ; 1C27  37
-L1C28:
+.top_zero:
 	lp    0x19                    ; 1C28  99         (19) 00 too?
 	cpim  0x00                    ; 1C29  6300
-	jrnzm L1C12                   ; 1C2B  291A
+	jrnzm .mid_byte               ; 1C2B  291A
 	lp    0x18                    ; 1C2D  98         (18) 00 too?
 	cpim  0x00                    ; 1C2E  6300
-	jrnzm L1C15                   ; 1C30  291C
-	jrm   L1C26                   ; 1C32  2D0D       0: floatX = 0
+	jrnzm .low_byte               ; 1C30  291C
+	jrm   .ret_nc                 ; 1C32  2D0D       0: floatX = 0
 
 ; Doubles the BCD at 12-15 and adds the next bit of (P), 8 times.
-L1C34:
+.add_byte:
 	lij   0x08                    ; 1C34  0108       8 bits, A := (P)
 	ldm                           ; 1C36  59
-L1C37:
+.next_bit:
 	lp    0x15                    ; 1C37  95         BCD 12-15 := 2 * BCD 12-15
 	liq   0x15                    ; 1C38  1315
 	adw                           ; 1C3A  0E
 	sl                            ; 1C3B  5A         next bit (MSB first) -> C
-	jrncp L1C41                   ; 1C3C  2A04
+	jrncp .bit_done               ; 1C3C  2A04
 	lp    0x15                    ; 1C3E  95         set: + 1 (eighth digit, (15) low)
 	orim  0x01                    ; 1C3F  6101
-L1C41:
+.bit_done:
 	decj                          ; 1C41  C1
-	jrnzm L1C37                   ; 1C42  290C
+	jrnzm .next_bit               ; 1C42  290C
 	lij   0x01                    ; 1C44  0101       J := 1 again
 	rtn                           ; 1C46  37
 
@@ -10234,23 +11053,23 @@ NUM_TO_EFC00:
 	lib   0x2B                    ; 1C5E  032B       B := '+'
 	lp    0x11                    ; 1C60  91
 	tsim  0x08                    ; 1C61  6208       mantissa negative ((11) b3)?
-	jrzp  L1C67                   ; 1C63  3803
+	jrzp  .exponent               ; 1C63  3803
 	lib   0x2D                    ; 1C65  032D       B := '-'
-L1C67:
+.exponent:
 	lp    0x10                    ; 1C67  90         exponent: (10) top digit, (11) the two
 	lii   0x01                    ; 1C68  0001
 	srw                           ; 1C6A  1C
 	lp    0x10                    ; 1C6B  90         top digit 9: negative exponent?
 	cpim  0x09                    ; 1C6C  6309
 	lia   0x2B                    ; 1C6E  022B       A := '+'
-	jrnzp L1C7B                   ; 1C70  280A
+	jrnzp .write_exp              ; 1C70  280A
 	anim  0x00                    ; 1C72  6000       negative: (10) := 0
 	lia   0x00                    ; 1C74  0200       A := the two digits, (11) := 0
 	lp    0x11                    ; 1C76  91
 	exam                          ; 1C77  DB
 	sbn                           ; 1C78  0D         (11) := 00 - exponent (BCD): magnitude
 	lia   0x2D                    ; 1C79  022D       A := '-'
-L1C7B:
+.write_exp:
 	lidl  0x10                    ; 1C7B  1110       FC10 := exponent sign
 	std                           ; 1C7D  52
 	lp    0x11                    ; 1C7E  91         units digit -> FC12
@@ -10274,51 +11093,51 @@ L1C7B:
 	lia   0x45                    ; 1C98  0245       'E' -> FC0F
 	dys                           ; 1C9A  27
 	lia   0x16                    ; 1C9B  0216       from mantissa byte 16 down to 13:
-L1C9D:
+.skip_zeros:
 	push                          ; 1C9D  34         P := byte number
 	stp                           ; 1C9E  30
 	ldm                           ; 1C9F  59         skip trailing zero digits
 	ania  0x0F                    ; 1CA0  640F
-	jrnzp L1CBC                   ; 1CA2  2819       low digit not 0: write from here
+	jrnzp .low_digit              ; 1CA2  2819       low digit not 0: write from here
 	ldm                           ; 1CA4  59         high digit
 	ania  0xF0                    ; 1CA5  64F0
-	jrnzp L1CC2                   ; 1CA7  281A       not 0: write from here
+	jrnzp .high_digit             ; 1CA7  281A       not 0: write from here
 	pop                           ; 1CA9  5B
 	deca                          ; 1CAA  43         next byte down
 	cpia  0x12                    ; 1CAB  6712
-	jrnzm L1C9D                   ; 1CAD  2911
+	jrnzm .skip_zeros             ; 1CAD  2911
 	stp                           ; 1CAF  30         byte 12: second digit
 	ldm                           ; 1CB0  59
 	ania  0x0F                    ; 1CB1  640F
-	jrnzp L1CD0                   ; 1CB3  281C       not 0: write it
-	jrp   L1CD3                   ; 1CB5  2C1D       all zero: only the point
+	jrnzp .second_digit           ; 1CB3  281C       not 0: write it
+	jrp   .point                  ; 1CB5  2C1D       all zero: only the point
 
 ; Write the remaining digits at --Y, last digit first.
-L1CB7:
+.next_byte:
 	push                          ; 1CB7  34
 	stp                           ; 1CB8  30
 	ldm                           ; 1CB9  59
 	ania  0x0F                    ; 1CBA  640F
-L1CBC:
+.low_digit:
 	adia  0x30                    ; 1CBC  7430       digit -> ASCII at --Y
 	dys                           ; 1CBE  27
 	ldm                           ; 1CBF  59         high digit
 	ania  0xF0                    ; 1CC0  64F0
-L1CC2:
+.high_digit:
 	swp                           ; 1CC2  58         -> ASCII at --Y
 	adia  0x30                    ; 1CC3  7430
 	dys                           ; 1CC5  27
 	pop                           ; 1CC6  5B         next byte down to 13
 	deca                          ; 1CC7  43
 	cpia  0x12                    ; 1CC8  6712
-	jrnzm L1CB7                   ; 1CCA  2914
+	jrnzm .next_byte              ; 1CCA  2914
 	stp                           ; 1CCC  30         byte 12 low nibble: second digit
 	ldm                           ; 1CCD  59
 	ania  0x0F                    ; 1CCE  640F
-L1CD0:
+.second_digit:
 	adia  0x30                    ; 1CD0  7430       -> ASCII at --Y
 	dys                           ; 1CD2  27
-L1CD3:
+.point:
 	lia   0x2E                    ; 1CD3  022E       '.'
 	dys                           ; 1CD5  27
 	ldm                           ; 1CD6  59         first digit ((12) high nibble)
@@ -10368,17 +11187,17 @@ SET_EXT_BAS:
 HAS_WILDCARD:
 	lp    0x12                    ; 1CEE  92         12 bytes from 12
 	lia   0x0C                    ; 1CEF  020C
-L1CF1:
+.next_char:
 	cpim  0x2A                    ; 1CF1  632A       '*'?
-	jrzp  L1CFF                   ; 1CF3  380B
+	jrzp  .found                  ; 1CF3  380B
 	cpim  0x3F                    ; 1CF5  633F       '?'?
-	jrzp  L1CFF                   ; 1CF7  3807
+	jrzp  .found                  ; 1CF7  3807
 	incp                          ; 1CF9  50
 	deca                          ; 1CFA  43
-	jrnzm L1CF1                   ; 1CFB  290B
+	jrnzm .next_char              ; 1CFB  290B
 	rc                            ; 1CFD  D1         none: NC
 	rtn                           ; 1CFE  37
-L1CFF:
+.found:
 	sc                            ; 1CFF  D0         wildcard: C
 	rtn                           ; 1D00  37
 
@@ -10396,20 +11215,20 @@ L1CFF:
 EXT_DEFAULT:
 	lp    0x1B                    ; 1D01  9B         extension given ((1B) not 00)?
 	cpim  0x00                    ; 1D02  6300
-	jrnzp L1D14                   ; 1D04  280F       yes: unchanged
+	jrnzp .ret                    ; 1D04  280F       yes: unchanged
 	lp    0x12                    ; 1D06  92         8 name bytes from 12
 	lia   0x08                    ; 1D07  0208
-L1D09:
+.next_char:
 	cpim  0x2A                    ; 1D09  632A       '*'?
-	jrzp  L1D15                   ; 1D0B  3809
+	jrzp  .set_star               ; 1D0B  3809
 	incp                          ; 1D0D  50
 	deca                          ; 1D0E  43
-	jrnzm L1D09                   ; 1D0F  2907
+	jrnzm .next_char              ; 1D0F  2907
 	lp    0x1B                    ; 1D11  9B         none: (1B) := ' '
 	orim  0x20                    ; 1D12  6120
-L1D14:
+.ret:
 	rtn                           ; 1D14  37
-L1D15:
+.set_star:
 	lp    0x1B                    ; 1D15  9B         '*' in the name: (1B) := '*'
 	orim  0x2A                    ; 1D16  612A
 	rtn                           ; 1D18  37
@@ -10630,7 +11449,13 @@ FARCALL_0B:
 	lidp  0x30B9                  ; 1D7A  1030B9     A -> 30B9
 	std                           ; 1D7D  52
 	lia   0x0B                    ; 1D7E  020B       A := 0B
-L1D80:
+
+
+
+;------------------------------------------------------------------------------
+; $1D80 - Far call into bank A: calls 40jj there; the caller's A is in 30B9
+;------------------------------------------------------------------------------
+FARCALL_BANK_A:
 	lidp  BANK_NEXT               ; 1D80  10FF8F     BANK_NEXT := A
 	std                           ; 1D83  52
 
@@ -10651,9 +11476,7 @@ L1D80:
 ; *** No depth check: FF74-FF88 hold 7 frames; an 8th puts its last
 ; byte on the flag byte FF8B (b0-b2, used by banks 08 and 0B), a 9th
 ; overwrites the JP 40jj just built at BANK_JP.
-; *** PC-1403-Ref PC-1403-Memory-Map (line 87) says the previous bank is
-; saved at FF71/FF72, PC-140x-System-RAM (FF71) "saved bank": FF71
-; holds P, FF72-FF73 the bank stack pointer, the bank is on the stack.
+; FF71 holds P, FF72-FF73 the bank stack pointer, the bank is on the stack.
 ;
 ;   Entry parameters: BANK_NEXT = bank; 30B9 = A for the target; J = jj; P
 ; Modified registers: A and P as the target returns them (through 30B9
@@ -10894,7 +11717,7 @@ CALL_09_4072:
 ;------------------------------------------------------------------------------
 FARCALL_0C:
 	lia   0x0C                    ; 1E72  020C       bank byte 0C (3C00 b2 set)
-	jrm   L1D80                   ; 1E74  2DF5       into FARCALL_0B after its A store
+	jrm   FARCALL_BANK_A          ; 1E74  2DF5       into FARCALL_0B after its A store
 
 
 
@@ -10903,7 +11726,7 @@ FARCALL_0C:
 ;------------------------------------------------------------------------------
 FARCALL_0D:
 	lia   0x0D                    ; 1E76  020D       bank byte 0D
-	jrm   L1D80                   ; 1E78  2DF9
+	jrm   FARCALL_BANK_A          ; 1E78  2DF9
 
 
 
@@ -10912,7 +11735,7 @@ FARCALL_0D:
 ;------------------------------------------------------------------------------
 FARCALL_0E:
 	lia   0x0E                    ; 1E7A  020E       bank byte 0E
-	jrm   L1D80                   ; 1E7C  2DFD
+	jrm   FARCALL_BANK_A          ; 1E7C  2DFD
 
 ; Filler.
 	.db   0x00,0x00                           ; 1E7E  ..
