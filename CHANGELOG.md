@@ -9,6 +9,9 @@
   `LDX_NUMTEXT`.
 - **PC-1600 ROM sources:** jump targets inside a routine have names (local labels, `.next_row`) instead of `Lxxxx`, in
   all Z-80 images, new and old; shorter titles, also in the PC-1500 and CE-158 sources.
+- **PC-1500, CE-150, CE-158 and PC-1600 ROM sources:** the PC-1500, CE-150 and CE-158 sources are commented throughout and
+  reviewed against the code, the LH5803 source with them; many names corrected. The PC-1600's LCD ports follow Sharp's
+  numbering, and names that two banks shared are now distinct.
 
 ## [0.9.7] - 2026-12-12
 

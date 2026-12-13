@@ -22,8 +22,9 @@ first lines; the Calc-U debugger binds a source to the ROM it runs by that MD5.
   from the same annotations as these sources:
   - Z-80 (cuasm): `PC1600.inc` (the names that are the same in NEW and OLD), `PC1600-NEW.inc`,
     `PC1600-OLD.inc`. P0-B0 names (the fixed jump table 0000H–0322H and the other P0-B0
-    routines) are plain constants; a routine in bank 0 (P1-B0), 3 or 6 is a (bank, address)
-    pair, a constant with its bank (`B3RDSK = 0x4008 @ 3`), and `farcall NAME` (a macro of
+    routines) are plain constants; a routine in bank 0 (P1-B0), 3 or 6, or in
+    the CE-1600P (banks 4 and 5: the names with the same address in both of its revisions),
+    is a (bank, address) pair, a constant with its bank (`B3RDSK = 0x4008 @ 3`), and `farcall NAME` (a macro of
     the include) is the far call `rst 0x20` / `.db bank` / `.dw address`. The header of each
     file gives the far-call contract.
   - LH5803 (cuasm): `PC1600-LH5803.inc`, `PC1600-LH5803-NEW.inc`, `PC1600-LH5803-OLD.inc`.
