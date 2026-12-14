@@ -76,11 +76,14 @@ const calcu1600 = debuggerExtension({
         pc1500: { label: 'PC-1500', presets: ['.pc1500'], preset: 'debug-pc1500.pc1500' },
     },
     sources: /\.asm$/i,
+    // C programs: SDCC and a Makefile on pc1600-sdk (cPrograms.js).
+    c: { machine: 'pc1600' },
     cuasm: cuasm1600,
     commands: { stepInVerbose },
     romMachines: ['pc1600', 'pc1500'],
     targets: [
         { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (cuasm)' },
+        { id: 'pc1600-c-program', machine: 'pc1600', c: true, label: 'PC-1600 program in C', detail: 'Z80 code loaded at D000H (SDCC, make, pc1600-sdk)' },
         { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (cuasm)' },
         { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (cuasm)' },
         { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (cuasm)' },

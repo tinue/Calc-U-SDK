@@ -24,9 +24,11 @@
              debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build), both searching the
              machine's include/ folder; and the extension's cuasm grammar is what tools/cuasm-grammar.js makes from
              that cuasm-wasm; skipped without node
+  c          the extension's debugging of C programs, on what SDCC wrote for tools/fixtures/c-demo
+             (tools/c-debugging/unit-test.js); needs neither SDCC nor an emulator; skipped without node
 
-Usage: tools/check [sources] [templates] [includes] [wasm] [--dumps DIR ...]    (no part named: all four)
-Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm part.
+Usage: tools/check [sources] [templates] [includes] [wasm] [c] [--dumps DIR ...]    (no part named: all five)
+Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm and c parts.
 """
 import hashlib
 import json
@@ -263,6 +265,23 @@ def check_wasm():
                 print(f"ok   {rel}: cuasm.js writes what cuasm writes ({len(trees[0]) - 1} files)")
 
 
+# ── c ────────────────────────────────────────────────────────────────────
+
+def check_c():
+    node = shutil.which("node")
+    if not node:
+        print("skip c: no node")
+        return
+    run = subprocess.run([node, str(SDK / "tools" / "c-debugging" / "unit-test.js")], capture_output=True, text=True)
+    for line in (run.stdout + run.stderr).splitlines():
+        if line.startswith("FAIL "):
+            fail(line[5:])
+        else:
+            print(line)
+    if run.returncode and "FAIL " not in run.stdout:
+        fail("tools/c-debugging/unit-test.js ended with an error")
+
+
 # ── includes ─────────────────────────────────────────────────────────────
 
 NUM = r"(\$[0-9A-Fa-f]+|0x[0-9A-Fa-f]+|[0-9][0-9A-Fa-f]*[Hh]|\d+)"
@@ -436,7 +455,7 @@ def main():
         i = args.index("--dumps")
         dumps, args = args[i + 1:], args[:i]
     checks = {"sources": lambda: check_sources(dumps), "templates": check_templates,
-              "includes": check_includes, "wasm": check_wasm}
+              "includes": check_includes, "wasm": check_wasm, "c": check_c}
     parts = args or list(checks)
     if any(p not in checks for p in parts):
         sys.exit(__doc__)
