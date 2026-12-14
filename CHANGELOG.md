@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.1.0] - work in progress
+
 ## [1.0.0] - 2026-12-14
 
 - **Protocol versions 1.0:** the debugger and the Testkit need debug protocol and harness protocol 1.0. **Breaking:**
