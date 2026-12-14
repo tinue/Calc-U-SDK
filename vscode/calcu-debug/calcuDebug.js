@@ -46,7 +46,7 @@ const ASSEMBLER = 'cuasm';
 // The version of the debug protocol this extension needs, of both apps
 // (Calc-U docs/DAP.md, "Protocol version"): the app's has the same major and
 // at least this minor.
-const DAP_VERSION = '0.9';
+const DAP_VERSION = '1.0';
 
 // Which side to update when the app's protocol version does not fit: 'app',
 // 'sdk', or undefined when it fits. An app that names none is too old.
@@ -119,7 +119,7 @@ function debuggerExtension(product) {
     function editorMachineIds() {
         const ids = Object.keys(product.machines);
         const names = editorMachineNames();
-        return names.length ? ids.filter(id => names.includes(product.machines[id].machine)) : ids;
+        return names.length ? ids.filter(id => names.includes(id)) : ids;
     }
 
     // Why the source in the editor has no machine here, or undefined.
@@ -232,12 +232,13 @@ function debuggerExtension(product) {
     // `forEditor`: the machines only that the source in the editor names.
     function dynamicConfigurations(forEditor) {
         const ids = forEditor ? editorMachineIds() : Object.keys(product.machines);
-        return [
-            ...Object.entries(product.machines).filter(([id]) => ids.includes(id)).map(([id, m]) => (
-                { type, request: 'attach', name: `${title}: Debug current file on ${m.label} (${ASSEMBLER})`,
-                  sdkVersion: outdated.CONFIG_VERSION, currentFile: id })),
-            romResetConfiguration(),
-        ];
+        return [...ids.map(editorConfiguration), romResetConfiguration()];
+    }
+
+    // Debugs the source in the editor, on the machine `id`.
+    function editorConfiguration(id) {
+        return { type, request: 'attach', name: `${title}: Debug current file on ${product.machines[id].label} (${ASSEMBLER})`,
+                 sdkVersion: outdated.CONFIG_VERSION, currentFile: id };
     }
 
     // A cold boot, stopped at the ROM's first instruction, on the machine the app runs.
@@ -325,7 +326,7 @@ function debuggerExtension(product) {
         // editor, on a machine it names.
         provideDebugConfigurations() {
             const id = machineForEditor() || editorMachineIds()[0] || Object.keys(product.machines)[0];
-            return dynamicConfigurations().filter(c => c.currentFile === id);
+            return [editorConfiguration(id)];
         },
         async resolveDebugConfiguration(folder, config) {
             // F5 without a launch.json: debug the file in the editor when its
@@ -337,7 +338,7 @@ function debuggerExtension(product) {
                 return undefined;
             }
             const machine = bare && machineForEditor();
-            if (machine) config = dynamicConfigurations().find(c => c.currentFile === machine);
+            if (machine) config = editorConfiguration(machine);
             else if (bare) {
                 const pick = await vscode.window.showQuickPick(
                     dynamicConfigurations(true).map(c => ({ label: c.name.replace(`${title}: `, ''), config: c })),
