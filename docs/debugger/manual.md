@@ -13,6 +13,8 @@ commented source.
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
 
+Programs are in assembly language, or, for the PC-1600's Z80, in C ([Debug a C program](#111-debug-a-c-program)).
+
 The extension is part of [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK) and brings the SDK's shared parts with it:
 the assembler Calc-U-Asm, the include files that name the ROM's routines, the commented ROM sources and the project
 templates. Other manuals cover the tools around it:
@@ -78,7 +80,8 @@ templates. Other manuals cover the tools around it:
   [43 Why a debug session writes no files](#43-why-a-debug-session-writes-no-files) ·
   [44 Why a key click gets lost between two steps](#44-why-a-key-click-gets-lost-between-two-steps) ·
   [45 Why a project keeps its files in one folder](#45-why-a-project-keeps-its-files-in-one-folder) ·
-  [46 Why ROM addresses come from the include](#46-why-rom-addresses-come-from-the-include)
+  [46 Why ROM addresses come from the include](#46-why-rom-addresses-come-from-the-include) ·
+  [47 Why a C variable can be unavailable](#47-why-a-c-variable-can-be-unavailable)
 - Appendices.
   [A Troubleshooting](#a-troubleshooting) ·
   [B Words used in this manual](#b-words-used-in-this-manual)
@@ -835,6 +838,37 @@ Rename `main.asm` as you like. In a ROM extension, rename it in `.calcu/debug.*`
 
 The project folder doesn't depend on where the SDK is. Put it under version control as it is.
 
+#### 11.1 Debug a C program
+
+The debugger takes C programs for the PC-1600 that are compiled with [SDCC](https://sdcc.sourceforge.net) and built by
+a Makefile on [pc1600-sdk](https://github.com/spellbound42/pc1600-sdk), a C library for the PC-1600. It runs on macOS and
+Linux. The tested version of SDCC is 4.6.0.
+
+1. Install SDCC and `make`. On macOS, `brew install sdcc` installs SDCC, and Apple's command line tools have `make`.
+2. Clone pc1600-sdk into a folder without spaces in its path.
+3. If you start a new program, run **Calc-U-1600: Create Debug Project…** and choose **PC-1600 program in C**. The
+   first time, VS Code asks for the folder of pc1600-sdk and remembers it in the setting `c1600.pc1600SdkPath`.
+   If you have a program already, open its folder.
+4. Open one of the program's `.c` files and press **F5**. If the Makefile links several programs, choose one.
+
+The program stops in `main`. Breakpoints, steps, **Variables** and **Watch** now work in C: a struct, an array or a
+pointer unfolds, and the **Call Stack** shows the C functions. Double-click a variable to change it.
+
+After an edit, press **Restart** (`Cmd+Shift+F5` / `Ctrl+Shift+F5`). It saves the project's files, builds again and
+starts the program from the beginning. SDCC's errors show in the Problems view, and the session goes on with the old
+program.
+
+If a variable shows `<not available here>`, step to the next line, or see [Why a C variable can be
+unavailable](#47-why-a-c-variable-can-be-unavailable).
+
+If the program needs a memory module or a disk, put a preset into the Makefile's folder: `.calcu/debug.pc1600`, or one
+with the program's name, such as `FBD.pc1600` ([A preset beside the source](#182-advanced-a-preset-beside-the-source)).
+A program at 8000H to BFFFH needs one with a memory module in slot 1, for example `slot-1: { name: CE-161 }`. The
+debugger takes such a program to be in bank 0, the extension memory S0. If it's in another bank, name that one as
+`bank` in the `program` block of a launch configuration ([Launch configurations](#34-launch-configurations)).
+
+To debug the same code that runs on the real calculator, set `c1600.cBuild` to `shipping` ([Settings](#33-settings)).
+
 ### 12 Choose the machine a program runs on
 
 The source's `.machine` line names the models the program runs on. F5 offers those models, and only those:
@@ -1296,6 +1330,8 @@ wrote. On an error it writes nothing.
   `0xHHHH`.
 - A condition that can't be worked out stops, and the Debug Console says why.
 - Registers can't be watched with a data breakpoint: use a conditional breakpoint.
+- In a C source, conditions and log messages are C expressions ([C expressions](#301-c-expressions)). A data breakpoint
+  on a variable covers all its bytes; a variable in a register can't be watched.
 
 ### 29 Registers and memory
 
@@ -1318,6 +1354,11 @@ While the machine is stopped:
 | Z80 | `AF`, `BC`, `DE`, `HL`, `IX`, `IY`, `SP`, `PC`, `AF'`, `BC'`, `DE'`, `HL'`, `I`, `R`, `IM`, `IFF1`, `IFF2`; halves `A` … `L`, `IXH`, `IXL`, `IYH`, `IYL` | `C`, `N`, `PV`, `H`, `Z`, `S` |
 
 On the PC-1600, the **Call Stack** has one thread per CPU: `Z80 (SC7852)` and `LH5803`.
+
+In a C program, **Variables** has the groups **Locals** and **Globals** above the registers, for each function on the
+**Call Stack**. The stack shows the calling functions up to `main` instead of the last instructions. When the program
+stops in the ROM or in the library, the first entry is that instruction, and the C functions that led there follow.
+**Step Into** passes over code without a C source, and **Step Out** runs to the calling C function.
 
 ### 30 Expressions and the Debug Console
 
@@ -1348,6 +1389,23 @@ ADDR is an expression; `$pc` is the current PC. `asm` writes RAM only and refuse
 `bank=` before or after ADDR names the Z80's page bank; on the LH5801 and LH5803, `me=`, `pu=` and `pv=`.
 `cpu=z80u` assembles the Z80's undocumented instructions.
 
+#### 30.1 C expressions
+
+In a C program, expressions are C:
+
+| Element | Syntax |
+|---|---|
+| Numbers | `42`, `0x2A`, `1.5`, `'A'` |
+| Variables | locals and arguments of the selected function, its `static` variables, the globals |
+| Parts | `point.x`, `p->x`, `parts[2]`, `*p`, `&point` |
+| Functions | a function's name is its address |
+| Operators | `! ~ - +`, `* / %`, `+ -`, `<< >>`, `< <= > >=`, `== !=`, `&`, `^`, `\|`, `&&`, `\|\|`, parentheses |
+
+Casts, `sizeof`, function calls, assignments and macros don't work. The app evaluates an expression as a whole, in its
+own syntax above, when it starts with memory such as `[0xF000]` or holds a name that C doesn't know, such as `hl`.
+
+A `char` shows its number and character, `65 'A'`; a `char` array or pointer also shows its text.
+
 ### 31 Edit and continue
 
 During a session started with F5 on a source, an edit goes into the running machine in place. RAM, registers and the
@@ -1360,6 +1418,7 @@ stack stay as they are.
 - **Moved labels:** if an edit moves labels, the Debug Console says from which label on. Return addresses on the
   stack and addresses your program stored in RAM still point to the old places. With `movedLabels: refuse` such an
   edit is refused. **Restart** starts cleanly.
+- **C programs:** an edit has no effect until **Restart**.
 - **Where:** only into RAM. A program in a ROM module (a ROM extension) is rebuilt with **Restart**.
 - **Status:** the status bar says *Applied main.asm*, with the new PC when it moved. A refusal while saving shows as a
   warning *Not applied: …*; while typing, in the status bar.
@@ -1385,7 +1444,7 @@ includes it. The check reads open editors first, so it sees what is on the scree
 ### 33 Settings
 
 Open VS Code's settings (`Cmd+,` / `Ctrl+,`) and search for `c1403` or `c1600`; [Change a
-setting](#6-change-a-setting) has the steps. Each setting exists for both apps.
+setting](#6-change-a-setting) has the steps. The settings with `…` exist for both apps.
 [Where VS Code keeps settings](#7-where-vs-code-keeps-settings) names the files.
 
 | Setting | Default | Values |
@@ -1397,6 +1456,9 @@ setting](#6-change-a-setting) has the steps. Each setting exists for both apps.
 | `….romSources` | none | more folders of ROM sources; `~` is your home folder |
 | `….romListings` | none | debug info (`.dbg.json`) of ROM code, loaded into every session |
 | `….romSymbols` | none | symbol tables (`.SYMBOLS:`, as `cuasm --sym` writes) loaded into every session |
+| `c1600.sdccPath` | none | SDCC for C programs: the `sdcc` program or its folder. Without it, the one on the `PATH`, in `/opt/homebrew/bin` or in `/usr/local/bin` |
+| `c1600.pc1600SdkPath` | none | the checkout of pc1600-sdk. New C projects use it, and `make` gets it as `PC1600_SDK` |
+| `c1600.cBuild` | `variables` | `variables`: keep C variables in memory, where the debugger can show them; `shipping`: the same code as the Makefile's own build ([Why a C variable can be unavailable](#47-why-a-c-variable-can-be-unavailable)) |
 
 Two settings of earlier versions are gone. `includeDirs` has no effect. `liveApply` no longer has the value `manual`:
 any value but `onEdit` works as `onSave`.
@@ -1418,11 +1480,20 @@ extension:
 |---|---|
 | `type` | `c1403` or `c1600` |
 | `sdkVersion` | the format of the configuration, written by the extension; a missing or older one is offered for deleting |
-| `currentFile` | debug the `.asm` in the editor on this model: `pc1403h`, `pc1403`, `pc1401`, `pc1402`; `pc1600`, `pc1500a`, `pc1500` |
-| `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart |
+| `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`; `pc1600`, `pc1500a`, `pc1500` |
+| `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart. `{"compiler": "sdcc", "makefile": …}`: build a C program |
 | `buildTask` | the name of a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if not the `port` setting |
 | `romSources` | more folders of ROM sources, added to the setting's |
+
+In `build` of a C program:
+
+| Key | Value |
+|---|---|
+| `compiler` | `sdcc` |
+| `makefile` | the program's Makefile |
+| `target` | the program's name, as in `<target>.ihx`, when the Makefile links several; without it, VS Code asks |
+| `variant` | `variables` or `shipping`, instead of the setting `c1600.cBuild` |
 
 The other keys go to the app. They are the keys of a preset's `debug:` block:
 
@@ -1538,11 +1609,12 @@ them to every session:
 |---|---|---|
 | Calc-U-1403 | **PC-1403H program** | SC61860 code at &8030 that shows HELLO, WORLD! until a key is pressed |
 | Calc-U-1600 | **PC-1600 program** | Z80 code at C0C5H that shows HELLO, WORLD! until a key is pressed |
+| Calc-U-1600 | **PC-1600 program in C** | Z80 code at D000H that shows HELLO, WORLD! until a key is pressed: `main.c`, a `Makefile`, and in the workspace's `.vscode/` the files that tell Microsoft's C/C++ extension about SDCC |
 | Calc-U-1600 | **PC-1500A program** | LH5801 code at &7C01 that shows HELLO, WORLD! until a key is pressed |
 | Calc-U-1600 | **PC-1600 ROM extension** | a ROM module in page 1, bank 6 of the 60-pin bus, called by the ROM at power-on |
 | Calc-U-1600 | **PC-1500 ROM extension** | `RENUM`, a new BASIC command, in a ROM at &8800 on the bus |
 
-Each `main.asm` starts with a header that explains the program. The templates are in the SDK's
+Each `main.asm` or `main.c` starts with a header that explains the program. The templates are in the SDK's
 `machines/*/templates/`.
 
 ### 39 install.sh
@@ -1579,23 +1651,24 @@ It needs `sh`, `curl`, `git` and `python3`, on macOS or Linux; on Windows, WSL.
 ### 40 tools/check
 
 ```text
-tools/check [sources] [templates] [includes] [wasm] [--dumps DIR ...]
+tools/check [sources] [templates] [includes] [wasm] [c] [--dumps DIR ...]
 ```
 
-Without a part named, it checks all four. It exits with status 1 on any failure.
+Without a part named, it checks all five. It exits with status 1 on any failure.
 
 | Part | Checks |
 |---|---|
 | `sources` | every ROM source reassembles to the image whose MD5 its header names, and that image is the dump, where the dump is found |
-| `templates` | every template assembles with the includes, as the extension does |
+| `templates` | every assembly template assembles with the includes, as the extension does |
 | `includes` | `machines/*/include/` is Calc-U-Asm's built-in copy, and every name in it has its value in the ROM sources it covers |
 | `wasm` | the extension's assembler writes the same files as `toolchain/bin/cuasm`; skipped without `node` |
+| `c` | the extension reads what SDCC wrote for a sample program correctly; needs no SDCC; skipped without `node` |
 
 It looks for the dump repositories (PC-1403-ROM, PC-1500-ROM, PC-1600-ROM) in this order: the folders of `--dumps`,
 the folders in `$CALCU_ROM_DUMPS` (separated by `:`), beside the SDK, then in `../../sharp/*/` from the SDK. It says
 which it didn't find.
 
-It needs `python3` and `toolchain/` from `./install.sh`, and `node` for the `wasm` part.
+It needs `python3` and `toolchain/` from `./install.sh`, and `node` for the `wasm` and `c` parts.
 
 ### 41 Messages
 
@@ -1615,6 +1688,13 @@ Messages from the extension:
 | `Deleted …` | the answer to **Delete**: the entries are gone from every place the question named |
 | `Could not delete …` | VS Code couldn't write the file: save or close it if it is open with changes, then press **F5** again |
 | `Open a folder first (File ▸ Open Folder…): the project is made in it.` | *Create Debug Project…* without a folder |
+| `Build: make: <n> error(s); see the Problems view` | the C program doesn't compile. On F5 no session starts; on Restart the session goes on with the old program |
+| `<name>: the build that keeps the variables in memory does not fit (code to …, data from …). …` | the program is too large for the `variables` build: the session runs the `shipping` code |
+| `SDCC not found. …`, `No sdcc at <path> …` | SDCC isn't installed, or `c1600.sdccPath` names the wrong folder |
+| `No Makefile for <file>, in its folder or above it: …` | a `.c` file without a Makefile between it and the workspace folder |
+| `<Makefile> links no .ihx file with sdcc` | the Makefile isn't one for pc1600-sdk |
+| `C programs can be debugged on macOS and Linux only` | VS Code runs on Windows |
+| `<path> is no checkout of pc1600-sdk: it has no sdk/mk/pc1600.mk` | the wrong folder was chosen in *Create Debug Project…* |
 | `No task named "<name>"` | `buildTask` names no task |
 | `cuasm-wasm not found (looked in …): run the SDK's ./install.sh` | a clone of the SDK without `toolchain/wasm/` |
 
@@ -1685,6 +1765,9 @@ you typed, and edit and continue would need to rebuild it on every save. With th
 machine runs is always what the editor shows, saved or not, and the project folder stays as clean as you left it.
 
 Files are for the places that need them: a real calculator, or a ROM module that the emulator reads at power-on.
+A C program is the other exception: `make` builds it as it does in a terminal, from saved files into the project's
+`build/` folder. The debugger's own build goes into a folder of the extension, never into the project.
+
 The build task writes them when you ask, and a ROM extension's preset names them, so its sessions do write
 `main.bin` and `main.dbg.json`.
 
@@ -1720,6 +1803,27 @@ A name also carries more than its number. Hover it and you see the ROM's comment
 routine. On the PC-1500, `PC1500.inc` holds only the names whose addresses agree in all three ROM revisions, so a
 program that uses it runs on every PC-1500. A `SHOWTEXT = 0x1D58` in your own source throws all of that away, and
 nobody notices when the address is wrong for one revision.
+
+### 47 Why a C variable can be unavailable
+
+SDCC keeps a local variable in a register when it can. The register holds the variable for a few instructions, and
+then something else. SDCC's debug information names one register per variable for the whole function, and at many
+places that register has another value. The debugger doesn't show a number it can't vouch for: it reads the places
+where a variable is live from SDCC's annotated assembly, and everywhere else shows `<not available here>`. In a function
+further down the **Call Stack**, the registers have been used by the functions it called, so its register variables
+are unavailable too.
+
+For this reason a debug session doesn't run the program as `make` builds it. The default build, `variables`, declares
+every `char`, `int` and `long` as `volatile`, which makes SDCC keep them in memory. Pointers can still be in
+registers. The price is code that is larger and slower, between 2 and 18 % larger in the programs we measured. A fault
+that depends on timing can look different in it.
+
+A program that fills its memory may not fit then. The debugger compares the end of the code with the start of the
+data, and takes the `shipping` build if they overlap. That build has the same code as `make`'s, byte for byte, so it's
+also the one to choose for a fault that only the real program shows.
+
+Both builds start from values that mean nothing: a local variable has the memory's old content until the program
+assigns it.
 
 ## Appendices
 
@@ -1981,6 +2085,9 @@ Debugger** in the Extensions view, reload the window and install the `.vsix` aga
 | Breakpoints can't be set (grey dots) in an `.asm` | Another extension took `.asm` files: click the language in the status bar and choose **cuasm**, or set `"debug.allowBreakpointsEverywhere": true` |
 | An `.include` isn't found | The file isn't beside the source: move it into the project's folder ([Keep a program in several files](#14-keep-a-program-in-several-files)). `c1403.includeDirs` and `c1600.includeDirs` no longer have an effect |
 | A source gets no error marks at all | It names no `.cpu` or `.machine`: add them ([Machines](#25-machines)) |
+| A C variable shows `<not available here>` | It's in a register that has another value at this line: step on, or see [Why a C variable can be unavailable](#47-why-a-c-variable-can-be-unavailable) |
+| An edit of a `.c` file has no effect | C programs have no edit and continue: press **Restart** |
+| SDCC's keywords (`__at`, `__naked`) have red marks in a C source | Microsoft's C/C++ extension doesn't know them: copy `.vscode/c_cpp_properties.json` and `.vscode/sdcc-keywords.h` from a new C project |
 | A key click on the calculator does nothing while stepping | The ROM didn't scan: step over the call that reads the key, then click ([Why a key click gets lost](#44-why-a-key-click-gets-lost-between-two-steps)) |
 | Stepping into the ROM shows a short file named like `C00E.asm` | No ROM source covers that code: the extension disassembled it on the spot ([ROM sources](#37-rom-sources)) |
 
@@ -2009,6 +2116,7 @@ Debugger** in the Extensions view, reload the window and install the `.vsix` aga
 | ROM extension | code in a ROM module on the 60-pin bus, which the calculator's ROM calls |
 | ROM source | the commented disassembly of a ROM, which VS Code shows when you step into the ROM |
 | Run and Debug | the view at the left with the registers, the call stack and the breakpoints |
+| SDCC | a C compiler for small processors, among them the Z80 |
 | session | the time from **F5** to **Shift+F5**, during which VS Code is attached to the app |
 | user settings | the `settings.json` that holds for every folder you open |
 | `.vsix` | the file an extension comes in, when it isn't from the Marketplace |

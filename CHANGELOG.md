@@ -2,6 +2,8 @@
 
 ## [1.1.0] - work in progress
 
+- **Debugger:** debugs C programs for the PC-1600 (SDCC, pc1600-sdk) in their C source, with a project template.
+
 ## [1.0.0] - 2026-12-14
 
 - **Protocol versions 1.0:** the debugger and the Testkit need debug protocol and harness protocol 1.0. **Breaking:**

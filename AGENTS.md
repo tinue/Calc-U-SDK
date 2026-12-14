@@ -53,5 +53,8 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
   The extension assembles with the same cuasm in WebAssembly (`toolchain/wasm`), which writes the same files.
 - Run and debug in Calc-U with the VS Code extension (`vscode/calcu-debug`); test from pytest with `calcu-testkit`
   (`python/`, manual in `docs/testkit/manual.md`).
+- C programs for the PC-1600 (SDCC, pc1600-sdk, a Makefile on its `sdk/mk/pc1600.mk`): the extension builds and debugs
+  them (`docs/debugger/manual.md`, "Debug a C program"). Their ROM names come from pc1600-sdk's headers, not from
+  `PC1600.inc`. The debugger's `variables` build is not the shipping code: measure size and time on `make`'s.
 - Machine facts (memory maps, I/O, timing) come from the hardware references PC-1403-Ref and PC-1600-Ref; don't
   invent them.
