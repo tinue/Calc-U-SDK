@@ -848,9 +848,11 @@ The source's `.machine` line names the models the program runs on. F5 offers tho
 2. Press **F5**. With one model, the session starts at once. With several, VS Code asks which one, unless the project
    has a preset for exactly one of them ([Project presets](#35-project-presets)).
 
-To pick the machine yourself, run **Debug: Select and Start Debugging** from the Command Palette, choose
-**Calc-U-1403…** or **Calc-U-1600…**, then the entry for the model, for example *Calc-U-1403: Debug current file on
-PC-1401 (cuasm)*.
+To choose among these models yourself, also where a project preset or a `launch.json` decides for **F5**, run
+**Debug: Select and Start Debugging** from the Command Palette, choose **Calc-U-1403…** or **Calc-U-1600…**, then the
+entry for the model, for example *Calc-U-1403: Debug current file on PC-1401 (cuasm)*. This list has only the models
+in `.machine` too. To run the program on another model, add it to `.machine` first. A source without `.machine` gets
+every model.
 
 A session keeps the machine it started on until you stop it with **Shift+F5**, even after the program has ended.
 **Restart** in the Debug toolbar loads the program on that machine again, whatever
