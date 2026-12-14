@@ -46,7 +46,7 @@ const ASSEMBLER = 'cuasm';
 // The version of the debug protocol this extension needs, of both apps
 // (Calc-U docs/DAP.md, "Protocol version"): the app's has the same major and
 // at least this minor.
-const DAP_VERSION = '0.9';
+const DAP_VERSION = '1.0';
 
 // Which side to update when the app's protocol version does not fit: 'app',
 // 'sdk', or undefined when it fits. An app that names none is too old.

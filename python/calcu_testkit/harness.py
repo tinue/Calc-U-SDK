@@ -45,7 +45,7 @@ APP_ENV = {product: "CALCU_APP_" + product[1:] for product in APPS}
 MIN_VERSIONS = {"c1600": "1.0.0", "c1403": "0.2.0"}
 # The version of the harness protocol the kit needs (Calc-U docs/formats/harness.md, "Protocol
 # version"): the harness's has the same major and at least this minor.
-HARNESS_VERSION = "0.9"
+HARNESS_VERSION = "1.0"
 
 
 class HarnessNotFound(RuntimeError):
