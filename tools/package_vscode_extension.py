@@ -29,6 +29,8 @@ CONTENT_TYPES = {
     ".txt": "text/plain",
     ".asm": "text/plain",
     ".inc": "text/plain",
+    ".c": "text/plain",
+    ".h": "text/plain",
     ".vsixmanifest": "text/xml",
     ".wasm": "application/wasm",
 }
@@ -100,6 +102,9 @@ def main(out):
     types = "".join(
         f'<Default Extension="{e}" ContentType="{CONTENT_TYPES.get(e, "application/octet-stream")}"/>'
         for e in exts if e
+    ) + "".join(  # a file without an extension (a Makefile, a gitignore) is named itself
+        f'<Override PartName={quoteattr("/extension/" + p.replace(os.sep, "/"))} ContentType="text/plain"/>'
+        for p in names if not os.path.splitext(p)[1]
     )
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml",

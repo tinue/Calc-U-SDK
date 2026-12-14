@@ -1,0 +1,24 @@
+{
+  "scopeName": "source.sdcc.injection",
+  "injectionSelector": "L:source.c -comment -string, L:source.cpp -comment -string",
+  "patterns": [
+    {
+      "begin": "\\b__asm\\b(?!__)",
+      "end": "\\b__endasm\\b",
+      "beginCaptures": { "0": { "name": "keyword.other.asm.sdcc" } },
+      "endCaptures": { "0": { "name": "keyword.other.asm.sdcc" } },
+      "contentName": "meta.embedded.block.asm.sdcc",
+      "patterns": [
+        { "match": ";.*$", "name": "comment.line.semicolon.sdcc" },
+        { "match": "^\\s*[\\w.]+\\$?::?", "name": "entity.name.label.sdcc" },
+        { "match": "^\\s*(\\.[a-z]+)\\b", "name": "keyword.control.directive.sdcc" },
+        { "match": "^\\s*[a-z]+\\b", "name": "keyword.other.mnemonic.sdcc" },
+        { "match": "#?\\b(0[xX][0-9A-Fa-f]+|\\d+)\\b(?!\\$)", "name": "constant.numeric.sdcc" }
+      ]
+    },
+    {
+      "match": "\\b__(sfr|sfr16|sfr32|at|naked|critical|interrupt|banked|nonbanked|reentrant|sdcccall|smallc|raisonance|cosmic|z88dk_fastcall|z88dk_callee|preserves_regs|data|xdata|code|using)\\b",
+      "name": "storage.modifier.sdcc"
+    }
+  ]
+}

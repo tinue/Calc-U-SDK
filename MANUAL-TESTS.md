@@ -148,6 +148,16 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   Registers; a project preset with `debug: { listings: [{ path: …, cpu: z80, bank: 3 }] }`; one with `source:` in
   `program`. Expected: AF, PC, IFF1 / A, X, PU and the flags C, Z, PV; `bank: 3` refused (3a or 3b); `source`
   refused.
+- [ ] **A C program.** Setup: SDCC, a checkout of pc1600-sdk, Calc-U-1600 with the debug server on. Steps: *Create
+  Debug Project…* ▸ **PC-1600 program in C**, name the checkout; F5 in `main.c`; step; change the text, *Restart*; write
+  `key = nope;`, *Restart*. Expected: stops in `main`; `key` shows under Locals; the new text shows; "Undefined
+  identifier 'nope'" in the Problems view, and the session goes on.
+- [ ] **C programs of pc1600-sdk.** Steps: F5 in `projects/fbrowse/main.c`, choose FB; again, choose FBD, with a preset
+  `FBD.pc1600` that has a CE-161 in slot 1. Expected: for FB the message that the `variables` build does not fit, and the
+  session runs; FBD stops in `main`; `git status` in pc1600-sdk shows no change.
+- [ ] **SDCC 4.2.0.** Setup: Ubuntu 24.04's `sdcc`. Steps: `tools/c-debugging/emulator-test.js <pc1600-sdk> <calcu>`.
+  Expected: 0 failures, or only register variables that are not available.
+- [ ] **Microsoft's C/C++ extension.** Steps: install it, open the C project's `main.c`. Expected: no red marks.
 
 ## Calc-U-1403
 
