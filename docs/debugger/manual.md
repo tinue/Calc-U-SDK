@@ -178,7 +178,7 @@ with **Developer: Reload Window**).
 In a terminal, this does the same as steps 3 and 4. Put in the version you downloaded:
 
 ```sh
-code --install-extension calcu-debug-0.9.6.vsix
+code --install-extension calcu-debug-1.0.0.vsix
 ```
 
 `Calc-U-SDK-<version>.zip` on the same page holds the SDK's files without programs: the ROM sources and includes to
@@ -232,7 +232,7 @@ code --uninstall-extension calcu1600.calcu1600-debug
    ([Open a folder and trust it](#52-open-a-folder-and-trust-it)).
 2. Choose **View ▸ Command Palette…** and type `Calc-U`. The list shows **Calc-U-1403: Create Debug Project…** and
    **Calc-U-1600: Create Debug Project…**. Press **Esc** to close it.
-3. Route B only: `toolchain/bin/cuasm --version` prints the version, for example `cuasm 0.9.3`.
+3. Route B only: `toolchain/bin/cuasm --version` prints the version, for example `cuasm 1.0.0`.
 
 If one of these is different, go to [Troubleshooting](#a-troubleshooting).
 
@@ -734,7 +734,7 @@ Both routes of the [installation](#13-the-extension) end with VS Code unpacking 
 
 | File | Change |
 |---|---|
-| `calcu.calcu-debug-<version>/` in the extensions folder | added: the extension, with the assembler, the includes, the templates, the ROM sources and the clean-start presets (27 MB) |
+| `calcu.calcu-debug-<version>/` in the extensions folder | added: the extension, with the assembler, the includes, the templates, the ROM sources and the clean-start presets (31 MB) |
 | `extensions.json` in the extensions folder | modified: VS Code adds the extension to its list |
 
 The commands, the key bindings, the defaults of the settings and the **cuasm** language come from the `package.json`
@@ -1331,7 +1331,7 @@ expressions:
 | Memory | `[addr]` a byte; `w[addr]` a word, in the CPU's byte order; `#[addr]` a byte of the second space (the PC-1403's internal RAM, the LH5801's and LH5803's ME1) |
 | Operators | as in C: `! ~ - +`, `* / %`, `+ -`, `<< >>`, `< <= > >=`, `== !=`, `&`, `^`, `\|`, `&&`, `\|\|`, parentheses |
 
-A value from 0 to FFFF shows as `HH (n)` or `HHHH (n)`, for example `41 (65)`.
+A value from 0 to FFFF shows as `0xHH (n)` or `0xHHHH (n)`, for example `0x41 (65)`.
 
 The Debug Console also assembles into memory while the machine is stopped:
 
@@ -1443,11 +1443,11 @@ In `program`:
 | `bin` | the program's bytes (required) |
 | `listing` | its debug info, the `.dbg.json` that `cuasm --debug` writes |
 | `address` | the load address of headerless code: a number, or text such as `"&8030"`; default: the listing's lowest address |
-| `entry` | where it starts: an address or a label; default: the load address |
+| `entry` | where it starts: an address or a label; default: the start address in the file's header (`c1600`), else a label `ENTRY` in the program, else the load address |
 | `after` | `none` (default): load only; `call`: type its `CALL` and run it; `stopOnEntry`: the same, stopping at the entry |
-| `cleanStart` | `true` (default): apply `preset`, or the model's startup preset, before each load |
+| `cleanStart` | `true` (default): before each load, apply `preset`, else the model's startup preset, else do a cold boot |
 | `symbols` | symbol tables |
-| `bank` | `c1403` only: the ROM bank 08 to 0B at 4000-7FFF |
+| `cpu`, `bank`, `me`, `pu`, `pv` | `c1600` only: the CPU and the bank the code is in, as in the [settings](#33-settings) |
 
 A source without `.entry` is only loaded, whatever `after` says, unless the configuration gives `command`.
 
@@ -1552,7 +1552,7 @@ Each `main.asm` starts with a header that explains the program. The templates ar
 | Option | Does |
 |---|---|
 | none | all three steps below |
-| `--force` | rebuild `cuasm` even when it is up to date |
+| `--force` | install both assemblers of step 2 again, even when they are up to date |
 | `--tools-only` | step 2 only |
 
 1. **Apps.** It reports the Calc-U apps it finds, with their versions, and warns about one older than the extension
@@ -1565,7 +1565,7 @@ Each `main.asm` starts with a header that explains the program. The templates ar
    against its pinned SHA-256. It downloads the extension's WebAssembly assembler into `toolchain/wasm/`, checked
    the same way, and copies the licences to `toolchain/licenses/`.
 3. **VS Code.** It packages the extension into `toolchain/vsix/` and installs it with the editor's
-   `--install-extension`, into VS Code or VSCodium, also as a Flatpak; [1.2](#12-vs-code) says which editor it
+   `--install-extension`, into VS Code or VSCodium, also as a Flatpak; [1.3](#13-the-extension) says which editor it
    takes, and `CALCU_CODE` names another. Without an editor it skips this step and says how to fix it.
    `tools/install_vscode_extension.sh` does this step alone.
 
@@ -1604,8 +1604,8 @@ Messages from the extension:
 | `Build: <file>: <n> error(s); see the Problems view` | the source doesn't assemble. On F5 no session starts; on Restart the session goes on with the old program |
 | `<file> is for the PC-1500A; Calc-U-1403 debugs it on the PC-1403H, …` | the source's `.machine` names no model of this app |
 | `Open the .asm file to debug in the editor first.` | F5 or a *Debug current file* configuration without a source in the editor |
-| `Calc-U-1600 <version> names no debug protocol version; this extension needs 0.9. Update the app …` | the app is too old; the session ends |
-| `Calc-U-1600 <version> speaks debug protocol <n>; this extension needs 0.9. Update …` | the app and the extension don't fit together; the session ends. The message names the one to update |
+| `Calc-U-1600 <version> names no debug protocol version; this extension needs 1.0. Update the app …` | the app is too old; the session ends |
+| `Calc-U-1600 <version> speaks debug protocol <n>; this extension needs 1.0. Update …` | the app and the extension don't fit together; the session ends. The message names the one to update |
 | `Calc-U-1600 did not say its version: it is older than 1.0.0, …` | an app from before version 1.0.0 (Calc-U-1403: 0.2.0) |
 | `Calc-U-1600 <version> reads presets of format <n>; the extension's presets and templates are format 2.` | the app and the extension come from different releases |
 | `Not applied: <why>` | an edit was refused ([Edit and continue](#31-edit-and-continue)) |
@@ -1802,7 +1802,7 @@ Put in the version of your `.vsix`:
 ```sh
 mkdir -p ~/calcu-clean/projects
 code --user-data-dir ~/calcu-clean/data --extensions-dir ~/calcu-clean/extensions \
-     --install-extension ~/Downloads/calcu-debug-0.9.6.vsix
+     --install-extension ~/Downloads/calcu-debug-1.0.0.vsix
 code --user-data-dir ~/calcu-clean/data --extensions-dir ~/calcu-clean/extensions \
      ~/calcu-clean/projects
 ```
@@ -1963,9 +1963,8 @@ Debugger** in the Extensions view, reload the window and install the `.vsix` aga
 | **F5** asks **Select debugger** | Normal on the first **F5** of each source: choose *Calc-U-1403* for the PC-14xx, *Calc-U-1600* for the PC-1500 and PC-1600. If it offers other debuggers only, open the `.asm` in the editor first, and check that the folder is trusted |
 | **F5** starts the wrong program, the wrong model or another debugger | There is a `launch.json` in the folder, or a `"launch"` block in your user settings: remove it, or start *Debug current file* by name ([What a launch configuration is](#8-what-a-launch-configuration-is)) |
 | `… was made by an older Calc-U SDK and no longer works. Delete, …?` | Old launch configuration: choose **Delete**, then make the project again; your `.asm` files stay |
-
-| `… this extension needs 0.9. Update the app …` | Old app: install the current one from [calc-u.org](https://calc-u.org) |
-| `… this extension needs 0.9. Update the Calc-U SDK.` | Old extension: install the current one ([Update](#23-update-or-uninstall)) |
+| `… this extension needs 1.0. Update the app …` | Old app: install the current one from [calc-u.org](https://calc-u.org) |
+| `… this extension needs 1.0. Update the Calc-U SDK.` | Old extension: install the current one ([Update](#23-update-or-uninstall)) |
 | `Build: main.asm: 1 error; see the Problems view` | The source doesn't assemble: fix the errors the Problems view lists |
 | `<file> is for the PC-1500A; Calc-U-1403 debugs it on …` | Wrong answer to **Select debugger**: press **F5** again and choose the other app; check `.cpu` and `.machine` |
 | After a change to `.machine`, the program runs on the old model and fails | The session keeps its machine: press **Shift+F5**, then **F5** ([Choose the machine](#12-choose-the-machine-a-program-runs-on)) |

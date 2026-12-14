@@ -656,7 +656,7 @@ A read runs the collected steps first, then returns its result.
 |---|---|
 | `run()` | the replies of all steps sent so far; a read without a result |
 | `send(line)` | the result of a harness command, e.g. `send("c1600 serial rs232c report")["sent"]` |
-| `wait_for(text, timeout=60)` | the machine, once a screen line holds the text; for a screen that passes without the machine settling, such as a title during a `WAIT` |
+| `wait_for(text, timeout=60, step=0.25)` | the machine, once a screen line holds the text or matches `/regex/`, checked every `step` seconds of machine time; for a screen that passes without the machine settling, such as a title during a `WAIT` |
 | `lcd` | the screen's text lines; `[]` while the display is off |
 | `indicators` | the names of the screen's indicators that are on: `RUN`, `PRO`, `SHIFT`, … |
 | `display()` | the screen's dots or segments, e.g. 156 × 32 dots on the PC-1600 |
@@ -666,7 +666,7 @@ A read runs the collected steps first, then returns its result.
 | `expect_memory(target, space, address, values, …)` | raises `MachineError` unless the bytes match |
 | `registers(target)` | the registers by name, as numbers; names as the CPU manuals write them (`PC`, `AF'`), looked up in any case |
 | `set_register(target, name, value)` | writes a register |
-| `run_to(target, address, timeout)` | runs until the CPU reaches the address and stays paused there; the seconds of machine time it took |
+| `run_to(target, address, timeout, bank=)` | runs until the CPU reaches the address, with `bank=` only in that bank, and stays paused there; the seconds of machine time it took |
 | `step(count=1, level="cpu")` | steps the paused machine; the run state (`paused`, `reason`, …) |
 | `resume()` | lets the paused machine run on; the run state |
 | `save_state(path)`, `restore_state(path)` | the whole machine (Calc-U-1600 only) |
@@ -911,8 +911,8 @@ shipped file and change it, or save one in the app (**Name & Save**) and copy it
 | `no harness for Calc-U-1600: set CALCU to a calcu program or CALCU_APP_1600 to the app, or install Calc-U-1600` | No app found: install it, or set `CALCU_APP_1600` ([Environment variables](#17-environment-variables)) |
 | `… did not answer within 30 s: an app without --serve? …` | The app is older than its `--serve`: install Calc-U-1600 1.0.0 or Calc-U-1403 0.2.0 or later |
 | `… has no about …: too old for the test kit` | The `calcu` build is too old: build a current Calc-U |
-| `… the test kit needs 0.9: update Calc-U` | The app or the `calcu` build is too old for the Testkit: install the current app, or build a current Calc-U |
-| `… the test kit needs 0.9: update the Calc-U SDK's test kit` | The Testkit is too old for the app: run `uv sync --upgrade-package calcu-testkit` in your test project |
+| `… the test kit needs 1.0: update Calc-U` | The app or the `calcu` build is too old for the Testkit: install the current app, or build a current Calc-U |
+| `… the test kit needs 1.0: update the Calc-U SDK's test kit` | The Testkit is too old for the app: run `uv sync --upgrade-package calcu-testkit` in your test project |
 | `expect <text>: Expected <text>; the display shows …` | The screen didn't show the text: read the screen in the message; a blinking character needs `/regex/` ([Steps](#19-steps)) |
 | `$<name>/…: no path name $<name>; the names: …` | Unknown path name: add it to `calcu_paths`, or set `CALCU_PATH_<NAME>` |
 | `$roms: the bundled files of … are not known; set CALCU_PATH_ROMS` | The app's data folder can't be found. An AppImage that can't be mounted names the reason in brackets: FUSE, which starting the AppImage needs too. Or set the variable to a copy of the folder |
