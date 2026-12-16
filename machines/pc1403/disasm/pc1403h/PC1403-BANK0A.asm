@@ -6110,7 +6110,7 @@ TAPE_STORE:
 ; $5B03 - Reads one byte from tape
 ; Two nibbles, each a start bit (TAPE_SYNC) and 4 data bits LSB first
 ; (TAPE_RDBIT). A bit is 1 when its sampling window sees 6 or more
-; rising edges (4 kHz: 7-8, 2 kHz: 3-4). The first nibble lands
+; rising edges (4 kHz: 7-8, 2 kHz: 4-5). The first nibble lands
 ; in A b0-3, so A is the byte as TAPE_WRBYTE was given it (program
 ; bytes and checksums come nibble-swapped).
 ;    Entry parameters: Xin on (5F b6, see TAPE_LEADER)
@@ -12430,7 +12430,7 @@ FDD_DIRCMD:
 	tsia  0x02                    ; 79F8  6602       b1?
 	jrzp  .ret_nc                 ; 79FA  3806
 	push                          ; 79FC  34
-	lia   0x49                    ; 79FD  0249       "I" at 1E (meaning unknown)
+	lia   0x49                    ; 79FD  0249       "I" at 1E: SET ...,"I" of the PC-1360
 	exam                          ; 79FF  DB
 	pop                           ; 7A00  5B
 .ret_nc:

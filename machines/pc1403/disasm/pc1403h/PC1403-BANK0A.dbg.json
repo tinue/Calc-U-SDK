@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.9.5",
+  "tool": "cuasm 1.0.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1403-BANK0A.asm", "md5": "42bdfe81d610f289dd25ed921bdecba9"}
+    {"id": 0, "path": "PC1403-BANK0A.asm", "md5": "d7f40fe1b7e1d3d3b69b5df93bee2096"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1403-BANK0A.bin", "start": 16384, "size": 16384, "md5": "c159568f047dfb8db9c7c3ce34dc6c79"}

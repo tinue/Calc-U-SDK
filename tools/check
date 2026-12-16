@@ -311,8 +311,9 @@ def equate(line):
 
 
 def source_symbols(path: Path):
-    """name -> value: its equates, its labels at the address of the next code line, and its entries into the
-    instruction above (`NAME = $ - 1`)."""
+    """name -> value: its equates, its labels at the address of the next code line, its entries into the
+    instruction above (`NAME = $ - 1`), and the labels of its debug info `X.dbg.json` (cuasm's own: also those
+    of data, whose lines carry no code bytes)."""
     syms, pending, end = {}, [], None
     for line in path.read_text(encoding="latin-1").splitlines():
         e = equate(line)
@@ -336,7 +337,12 @@ def source_symbols(path: Path):
         if a:
             for n in pending:
                 syms.setdefault(n, int(a.group(1), 16))
-        pending = []    # a label before a line without an address (data) stays unknown
+        pending = []    # a label before a line without an address (data): from the debug info below
+    dbg = path.with_suffix(".dbg.json")
+    if dbg.is_file():
+        for sym in json.loads(dbg.read_text()).get("symbols", []):
+            if sym.get("kind") == "label":
+                syms.setdefault(sym["name"], sym["value"])
     return syms
 
 

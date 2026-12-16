@@ -27,9 +27,10 @@ function stepInVerbose(session) {
 // listing), into the source's folder; nothing on an error. cuasm writes no
 // tape or header: `sde put <name>.asm` sends the source in the form its
 // `.machine` loads. Its diagnostics go to the
-// Problems view, also while typing. PC1403.inc comes from the SDK's
-// machines/pc1403/include/, the project has no copy.
-const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1401', 'pc1402', 'pc1403', 'pc1403h', 'pc1421'], cpus: ['sc61860'] });
+// Problems view, also while typing. PC1403.inc (and PC1401.inc, PC1421.inc,
+// PC1360.inc) come from the SDK's machines/<machine>/include/, the project
+// has no copy.
+const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1360', 'pc1401', 'pc1402', 'pc1403', 'pc1403h', 'pc1421'], cpus: ['sc61860'] });
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
@@ -47,7 +48,7 @@ const calcu1403 = debuggerExtension({
     sources: /\.asm$/i,
     cuasm: cuasm1403,
     commands: { stepInVerbose },
-    romMachines: ['pc1403'],
+    romMachines: ['pc1403', 'pc1401', 'pc1421', 'pc1360'],
     targets: [
         { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)' },
     ],

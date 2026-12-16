@@ -12,15 +12,10 @@ Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev r
 - **Long comments** in the generated sources and includes are not wrapped: some lines run past 200 characters
   (`PC-1500-A03.asm`, `PC1500.inc`).
 
-## ROM repositories
-
-- **`disasm/` in PC-1403-ROM, PC-1500-ROM and PC-1600-ROM** holds the same sources as `machines/*/disasm/` here.
-  Whether the ROM repositories keep their copy is to be decided.
-
 ## The extension
 
-- **The `.vsix` packs `machines/*/disasm`** with its `.dbg.json` files: 27 files, about 11 MB of the package's 31 MB
-  unpacked (6.5 MB packed). Without them the ROM sources still place their lines, by the addresses in their
+- **The `.vsix` packs `machines/*/disasm`** with its `.dbg.json` files: 47 sources, about 47 MB unpacked; the
+  package's size is to be measured. Without them the ROM sources still place their lines, by the addresses in their
   comments, but without tables and texts; whether to slim the package is open.
 
 ## Calc-U apps and the test kit

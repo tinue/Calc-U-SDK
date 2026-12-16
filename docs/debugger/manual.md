@@ -1230,6 +1230,16 @@ machines/pc1403/            PC-1403H and PC-1403, SC61860
   disasm/pc1403h/           the commented ROM: internal ROM and banks 08-0B
   include/                  PC1403.inc
   templates/                pc1403h-program
+machines/pc1401/            PC-1401 and PC-1402, SC61860
+  disasm/pc1401/            the commented ROM: internal ROM and BASIC ROM
+  include/                  PC1401.inc
+machines/pc1421/            PC-1421, SC61860
+  disasm/pc1421/            the commented ROM: internal ROM and BASIC ROM
+  include/                  PC1421.inc
+machines/pc1360/            PC-1360, SC61860
+  disasm/pc1360/            the commented ROM, version 5: internal ROM and banks 0-7
+  disasm/pc1360v2/          version 2: the banks that differ (its internal ROM and bank 6 are version 5's)
+  include/                  PC1360.inc
 machines/pc1500/            PC-1500 and PC-1500A, LH5801
   disasm/                   a01, a03, a04 (the ROM revisions), ce150, ce158
   include/                  PC1500.inc, PC1500-A01/A03/A04.inc, CE150.inc, CE158.inc
@@ -1570,6 +1580,8 @@ All of them are in the SDK's `machines/<machine>/include/` and built into cuasm.
 | File | Holds |
 |---|---|
 | `PC1403.inc` | the PC-1403H: ROM routines (banked ones through their far-call slots), system RAM, the CPU's internal RAM |
+| `PC1401.inc`, `PC1421.inc` | the PC-1401/1402 and the PC-1421: ROM routines of the internal and the BASIC ROM, system RAM, display RAM, the CPU's internal RAM |
+| `PC1360.inc` | the PC-1360, both ROM versions: ROM routines (banked ones through their slots and stubs), display RAM, gate array, system RAM, the CPU's internal RAM |
 | `PC1500.inc` | the PC-1500 and PC-1500A names that are the same in the ROM revisions A01, A03 and A04 |
 | `PC1500-A01.inc`, `-A03.inc`, `-A04.inc` | all names of one ROM revision |
 | `CE150.inc`, `CE158.inc` | the printer/plotter, and the RS-232C and parallel interface |

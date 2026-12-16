@@ -13304,6 +13304,8 @@ UPDOWN_RET:
 ; of 256, it moves 256 bytes too many and FF03 ends 256 bytes too high.
 ; Errors: 9 not PRO mode; 1 no argument, "," alone, ",,", to before
 ; from, text after the numbers; 4 a line not found, 0 or above 65279.
+; *** The move at 78C0 takes 256 bytes too many when the bytes behind the range, the
+; FF mark included, are a multiple of 256; FF03 then is 256 too high (seen in Calc-U).
 ;
 ;   Entry parameters: X -> byte before the arguments
 ; Modified registers: (33) b0 ',' seen, b1 from, b2 to; (08-0D), (10-11),

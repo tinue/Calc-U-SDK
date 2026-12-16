@@ -1,6 +1,6 @@
 # Writing machine code with Calc-U-SDK
 
-For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A or PC-1600.
+For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-1500/1500A or PC-1600.
 
 ## ROM and RAM names come from the include, never from your program
 
@@ -8,6 +8,8 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
   - PC-1403H / PC-1403 (cuasm): `PC1403.inc`, used as `.include "PC1403.inc"`. It also names the CPU's internal RAM
     (`I`, `J`, `A`, `B`, `XL` … `N`, `XREG` … `WREG`, `IA`, `IB`, `FO`, `C`): write `lp XREG`, not `lp 0x10`. The
     syntax is Calc-U-Asm's `docs/syntax.md` (github.com/tinue/Calc-U-Asm).
+  - PC-1401 / PC-1402: `PC1401.inc`; PC-1421: `PC1421.inc`; PC-1360 (both ROM versions): `PC1360.inc`. Each names
+    the internal RAM as `PC1403.inc` does.
   - PC-1500 / PC-1500A (cuasm, `.cpu lh5801`): `.include "PC1500.inc"` (names the same in A01, A03 and A04) or one of
     `PC1500-A01.inc`, `-A03.inc`, `-A04.inc`, never both kinds; `CE150.inc`, `CE158.inc` for the peripherals.
   - PC-1600 (cuasm): `.include "PC1600.inc"` (names the same in NEW and OLD) or `PC1600-NEW.inc` / `-OLD.inc` for
@@ -31,6 +33,10 @@ For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A o
   `PC1403.inc`, which is the internal-ROM slot or stub that switches the bank; its comment gives the bank address.
   The far-call contract is in the include's header (J is set by the stub, a Z result is lost, at most 7 nested).
   `(contract not documented)` means its registers are not worked out yet: read the code.
+- PC-1360: banks 0-7 (register 3400) at 4000-7FFF, called the same way through `PC1360.inc`, whose header gives the
+  contract of its fixed entry table; the bank addresses in its comments are ROM version 5's, version 2's follow
+  where they differ ("V2 …"). PC-1401/1402 and PC-1421: no banks; the BASIC ROM at
+  8000-FFFF is always mapped.
 - PC-1600: a routine in another bank is reached through the ROM's far call (`rst 0x20` / bank / address): write
   `farcall NAME`, the include's one macro, not a plain `call`. Such a name is a constant with its bank
   (`B3RDSK = 0x4008 @ 3`); `farcall` of a name without a bank is an error, and a plain `call` of a banked name calls
