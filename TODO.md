@@ -24,3 +24,11 @@ Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev r
   only; tested on macOS, and on Linux with the AppImages on Ubuntu 26.04 arm64).
 - **Calc-U-59 has no `--serve`.**
 - **The apps bundle only the examples `examples/bundle.yaml` lists**, so the kit's `$examples` holds those alone.
+
+## Pins
+
+- **Pin cuasm by commit** (ReleaseIt `read.commit`): with it `release train run --pre` can tell whether the pin
+  on a re-cut Calc-U-Asm `-pre` is still current. Without it, every `--pre` run re-runs the pin's `update` on this
+  Mac (only slower, no extra CI). install.sh already records the commit: add
+  `commit: '(?m)^CUASM_COMMIT=(\S+)'` to the cuasm pin's `read` in release.yaml. Then `release pins` also flags a
+  moved `-pre` as `MOVED`.
