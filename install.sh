@@ -23,7 +23,7 @@
 #
 #    For work on cuasm and the SDK together, CUASM_DIR names a Calc-U-Asm
 #    checkout whose target/release/cuasm is copied instead of the pinned
-#    build (ReleaseIt's `release train local` sets both, from Calc-U). Its
+#    build (ReleaseIt's `release train --local` sets both). Its
 #    pin file says `local:`, so the next run without it builds the pinned
 #    commit again.
 #
