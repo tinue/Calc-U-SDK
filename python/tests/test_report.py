@@ -43,6 +43,10 @@ def test_report_marks_abort():
     assert "PARTIAL: aborted, exit code 2" in render_with(outcomes=counts(passed=1), exit_code=2)
 
 
+def test_report_never_passes_with_an_exit_code():
+    assert "**FAILED**, complete" in render_with(outcomes=counts(passed=1), exit_code=1)
+
+
 def test_report_without_tests_fails():
     assert "**FAILED**" in render_with(outcomes=defaultdict(lambda: defaultdict(int)))
 

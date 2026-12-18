@@ -1,6 +1,8 @@
 """Tests of the pytest plugin, on small suites of their own (pytester), the run report (report.py)
 switched on through it among them. The suites load the plugin as a user's does: no pythonpath."""
 
+import pytest
+
 from calcu_testkit.report import LATEST
 
 
@@ -99,6 +101,35 @@ def test_report_switched_on_with_facts_of_the_project(pytester):
     assert "| Calc-U | `no machine ran` |" in text
     assert "| `test_a.py` | 1 | 1 | 0 | 0 |" in text
     assert "- `test_a.py::test_bad`: assert 1 == 2" in text
+
+
+@pytest.mark.parametrize("args, scope", [
+    (["-n", "2"], "complete"),
+    (["--continue-on-collection-errors"], "complete"),
+    ([], "PARTIAL: aborted, exit code 2"),
+])
+def test_report_names_files_that_yield_no_tests(pytester, args, scope):
+    pytester.makeini("""
+        [pytest]
+        calcu_report = reports
+    """)
+    pytester.makeconftest('pytest_plugins = ["calcu_testkit"]')
+    pytester.makepyfile(
+        test_good="def test_ok():\n    pass\n",
+        test_import="import no_such_module\n\ndef test_never_runs():\n    pass\n",
+        test_syntax="def test_never_runs(:\n",
+        test_raises="raise ValueError('wrong')\n",
+        test_skips="import pytest\npytest.importorskip('no_such_module')\n",
+    )
+    assert pytester.runpytest("-p", "no:cacheprovider", *args).ret != 0
+    text = (pytester.path / "reports" / LATEST).read_text()
+    assert f"**FAILED**, {scope}\n" in text
+    for name in ("import", "syntax", "raises"):
+        assert f"| `test_{name}.py` | 0 | 0 | 1 | 0 |" in text
+    assert "| `test_skips.py` | 0 | 0 | 0 | 1 |" in text
+    assert "- `test_import.py`: ModuleNotFoundError: No module named 'no_such_module'" in text
+    assert "- `test_syntax.py`: SyntaxError: " in text
+    assert "- `test_raises.py`: ValueError: wrong" in text
 
 
 def test_report_names_what_the_machines_ran_on(pytester):

@@ -821,12 +821,13 @@ With `calcu_report` set, each run writes a Markdown report: `latest.md`, and one
 last 20 runs are kept.
 
 - **The verdict:** `**PASSED**, complete`, `**FAILED**`, or `PARTIAL: …` with why the run didn't cover the suite:
-  `-m`, `-k`, `--lf`, `--deselect`, `--maxfail`, single files or tests, an abort. A run without tests is FAILED.
+  `-m`, `-k`, `--lf`, `--deselect`, `--maxfail`, single files or tests, an abort. A run without tests is FAILED,
+  and so is every run that pytest ends with an exit code other than 0.
 - **What was tested on what:** the time and length of the run, the test project's commit (with
   `+ uncommitted changes`), per product the version and the harness, and each ROM file the machines ran with its
   MD5.
-- **The results:** a table per test file (passed, failed, error, skipped; an error is a failed setup or teardown), a
-  total, and per failure its test and the first line of its message.
+- **The results:** a table per test file (passed, failed, error, skipped; an error is a failed setup or teardown,
+  or a file that couldn't be loaded), a total, and per failure its test and the first line of its message.
 - **Facts of your own:** the hook `pytest_calcu_report_facts(config)` returns a dict of name and text.
 
 ### 26 Other classes and functions

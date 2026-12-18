@@ -5,6 +5,7 @@
 - **Debugger:** debugs C programs for the PC-1600 (SDCC, pc1600-sdk) in their C source, with a project template.
 - **PC-1401/1402, PC-1421, PC-1360 (ROM versions 5 and 2):** their commented ROMs and includes (`PC1401.inc`,
   `PC1421.inc`, `PC1360.inc`); the debugger steps into their ROM source.
+- **Testkit:** the run's report is FAILED and names the file when a test file can't be loaded; it said PASSED.
 
 ## [1.0.0] - 2026-12-14
 

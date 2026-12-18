@@ -94,6 +94,8 @@ def short_message(report) -> str:
     crash = getattr(report.longrepr, "reprcrash", None)
     text = crash.message if crash else str(report.longrepr)
     lines = [line.strip() for line in text.splitlines() if line.strip()] or [""]
+    if not crash:   # a file that can't be imported has only text: its exception is the last "E" line
+        lines = [line[2:].strip() for line in lines if line.startswith("E  ")][-1:] or lines
     return lines[0][:MESSAGE_LENGTH]
 
 
@@ -105,7 +107,7 @@ def render(title, started, seconds, facts, reasons, counts, failures, exit_code)
     if exit_code in STOPPED_EXIT_CODES:
         reasons = [*reasons, f"aborted, exit code {exit_code}"]
     ran = sum(total.values())
-    verdict = "FAILED" if total["failed"] + total["error"] or not ran else "PASSED"
+    verdict = "FAILED" if total["failed"] + total["error"] or not ran or exit_code else "PASSED"
     scope = "complete" if not reasons else "PARTIAL: " + ", ".join(reasons)
 
     lines = [f"# {title}", "", f"**{verdict}**, {scope}", "", "| | |", "|---|---|"]
@@ -147,21 +149,33 @@ class Reporter:
         self.directory = Path(directory)
         self.counts = defaultdict(lambda: defaultdict(int))
         self.failures = []
+        self.uncollected: set[str] = set()
         self.abouts: list[dict[str, Any]] = []
         self.started = datetime.now(timezone.utc)
         self.clock = time.monotonic()
         self.path = None
         self.verdict_line = None
 
+    def pytest_collectreport(self, report):
+        # A file that can't be loaded, or skips itself, yields no tests: it counts as one error or
+        # skip. With xdist every worker collects it.
+        if report.passed or report.nodeid in self.uncollected:
+            return
+        self.uncollected.add(report.nodeid)
+        self._count(report, "error" if report.failed else "skipped")
+
     def pytest_runtest_logreport(self, report):
         outcome = self._outcome(report)
         if outcome:
-            self.counts[report.nodeid.split("::")[0].rsplit("/", 1)[-1]][outcome] += 1
-        if outcome in ("failed", "error"):
-            self.failures.append((report.nodeid, short_message(report)))
+            self._count(report, outcome)
         for name, value in report.user_properties:
             if name == ABOUT_PROPERTY and value not in self.abouts:
                 self.abouts.append(value)
+
+    def _count(self, report, outcome):
+        self.counts[report.nodeid.split("::")[0].rsplit("/", 1)[-1]][outcome] += 1
+        if outcome in ("failed", "error"):
+            self.failures.append((report.nodeid, short_message(report)))
 
     @staticmethod
     def _outcome(report):
