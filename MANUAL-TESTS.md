@@ -1,11 +1,11 @@
 # Manual tests
 
-What to try by hand in the prereleases before their final releases:
+What to try by hand in the prereleases before their final releases, with these versions:
 
-| Product | Prerelease |
+| Product | Version |
 |---|---|
-| cuasm (Calc-U-Asm) | v1.1.0-pre |
-| sde (Sharp-Data-Exchange) | v1.1.0-pre |
+| cuasm (Calc-U-Asm) | v1.1.0 |
+| sde (Sharp-Data-Exchange) | v1.1.0 |
 | Calc-U-SDK | v1.1.0-pre, the VS Code extension `calcu-debug-1.1.0.vsix` |
 | Calc-U-1403 | v0.3.0-pre |
 | Calc-U-1600 | v1.1.0-pre |

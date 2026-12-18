@@ -721,7 +721,7 @@ Key names: a letter, digit or `+ - * / = ( ) .`; `enter`, `space`, `cl`, `mode`,
 
 ```python
 calcu_testkit.pc1403.Machine(workdir, model="PC-1403H", printer=None, disk_drive=None,
-                             host_drive=None, project=None, paths=None)
+                             host_drive=None, slot_1=None, slot_2=None, project=None, paths=None)
 ```
 
 | Option | Values | Default |

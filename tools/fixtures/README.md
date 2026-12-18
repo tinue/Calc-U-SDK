@@ -8,3 +8,6 @@ To renew `debug/` after a change of the program: build it once as the extension 
 commands with `--debug --i-code-in-asm --fverbose-asm`), then copy `DEMO.ihx`, `DEMO.cdb`, `DEMO.noi` (its `DEF` lines
 only: the others hold paths) and the two `.asm` files. `tools/c-debugging/emulator-test.js` debugs the same program in
 the emulator.
+
+`modules/` holds sources that only name memory modules (`<machine>-*.asm`). `tools/check` assembles them with the
+machine's includes, so a pinned cuasm that lacks a module the SDK offers fails the check.

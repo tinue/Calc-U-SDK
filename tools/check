@@ -9,6 +9,7 @@
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
              machine's include/ folder as the extension does (cuasm -I), and writes the debug info (cuasm
              writes no loadable file: sde adds the header the .machine loads);
+             so does every tools/fixtures/modules/<machine>-*.asm, which names the memory modules the SDK offers;
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   machines/*/include/ is the pinned cuasm's built-in includes (`cuasm include`), byte for byte and no
              file more or less: the release pin writes it (`cuasm include --export machines`), never edit it here;
@@ -20,7 +21,7 @@
              names are in all of them", every unmarked name in every source it covers, at that value (elsewhere
              a bank may give the same name to another address: one source with it at the value is enough)
   wasm       the extension's assembler (vscode/calcu-debug/cuasm.js with toolchain/wasm) writes, for every cuasm
-             template and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
+             template, module fixture and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
              debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build), both searching the
              machine's include/ folder; and the extension's cuasm grammar is what tools/cuasm-grammar.js makes from
              that cuasm-wasm; skipped without node
@@ -94,6 +95,12 @@ def header_md5(head):
 
 def rom_sources():
     return sorted(MACHINES.glob("*/disasm/**/*.asm"))
+
+
+def module_fixtures():
+    """(source, its machine's include folder) of each tools/fixtures/modules/<machine>-*.asm."""
+    return [(src, MACHINES / src.name.split("-")[0] / "include")
+            for src in sorted((SDK / "tools" / "fixtures" / "modules").glob("*.asm"))]
 
 
 # ── sources ──────────────────────────────────────────────────────────────
@@ -184,6 +191,14 @@ def check_templates():
             else:
                 print(f"ok   {rel}/{src.name}: assembles ({len(img)} bytes"
                       + (f", with {', '.join(i.name for i in incs)})" if incs else ")"))
+    for src, include in module_fixtures():
+        rel = src.relative_to(SDK)
+        with tempfile.TemporaryDirectory() as td:
+            img, err = assemble(src, Path(td), include_dirs=[include])
+        if err:
+            fail(f"{rel}: does not assemble: {' '.join(err)}")
+        else:
+            print(f"ok   {rel}: assembles ({len(img)} bytes)")
     check_snippet_versions()
 
 
@@ -240,6 +255,8 @@ def check_wasm():
         for src in sorted(tdir.glob("*.asm")):
             text = filled_template(src)
             cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), [MACHINES / machine / "include"]))
+    for src, include in module_fixtures():
+        cases.append((src.relative_to(SDK), src.name, src.read_bytes(), [include]))
     for src in rom_sources():
         cases.append((src.relative_to(SDK), src.name, src.read_bytes(), []))
     for rel, name, text, inc_dirs in cases:
