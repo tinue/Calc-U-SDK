@@ -1278,8 +1278,9 @@ own:
 - **PC-1600:** no CE-1600P and no memory modules, `NEW0`, RUN mode. The modules `.mem1` and `.mem2` name are plugged
   in.
 
-The PC-1421 has a `.machine` name (`pc1421`), and the editor checks its sources, but it has no debug target. F5 on
-its source says that Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401 and PC-1402.
+The PC-1421 and the PC-1360 have a `.machine` name (`pc1421`, `pc1360`), and the editor checks their sources, but
+they have no debug target. F5 on such a source says that Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401 and
+PC-1402.
 
 Each source belongs to one app: Calc-U-1403 takes `.cpu sc61860` and the PC-14xx models, Calc-U-1600 takes `.cpu
 z80`, `lh5801`, `lh5803` and the PC-1500 and PC-1600 models. Each app's settings, commands and debug type (`c1403`,

@@ -11,7 +11,7 @@ here, in the folder of the same name. The names a program needs are also in the 
 
 The PC-1402 has the PC-1401's ROM. Both images are always mapped; there are no banks.
 
-All two sources reassemble **byte-identical** to their dumps (see [Assembling](#assembling-back-into-bin)). Each
+Both sources reassemble **byte-identical** to their dumps (see [Assembling](#assembling-back-into-bin)). Each
 file names its dump and that dump's MD5 in its first lines. Beside each source is its debug info `<name>.dbg.json`
 (what `cuasm --debug` writes), which Calc-U's debugger reads.
 
