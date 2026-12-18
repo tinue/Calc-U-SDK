@@ -41,11 +41,17 @@ set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
 CUASM_COMMIT=38ac205b3e1f5a8ba447628570fd528888f70a7a
-CUASM_RELEASE=v1.1.0                                              # its binaries, built from CUASM_COMMIT
+CUASM_RELEASE=v1.1.0                                              # its version; a label, nothing is fetched by it
+# Its binaries, built from CUASM_COMMIT: each asset's ID on GitHub, which stays when a pre-release is released, and
+# its SHA-256. tools/pin-cuasm.sh writes all of these.
+CUASM_ASSET_macos_arm64=901600181
+CUASM_ASSET_linux_x86_64=901600182
+CUASM_ASSET_linux_aarch64=901600186
+CUASM_WASM_ASSET=901600296
 CUASM_SHA256_macos_arm64=b0d13e371074c186b036edeef8da40f2bf0e0cf82b4b5c39af7b9c5b7983f3d6
 CUASM_SHA256_linux_x86_64=0cd10b742402bb1033764b2f402dd64bdd7634d2cb7a3b7c4a034451cad776b5
 CUASM_SHA256_linux_aarch64=7260d552345def70a34bd619123b19d2492435d5d9d578f17ab8bed9c1ef9108
-CUASM_WASM_SHA256=ef7ef021846c15aab77f0a81a90d874ade851b61a8e355aa31b8e8f211d6c3f8   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_WASM_SHA256=ef7ef021846c15aab77f0a81a90d874ade851b61a8e355aa31b8e8f211d6c3f8   # cuasm-wasm.tar.gz
 
 here=$(cd "$(dirname "$0")" && pwd)
 tc="$here/toolchain"
@@ -122,12 +128,14 @@ done_already() {
 # A commit's short form.
 short() { printf '%.7s' "$1"; }
 
-# Downloads the cuasm release's asset into $work/<name>/ and unpacks it there; exits when its SHA-256 is
-# not the pinned one.
+# Downloads the cuasm asset with this ID into $work/<name>/ and unpacks it there; exits when its SHA-256 is
+# not the pinned one. Needs no login (GitHub allows 60 such requests an hour).
 download() {
-    name=$1 asset=$2 want=$3
+    name=$1 asset=$2 id=$3 want=$4
     mkdir -p "$work/$name"
-    curl -fsSL -o "$work/$name/$asset" "$CUASM_REPO/releases/download/$CUASM_RELEASE/$asset"
+    curl -fsSL -H 'Accept: application/octet-stream' -o "$work/$name/$asset" \
+        "https://api.github.com/repos/${CUASM_REPO#https://github.com/}/releases/assets/$id" ||
+        { echo "$name: $asset of cuasm $CUASM_RELEASE could not be downloaded" >&2; exit 1; }
     got=$(sha256 "$work/$name/$asset")
     if [ "$got" != "$want" ]; then
         echo "$name: the download's SHA-256 is $got, expected $want: not installed" >&2
@@ -157,13 +165,13 @@ elif command -v cargo >/dev/null 2>&1; then
     echo "cuasm: built"
 else
     case "$(uname -s)-$(uname -m)" in
-        Darwin-arm64) plat=macos-arm64 want=$CUASM_SHA256_macos_arm64 ;;
-        Linux-x86_64) plat=linux-x86_64 want=$CUASM_SHA256_linux_x86_64 ;;
-        Linux-aarch64 | Linux-arm64) plat=linux-aarch64 want=$CUASM_SHA256_linux_aarch64 ;;
+        Darwin-arm64) plat=macos-arm64 id=$CUASM_ASSET_macos_arm64 want=$CUASM_SHA256_macos_arm64 ;;
+        Linux-x86_64) plat=linux-x86_64 id=$CUASM_ASSET_linux_x86_64 want=$CUASM_SHA256_linux_x86_64 ;;
+        Linux-aarch64 | Linux-arm64) plat=linux-aarch64 id=$CUASM_ASSET_linux_aarch64 want=$CUASM_SHA256_linux_aarch64 ;;
         *) echo "cuasm: no release binary for $(uname -s) $(uname -m): install Rust (cargo) and run again" >&2; exit 1 ;;
     esac
     echo "cuasm: downloading the $CUASM_RELEASE binary for $plat (no cargo found)"
-    download cuasm "cuasm-$plat.tar.gz" "$want"
+    download cuasm "cuasm-$plat.tar.gz" "$id" "$want"
     cp "$work/cuasm/cuasm-$plat/cuasm" "$tc/bin/cuasm"
     cp "$work/cuasm/cuasm-$plat/LICENSE" "$tc/licenses/cuasm.txt"
     echo "$CUASM_COMMIT" > "$tc/cuasm.pin"
@@ -191,7 +199,7 @@ elif done_already cuasm-wasm "$CUASM_RELEASE $CUASM_WASM_SHA256" && [ -f "$tc/wa
     echo "cuasm-wasm: installed ($CUASM_RELEASE)"
 else
     echo "cuasm-wasm: downloading the $CUASM_RELEASE build"
-    download cuasm-wasm cuasm-wasm.tar.gz "$CUASM_WASM_SHA256"
+    download cuasm-wasm cuasm-wasm.tar.gz "$CUASM_WASM_ASSET" "$CUASM_WASM_SHA256"
     wasm_install "$work/cuasm-wasm/cuasm-wasm"
     echo "$CUASM_RELEASE $CUASM_WASM_SHA256" > "$tc/cuasm-wasm.pin"
     echo "cuasm-wasm: installed"
