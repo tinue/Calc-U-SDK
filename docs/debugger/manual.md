@@ -1605,6 +1605,9 @@ them to every session:
 | Machine | Sources |
 |---|---|
 | PC-1403H, PC-1403 | `pc1403/disasm/pc1403h/`: internal ROM, banks 08 to 0B |
+| PC-1401, PC-1402 | `pc1401/disasm/pc1401/`: internal ROM and BASIC ROM |
+| PC-1421 | `pc1421/disasm/pc1421/`: internal ROM and BASIC ROM |
+| PC-1360 | `pc1360/disasm/`: version 5 in `pc1360`, the banks that differ in version 2 in `pc1360v2` |
 | PC-1500, PC-1500A | `pc1500/disasm/`: ROM revisions `a01`, `a03`, `a04`; the `ce150` and `ce158` |
 | PC-1600 | `pc1600/disasm/`: the `new` and `old` ROM, the `ce1600p` |
 
@@ -1612,8 +1615,7 @@ them to every session:
   takes the source whose MD5 is that of a ROM the machine runs, so the PC-1500's three revisions never mix.
 - A routine's header gives its interface: *Entry parameters*, *Modified registers*, *Error conditions*.
 - Lines marked `***` are known ROM bugs and quirks.
-- Where no source covers the code, as in the ROMs of the PC-1401 and PC-1402, a step into it shows a disassembly made
-  on the spot, named like `C00E.asm`.
+- Where no source covers the code, a step into it shows a disassembly made on the spot, named like `C00E.asm`.
 
 ### 38 Templates
 
