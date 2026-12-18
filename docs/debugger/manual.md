@@ -1153,11 +1153,13 @@ A debug session writes no files. To get them, run the build:
 To get the loadable file without sending it, run `sde convert main.asm`:
 
 ```text
-Assembled main.asm -> main.tap (55 bytes)
+Assembled main.asm -> main.ce140f.bin (49 bytes)
 ```
 
+For the PC-1403H, this is the file for a disk of the CE-140F, which `LOAD M` loads.
+
 On the PC-1403H, [`CLOAD M`](https://github.com/tinue/Sharp-BASIC-Ref/blob/main/PC-1403-BASIC-Reference.md#cload-m)
-loads the tape, and
+loads the tape of `sde put`, and
 [`CALL &8030`](https://github.com/tinue/Sharp-BASIC-Ref/blob/main/PC-1403-BASIC-Reference.md#call) runs it.
 
 ### 20 Assemble from a terminal

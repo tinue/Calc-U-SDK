@@ -44,8 +44,8 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 - [ ] **`sde convert X.asm` for each machine.** Setup: copies of `romcopy.asm`,
   `Calc-U/products/calc-u-1600/examples/machine-code/memtest.asm` and
-  `PC-1600-ROM-Dev/disasm/programs/CALCULAT/CALCULAT.asm`. Steps: `sde convert` each. Expected: `romcopy.tap`
-  (98 bytes), `memtest.ce158.bin`, `CALCULAT.pc1600.bin`, each a header and then the bytes of the `.bin`
+  `PC-1600-ROM-Dev/disasm/programs/CALCULAT/CALCULAT.asm`. Steps: `sde convert` each. Expected:
+  `romcopy.ce140f.bin` (92 bytes), `memtest.ce158.bin`, `CALCULAT.pc1600.bin`, each a header and then the bytes of the `.bin`
   that `cuasm` writes for the source.
 - [ ] **An `.asm` that does not assemble.** Steps: `sde convert new.asm` (the converted source above: `.cpu`, no
   `.machine`); `sde put` of a source with an unknown instruction. Expected: "the source has no `.machine`, so there
@@ -162,7 +162,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 ## Calc-U-1403
 
 - [ ] **Load Program… of each kind.** Setup: PC-1403H; copies of `Calc-U/products/calc-u-1403/examples/printer/calendar.bas`,
-  `romcopy.tap` (from `sde convert romcopy.asm`), `romcopy.bin`, `romcopy.tap` renamed `romhdr.bin`, `romcopy.asm`. Steps:
+  `romcopy.tap` (from `sde convert romcopy.asm`, then `sde convert -f tap romcopy.ce140f.bin romcopy.tap`), `romcopy.bin`, `romcopy.tap` renamed `romhdr.bin`, `romcopy.asm`. Steps:
   File ▸ Load Program… each. Expected: the `.bas` loads (`LIST` in PRO mode shows it);
   `.tap` and `romhdr.bin` load at &8400 without asking; `romcopy.bin` asks the address ("hex, e.g. &E030"); `8400`
   loads it; `romcopy.asm` is assembled and loads as its `.tap`. Machine Code Loaded names the range (&8400–&844B), the

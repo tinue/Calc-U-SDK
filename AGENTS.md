@@ -46,13 +46,15 @@ For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-15
 
 ## Build, run and test
 
-- `.machine` names each model the program runs on, one or a list (`pc1401`, `pc1402`, `pc1403`, `pc1403h`,
-  `pc1421`, `pc1500`, `pc1500a`, `pc1600`: `.machine pc1500, pc1500a`); the emulators refuse it on any other model.
-  `.mem`, `.mem1`, `.mem2` name the memory module a slot needs (`.mem ce161`); `machine()` and `mem()` ask for both
+- `.machine` names each model the program runs on, one or a list (`pc1360`, `pc1401`, `pc1402`, `pc1403`,
+  `pc1403h`, `pc1421`, `pc1500`, `pc1500a`, `pc1600`: `.machine pc1500, pc1500a`); the emulators refuse it on any
+  other model. `.mem`, `.mem1`, `.mem2` name the memory module a slot needs (`.mem ce161`; a RAM card of the PC-1360:
+  `.mem1 card8k`); `machine()` and `mem()` ask for both
   in a condition, so `.org` can follow from them.
 - Assembler: `toolchain/bin/cuasm` after `./install.sh`. `cuasm --debug X.asm` writes the plain bytes `X.bin` and
   the debugger's `X.dbg.json`. cuasm writes no loadable file: `sde convert X.asm` makes the one its `.machine` loads
-  (`X.tap` for the PC-1403, `X.ce158.bin` for the PC-1500, `X.pc1600.bin` for the PC-1600), `sde put X.asm` sends it.
+  (`X.ce140f.bin` for the PC-1403 and the other SC61860 machines, `X.ce158.bin` for the PC-1500, `X.pc1600.bin` for the
+  PC-1600), `sde put X.asm` sends it (to the SC61860 machines as a tape).
   A program declares `.entry` (the run address; under `.machine pc1403` for tools only) or, when it is CALLed with
   arguments, `.usage "…"`, the line `sde put` prints on how to start it, and `.breakpoint` a label where the
   debugger stops once.
