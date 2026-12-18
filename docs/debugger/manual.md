@@ -893,8 +893,9 @@ A session keeps the machine it started on until you stop it with **Shift+F5**, e
 `.machine` now says. After you change `.machine`, stop the session, then press **F5**.
 
 If the program needs a memory module, name it in the source: `.mem ce155` puts a CE-155 into the PC-1500's slot,
-`.mem1` and `.mem2` fill the PC-1600's slots 1 and 2. The debugger plugs the module in before the machine starts.
-Where a directive lists several modules (`.mem ce163f, ce1638`), it plugs in the first.
+`.mem1` and `.mem2` fill slots 1 and 2 of the PC-1600 and the PC-1360 (its RAM cards: `.mem1 card8k`). The debugger
+plugs the module in before the machine starts. Where a directive lists several modules (`.mem ce163f, ce1638`), it
+plugs in the first.
 
 ### 13 Call ROM routines by name
 
@@ -1015,8 +1016,8 @@ Name the model, and the memory module if the program needs one:
 ```
 
 Press **F5**. The first time you do this for a source, VS Code asks **Select debugger**: choose **Calc-U-1403** for
-the PC-14xx models, **Calc-U-1600** for the PC-1500, PC-1500A and PC-1600. After a session has started, it remembers
-the answer for that file.
+the PC-14xx models and the PC-1360, **Calc-U-1600** for the PC-1500, PC-1500A and PC-1600. After a session has
+started, it remembers the answer for that file.
 
 The debugger starts from the preset it brings along for the model, the *clean start*: no printer, no drive, an empty
 BASIC program, RUN mode. It plugs in the modules from `.mem`, `.mem1` and `.mem2`, then loads your program.
@@ -1267,7 +1268,7 @@ The `.vsix` carries `machines/` and the assembler, so the extension needs nothin
 | PC-1403 | `sc61860` | `pc1403` | Calc-U-1403 | &E030 to &E82F |
 | PC-1401 | `sc61860` | `pc1401` | Calc-U-1403 | &3800 to &3FFF |
 | PC-1402 | `sc61860` | `pc1402` | Calc-U-1403 | &2000 to &27FF |
-| PC-1360 | `sc61860` | `pc1360` | Calc-U-1403 | &8030 to &882F |
+| PC-1360 | `sc61860` | `pc1360` | Calc-U-1403 | &8030 to &882F; with another card in slot 1, see below |
 | PC-1500A | `lh5801` | `pc1500a` | Calc-U-1600 | from &7C01 |
 | PC-1500 | `lh5801` | `pc1500` | Calc-U-1600 | from &40C5; from &0112 with `.mem ce163f` |
 | PC-1600 | `z80` | `pc1600` | Calc-U-1600 | from C0C5H |
@@ -1277,8 +1278,10 @@ own:
 
 - **PC-1403H, PC-1403, PC-1401, PC-1402:** a cold start with no printer and no drive, then BASIC moved 2 KB up, behind
   the free area, in RUN mode. The debugger loads the program and types its `CALL`.
-- **PC-1360:** the same, with a 32 KB RAM card in slot 1. Calc-U-1403 refuses a source that names a card with `.mem1`
-  or `.mem2`: for another card, use [a preset beside the source](#182-advanced-a-preset-beside-the-source).
+- **PC-1360:** the same, with a 32 KB RAM card in slot 1. The cards `.mem1` and `.mem2` name (`card2k`, `card4k`,
+  `card8k`, `card16k`, `card32k`) are plugged into slots 1 and 2. The 2 KB free for code start where the card in slot 1
+  puts them: &F030 with 4 KB, &E030 with 8 KB, &C030 with 16 KB, &8030 with 32 KB. A 2 KB card in slot 1 is too small
+  for this clean start: it needs [a preset beside the source](#182-advanced-a-preset-beside-the-source).
 - **PC-1500, PC-1500A:** no memory module, `NEW0`, RUN mode. The module the source names with `.mem` is plugged in.
 - **PC-1600:** no CE-1600P and no memory modules, `NEW0`, RUN mode. The modules `.mem1` and `.mem2` name are plugged
   in.

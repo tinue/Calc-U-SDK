@@ -27,6 +27,9 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   the line to `.mem ce163f` and F5 again. Expected: the Debug Console says "Clean start: preset …, with the source's
   .mem ce155" and the app's slot 1 holds a CE-155; the test stops at `.breakpoint ENTRY` and, continued, passes. The
   second run has a CE-163F in slot 1. `.mem ce1600m` (a PC-1600 module) refuses the start with the reason.
+- [ ] **F5 plugs in the PC-1360's RAM card.** Setup: a source with `.machine pc1360`, `.mem1 card8k`, `.org 0xE030` and
+  `.entry`. Steps: F5. Expected: the Debug Console says "with the source's .mem1 card8k"; the program stops at its entry;
+  after it has ended, a BASIC line typed in PRO mode is kept.
 - [ ] **The new clean starts.** F5 on a `.machine pc1401` program at `&3800` (`pc1402` at `&2000`, `pc1403` at
   `&E030`, `pc1360` at `&8030`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
 - [ ] **`.entry` under `.machine pc1403`.** Setup: a copy of `PC-1403-ROM/dumper/romcopy.asm` (`.machine pc1403`,
@@ -75,7 +78,8 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **`--no-hints` and the old `yes`.** Steps: `sde put hanoi.bas -d pc1600emul --no-hints`; put `yes = true` into
   `~/.sderc` and run `sde put hanoi.bas -d pc1600emul`; `sde config`. Expected: no hints, no waiting; `yes` is read
   as `hints = false`, with a warning; `sde config` does not ask about `yes`; `-y` is refused ("-y/--yes is gone: --no-hints sends at once …").
-- [ ] **`.asm` on a disk image.** Setup: a disk saved by Calc-U-1600. Steps: `sde convert CALCULAT.asm -d pc1600
+- [ ] **`.asm` on a disk image.** Setup: a copy of Calc-U's
+  `library/media/floppies/formatted.floppy.yaml`. Steps: `sde convert CALCULAT.asm -d pc1600
   <disk>.floppy.yaml:0:`; the same with `put`; `sde put --raw CALCULAT.asm -d pc1600emul --dry-run`. Expected: the disk
   gets the source as text; `put` is refused and names the `sde convert` line; `--raw` sends the text ("Sending raw bytes
   unmodified"), not assembled.

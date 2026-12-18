@@ -730,7 +730,7 @@ calcu_testkit.pc1403.Machine(workdir, model="PC-1403H", printer=None, disk_drive
 | `printer` | `CE-126P`, with its cassette recorder | none |
 | `disk_drive` | `CE-140F`, drives `X:` and `Y:`; PC-1403H, PC-1403 and PC-1360 only | none |
 | `host_drive` | a folder as a CE-140F disk: `X:`, or `Y:` beside `disk_drive`; PC-1403H, PC-1403 and PC-1360 only | none |
-| `slot_1`, `slot_2` | a RAM card, PC-1360 only: a fresh one by name, `RAM card 8 KB` (2, 4, 8, 16 or 32 KB), or a card file `.ramcard.yaml` | `slot_1`: a fresh 32 KB card |
+| `slot_1`, `slot_2` | a RAM card, PC-1360 only: a fresh one by name, `RAM card 8 KB` (2, 4, 8, 16 or 32 KB), or a card file `.ramcard.yaml` | `slot_1`: a fresh 32 KB card, as the PC-1360 does not start without one |
 
 An option the model doesn't take raises `MachineError` when the machine is made. A fresh machine is built cold, with
 the question whether to clear the memory (PC-1403H, PC-1403) or the RAM card (PC-1360) answered with `Y`, then
