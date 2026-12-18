@@ -6,11 +6,10 @@
 format-version: 2
 model: PC-1401
 
-# ENTER answers the cold boot's MEMORY ALL CLEAR O.K.?. The BASIC start
+# The cold boot asks nothing and ends in CAL mode. The BASIC start
 # pointer 46E1 moved from &3800 to &4000 in RUN mode, then NEW in PRO mode,
 # keeps BASIC off the code; the debugger types the CALL in RUN mode.
 keys:
-  - key: enter
   - key: basic
   - type: POKE &46E1,&00,&40
   - key: basic

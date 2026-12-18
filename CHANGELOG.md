@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0] - 2026-12-18
+
+- **Debugger:** debugs C programs for the PC-1600 (SDCC, pc1600-sdk) in their C source, with a project template.
+- **PC-1401/1402, PC-1421, PC-1360 (ROM versions 5 and 2):** their commented ROMs and includes (`PC1401.inc`,
+  `PC1421.inc`, `PC1360.inc`); the debugger steps into their ROM source.
+- **PC-1360:** the debugger and the Testkit run programs on it, the Testkit with its RAM cards (`slot_1`, `slot_2`,
+  `card_file()`). The debugger plugs in the cards a source names with `.mem1` and `.mem2`. It needs Calc-U-1403 0.3.0.
+- **Launch configurations (`c1403`):** `program` offers `cpu`, no longer `bank`, which the app never took.
+- **Testkit:** the run's report is FAILED and names the file when a test file can't be loaded; it said PASSED.
+
 ## [1.0.0] - 2026-12-14
 
 - **Protocol versions 1.0:** the debugger and the Testkit need debug protocol and harness protocol 1.0. **Breaking:**

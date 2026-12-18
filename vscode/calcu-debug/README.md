@@ -5,9 +5,12 @@ registers and memory, edits that go into the running machine, and a step into th
 
 | Machine | CPU | Emulator |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402 | SC61860 | Calc-U-1403 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | SC61860 | Calc-U-1403 |
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
+
+For the PC-1600 it also [debugs C programs](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#111-debug-a-c-program)
+built with SDCC and pc1600-sdk, on macOS and Linux.
 
 The extension is part of [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK). It brings the assembler Calc-U-Asm,
 the include files, the commented ROM sources and the project templates.

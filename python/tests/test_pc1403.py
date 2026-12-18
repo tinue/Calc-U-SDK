@@ -1,4 +1,4 @@
-"""Tests of the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1421 machine."""
+"""Tests of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 and PC-1421 machine."""
 
 import pytest
 
@@ -17,10 +17,10 @@ def with_program(machine: Machine) -> Machine:
 @pytest.mark.parametrize("model", MODELS)
 def test_every_model_starts_in_run_mode(tmp_path, model):
     machine = Machine(tmp_path, model=model)
-    assert machine.lcd == [">"]
+    assert machine.lcd == (["RUN MODE", ">", "", ""] if model == "PC-1360" else [">"])
     assert "RUN" in machine.indicators
     assert machine.about()["model"] == model
-    assert machine.type("6*7").lcd[0].strip() == "42."
+    assert "42." in [row.strip() for row in machine.type("6*7").lcd]
 
 
 @pytest.mark.parametrize("model", ["PC-1403H", "PC-1401"])
@@ -97,11 +97,31 @@ def test_machine_code_is_loaded_and_called(tmp_path):
     assert "PC" in machine.registers(CPU)
 
 
+def test_ram_card_goes_from_one_pc1360_to_the_next(tmp_path):
+    first = Machine(tmp_path / "a", model="PC-1360", slot_1="RAM card 8 KB")
+    first.key("mode").type("10 PRINT 5").key("mode")
+    assert first.listing() == ["10 PRINT 5"]
+    second = Machine(tmp_path / "b", model="PC-1360", slot_1=first.card_file())
+    assert second.listing() == ["10 PRINT 5"]
+    assert "RUN" in second.indicators
+
+
+def test_pc1360_takes_the_disk_drive_and_the_host_drive(tmp_path):
+    machine = Machine(tmp_path / "a", model="PC-1360", disk_drive="CE-140F", host_drive=tmp_path / "y")
+    machine.floppy(name="Formatted").key("mode").type("10 PRINT 5").key("mode")
+    machine.type('SAVE "X:P.BAS"').type('SAVE "Y:P.BAS"').not_expect("ERROR").run()
+    assert (tmp_path / "y" / "P.BAS").is_file()
+
+
 def test_options_the_model_does_not_take(tmp_path):
     with pytest.raises(MachineError, match="takes no disk drive"):
         Machine(tmp_path, model="PC-1401", disk_drive="CE-140F")
     with pytest.raises(MachineError, match="takes no disk drive"):
         Machine(tmp_path, model="PC-1402", host_drive=tmp_path)
+    with pytest.raises(MachineError, match="takes no RAM card"):
+        Machine(tmp_path, model="PC-1403", slot_1="RAM card 8 KB")
+    with pytest.raises(MachineError, match="no file"):
+        Machine(tmp_path, model="PC-1360", slot_1="none.ramcard.yaml")
     with pytest.raises(MachineError, match="none of"):
         Machine(tmp_path, model="PC-1500")
     with pytest.raises(MachineError, match="none of"):

@@ -14,8 +14,9 @@
 ; cuasm has PC1403.inc built in. In a terminal,
 ;   cuasm --debug {{name}}.asm
 ; writes {{name}}.bin and its debug info {{name}}.dbg.json for the debugger.
-; For a real PC-1403H, sde put {{name}}.asm sends it as a tape (sde convert
-; writes {{name}}.tap): CLOAD M loads it, then CALL &8030 runs it.
+; For a real PC-1403H, sde put {{name}}.asm sends it as a tape: CLOAD M loads
+; it, then CALL &8030 runs it. sde convert writes {{name}}.ce140f.bin, the
+; file for a disk of the CE-140F.
 ;
 ; .entry names the start: a tape has no run address, so on the PC-1403 it
 ; is for tools only (sde's "CALL &8030" hint). .usage is the line a tool

@@ -7132,6 +7132,9 @@ BCD_ADD:
 ; Part of OP_ADD. No byte is moved: the result is floatY's address with the sum of the
 ; lengths, so floatX's text must already follow floatY's in the string buffer. The length sum
 ; is not checked.
+; *** The comparisons of strings do not set the buffer pointer back: after
+; "A"+STR$ ("B"="C") the buffer holds A, B, C, 0 and the result is "AB" instead of
+; "A0" (seen in Calc-U).
 ;
 ;   Entry parameters: descriptors floatY (left), floatX (right); J = 1
 ; Modified registers: NC: (15-16) = left address, (17) = length; A, P, Q
@@ -10335,6 +10338,9 @@ VAR_ADDR_Y:
 ; buffer full; 6 no room for a new variable; 9 DIM of a fixed variable,
 ; a string as index, or a fixed variable holding the other type (F5
 ; marks a string).
+; *** A second subscript of A(n) is not refused: A(1,2)=5 with A not dimensioned
+; stores into A(2) (seen in Calc-U). FF3A, tested at 19F8, is only set when the
+; evaluator itself closes a bracket (B08:5E3A); here it is still 01.
 ;
 ;   Entry parameters: M:N and (33) from PARSE_VARNAME; X -> the last name
 ;                     character (the '(' of an array or A(n))
@@ -10359,9 +10365,9 @@ VAR_LOCATE:
 	ixl                           ; 19F3  24         ')' must follow
 	cpia  0x29                    ; 19F4  6729
 	jrnzp .raise_err1             ; 19F6  2879       no: ERROR 1
-	lidp  0xFF3A                  ; 19F8  10FF3A     (FF3A): number of values evaluated?
+	lidp  0xFF3A                  ; 19F8  10FF3A     argument count, always 01 here
 	ldd                           ; 19FB  57
-	cpia  0x02                    ; 19FC  6702       two or more values?
+	cpia  0x02                    ; 19FC  6702       two or more? *** never, see the header
 	jpnc  ERR_3                   ; 19FE  7D0D7B     yes: ERROR 3
 	cal   EX_X_R38                ; 1A01  ED4A       text pointer X -> (38-39)
 	cal   FIXARR_ADDR             ; 1A03  F87B       Y := address - 1 of A(n) (187B)

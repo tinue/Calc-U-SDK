@@ -27,15 +27,16 @@ function stepInVerbose(session) {
 // listing), into the source's folder; nothing on an error. cuasm writes no
 // tape or header: `sde put <name>.asm` sends the source in the form its
 // `.machine` loads. Its diagnostics go to the
-// Problems view, also while typing. PC1403.inc comes from the SDK's
-// machines/pc1403/include/, the project has no copy.
-const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1401', 'pc1402', 'pc1403', 'pc1403h', 'pc1421'], cpus: ['sc61860'] });
+// Problems view, also while typing. PC1403.inc (and PC1401.inc, PC1421.inc,
+// PC1360.inc) come from the SDK's machines/<machine>/include/, the project
+// has no copy.
+const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1360', 'pc1401', 'pc1402', 'pc1403', 'pc1403h', 'pc1421'], cpus: ['sc61860'] });
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
     title: 'Calc-U-1403',
     port: 32140,
-    minVersion: '0.2.0',
+    minVersion: '0.3.0',
     presetFormat: 2,
     machines: {
         // By the source's `.machine` name.
@@ -43,11 +44,11 @@ const calcu1403 = debuggerExtension({
         pc1403: { label: 'PC-1403', presets: ['.pc1403'], preset: 'debug-pc1403.pc1403' },
         pc1401: { label: 'PC-1401', presets: ['.pc1401'], preset: 'debug-pc1401.pc1401' },
         pc1402: { label: 'PC-1402', presets: ['.pc1402'], preset: 'debug-pc1402.pc1402' },
+        pc1360: { label: 'PC-1360', presets: ['.pc1360'], preset: 'debug-pc1360.pc1360' },
     },
     sources: /\.asm$/i,
     cuasm: cuasm1403,
     commands: { stepInVerbose },
-    romMachines: ['pc1403'],
     targets: [
         { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)' },
     ],
@@ -76,11 +77,13 @@ const calcu1600 = debuggerExtension({
         pc1500: { label: 'PC-1500', presets: ['.pc1500'], preset: 'debug-pc1500.pc1500' },
     },
     sources: /\.asm$/i,
+    // C programs: SDCC and a Makefile on pc1600-sdk (cPrograms.js).
+    c: { machine: 'pc1600' },
     cuasm: cuasm1600,
     commands: { stepInVerbose },
-    romMachines: ['pc1600', 'pc1500'],
     targets: [
         { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (cuasm)' },
+        { id: 'pc1600-c-program', machine: 'pc1600', c: true, label: 'PC-1600 program in C', detail: 'Z80 code loaded at D000H (SDCC, make, pc1600-sdk)' },
         { id: 'pc1500a-program', machine: 'pc1500', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (cuasm)' },
         { id: 'pc1600-bus-rom', machine: 'pc1600', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (cuasm)' },
         { id: 'pc1500-bus-rom', machine: 'pc1500', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (cuasm)' },

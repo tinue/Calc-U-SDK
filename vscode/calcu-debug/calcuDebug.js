@@ -21,11 +21,12 @@
 //                writing nothing, returning {answer, program, texts}: F5
 //                then sends the program in memory and edits go into the
 //                running machine (edit and continue, `<type>/apply`, on save
-//                by the setting <type>.liveApply)
+//                by the setting <type>.liveApply); cuasm.machines: the SDK
+//                machines, whose disasm/ folders are the product's ROM sources
+//   c            {machine}: C programs are debugged too, on this machine
+//                (cPrograms.js); left out, none
 //   commands     the product's own commands: {name: session => …}, run on
 //                the active session of this type
-//   romMachines  the SDK machines whose disasm/ folders are this product's
-//                ROM sources (machines/<machine>/disasm)
 //   targets      what "Create Debug Project…" writes (scaffold.js)
 //   minVersion   the oldest app release this extension works with: the first
 //                that sends the <type>/hello event after `initialized`. Which
@@ -39,6 +40,7 @@ const sdk = require('./sdk');
 const outdated = require('./outdated');
 const appAdapter = require('./appAdapter');
 const { sourceChanges } = require('./cuasm');
+const { cPrograms } = require('./cPrograms');
 
 // The assembler a configuration's `build` and the build tasks name.
 const ASSEMBLER = 'cuasm';
@@ -94,21 +96,36 @@ function debuggerExtension(product) {
     // ── Building ────────────────────────────────────────────────────────
 
     const { cuasm } = product;
+    const c = product.c && cPrograms(type);
 
-    // The source file in the editor, or undefined.
-    function editorSource() {
+    // The file in the editor, as its document, or undefined.
+    function editorDoc() {
         const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        return doc && doc.uri.scheme === 'file' && product.sources.test(doc.fileName) ? doc.fileName : undefined;
+        return doc && doc.uri.scheme === 'file' ? doc : undefined;
     }
+
+    // The file in the editor if it is a cuasm source, or undefined.
+    function editorAsm() {
+        const doc = editorDoc();
+        return doc && product.sources.test(doc.fileName) ? doc.fileName : undefined;
+    }
+
+    // The file in the editor if it is a C source or header, or undefined.
+    function editorC() {
+        const doc = c && editorDoc();
+        return doc && c.isSource(doc.fileName) ? doc.fileName : undefined;
+    }
+
+    const editorSource = () => editorAsm() || editorC();
 
     // The models the source in the editor names with `.machine` ("pc1500a"),
     // every line's list: in a source that picks them by `.if`, all of them.
     // Empty: it names none.
     function editorMachineNames() {
-        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        if (!doc || !editorSource()) return [];
+        if (editorC()) return [product.c.machine];
+        if (!editorAsm()) return [];
         const names = new Set();
-        for (const m of doc.getText().matchAll(/^[ \t]*\.machine[ \t]+([^;\r\n]*)/gim))
+        for (const m of editorDoc().getText().matchAll(/^[ \t]*\.machine[ \t]+([^;\r\n]*)/gim))
             for (const n of m[1].split(','))
                 if (n.trim()) names.add(n.trim().toLowerCase());
         return [...names];
@@ -133,7 +150,7 @@ function debuggerExtension(product) {
     }
 
     function editorFile(what) {
-        const file = editorSource();
+        const file = editorAsm();
         if (!file) throw new Error(`Open the .asm file to ${what} in the editor first.`);
         return file;
     }
@@ -200,7 +217,7 @@ function debuggerExtension(product) {
         return result;
     }
 
-    // A configuration's build: `build` ({assembler, file, inMemory}), or a
+    // A configuration's build with cuasm: `build` ({assembler, file, inMemory}), or a
     // named task (`buildTask`, from tasks.json or this extension). Nothing to
     // do without. With `inMemory`, nothing is written: resolves to the
     // program ({debugInfo, debugInfoDir}) and the texts it was made from.
@@ -219,8 +236,14 @@ function debuggerExtension(product) {
     }
 
     // Builds a configuration's program: resolves to the configuration to send,
-    // with the program when it is in memory, and `sent`, to call once it went.
+    // with the program when it is in memory, `sent`, to call once it went, and
+    // `info`, what the debugger knows of a C program (its `build` is {compiler,
+    // makefile, target, variant}, cPrograms.js).
     async function withBuild(config) {
+        if (c && c.isC(config)) {
+            const { program, info, defaults } = await c.build(config.build);
+            return { configuration: { ...config, program: { after: 'call', ...defaults, ...config.program, ...program } }, sent() {}, info };
+        }
         const built = await build(config);
         if (!config.build || !config.build.inMemory) return { configuration: config, sent() {} };
         return { configuration: { ...config, program: { ...config.program, ...built.program } },
@@ -237,7 +260,7 @@ function debuggerExtension(product) {
 
     // Debugs the source in the editor, on the machine `id`.
     function editorConfiguration(id) {
-        return { type, request: 'attach', name: `${title}: Debug current file on ${product.machines[id].label} (${ASSEMBLER})`,
+        return { type, request: 'attach', name: `${title}: Debug current file on ${product.machines[id].label} (${editorC() ? 'SDCC' : ASSEMBLER})`,
                  sdkVersion: outdated.CONFIG_VERSION, currentFile: id };
     }
 
@@ -289,6 +312,11 @@ function debuggerExtension(product) {
         const machine = product.machines[config.currentFile];
         if (!machine)
             throw new Error(`"currentFile" is ${asQuotedList(Object.keys(product.machines))}, not "${config.currentFile}"`);
+        if (editorC()) {
+            if (config.currentFile !== product.c.machine)
+                throw new Error(`C programs run on the ${product.machines[product.c.machine].label} only`);
+            return { ...config, build: c.buildOf(editorC()) };
+        }
         const file = editorFile('debug');
         const stem = file.slice(0, file.length - path.extname(file).length);
         const preset = config.preset || presetFor(file, machine);
@@ -309,7 +337,7 @@ function debuggerExtension(product) {
         const symbols = productSetting('romSymbols') || [];
         const asList = v => (v === undefined || v === null || v === '' ? [] : Array.isArray(v) ? v : [v]);
         const romSources = [...asList(config.romSources), ...asList(productSetting('romSources'))].map(expandHome);
-        for (const m of product.romMachines || []) {
+        for (const m of cuasm.machines) {
             const dir = sdk.machineDir(m, 'disasm');
             if (!romSources.includes(dir) && fs.existsSync(dir)) romSources.push(dir);
         }
@@ -367,8 +395,16 @@ function debuggerExtension(product) {
             if (config.port === undefined) config.port = productSetting('port');
             config = withRomListings(config);
             try {
+                if (c && c.isC(config)) {
+                    const target = await c.target(config.build);
+                    if (!target) return undefined;
+                    config = { ...config, build: { ...config.build, target } };
+                    // The project's preset by the program's name, or debug.pc1600.
+                    if (!config.preset) config.preset = presetFor(path.join(path.dirname(config.build.makefile), `${target}.c`), product.machines[product.c.machine]);
+                }
                 const built = await withBuild(config);
                 config = built.configuration;
+                if (built.info) c.starting(config.build, built.info);
                 built.sent();
             } catch (err) {
                 vscode.window.showErrorMessage(`Build: ${err.message || err}`);
@@ -516,13 +552,14 @@ function debuggerExtension(product) {
         extensionPath = context.extensionPath;
         sdk.init(extensionPath);
         cuasm.activate(context);
+        if (c) c.activate(context);
         if (product.minVersion) watchHello(context);
         watchEdits(context);
         context.subscriptions.push(
             vscode.debug.registerDebugAdapterDescriptorFactory(type, {
                 createDebugAdapterDescriptor(session) {
                     // resolveDebugConfigurationWithSubstitutedVariables filled in the port.
-                    return appAdapter.connect(session.configuration.port || product.port, withBuild);
+                    return appAdapter.connect(session.configuration.port || product.port, withBuild, c && c.started(session.configuration.build));
                 }
             }),
             vscode.debug.registerDebugConfigurationProvider(type, resolver),

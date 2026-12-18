@@ -1,8 +1,8 @@
 {
   "name": "calcu-debug",
   "displayName": "Calc-U Debugger",
-  "description": "Debug machine code on the Calc-U emulators over DAP: SC61860 on Calc-U-1403 (PC-1403H, PC-1403, PC-1401, PC-1402), LH5801 / LH5803 / Z80 on Calc-U-1600 (PC-1500, PC-1500A, PC-1600). With the commented ROM disassemblies of Calc-U-SDK.",
-  "version": "1.0.0",
+  "description": "Debug machine code on the Calc-U emulators over DAP: SC61860 on Calc-U-1403 (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360), LH5801 / LH5803 / Z80 on Calc-U-1600 (PC-1500, PC-1500A, PC-1600). With the commented ROM disassemblies of Calc-U-SDK.",
+  "version": "1.1.0",
   "publisher": "calcu",
   "license": "GPL-3.0-only",
   "repository": {
@@ -54,6 +54,14 @@
         "language": "cuasm",
         "scopeName": "source.cuasm",
         "path": "./syntaxes/cuasm.tmLanguage.json"
+      },
+      {
+        "scopeName": "source.sdcc.injection",
+        "path": "./syntaxes/sdcc.injection.tmLanguage.json",
+        "injectTo": [
+          "source.c",
+          "source.cpp"
+        ]
       }
     ],
     "breakpoints": [
@@ -80,6 +88,12 @@
       },
       {
         "language": "z80-macroasm"
+      },
+      {
+        "language": "c"
+      },
+      {
+        "language": "cpp"
       }
     ],
     "commands": [
@@ -162,7 +176,7 @@
               },
               "project": {
                 "type": "string",
-                "description": "A project preset (.pc1403h/.pc1403/.pc1401/.pc1402): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
+                "description": "A project preset (.pc1403h/.pc1403/.pc1401/.pc1402/.pc1360): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
               },
               "model": {
                 "type": "string",
@@ -180,7 +194,7 @@
               },
               "preset": {
                 "type": "string",
-                "description": "A .pc1403h/.pc1403/.pc1401/.pc1402 preset loaded first (it rebuilds the machine)."
+                "description": "A .pc1403h/.pc1403/.pc1401/.pc1402/.pc1360 preset loaded first (it rebuilds the machine)."
               },
               "reset": {
                 "enum": [
@@ -241,12 +255,10 @@
                     "default": true,
                     "description": "Before each load: apply 'preset' (else the model's startup preset, else Cold boot)."
                   },
-                  "bank": {
-                    "type": [
-                      "number",
-                      "string"
-                    ],
-                    "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                  "cpu": {
+                    "enum": [
+                      "sc61860"
+                    ]
                   }
                 },
                 "required": [
@@ -270,7 +282,7 @@
                         "number",
                         "string"
                       ],
-                      "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                      "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
                     }
                   }
                 }
@@ -292,7 +304,7 @@
                         "number",
                         "string"
                       ],
-                      "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                      "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
                     }
                   }
                 }
@@ -306,9 +318,10 @@
                   "pc1403h",
                   "pc1403",
                   "pc1401",
-                  "pc1402"
+                  "pc1402",
+                  "pc1360"
                 ],
-                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1403h / .pc1403 / .pc1401 / .pc1402 next to it, else debug.* in the folder, else a plain machine with 2 KB free behind the BASIC start: PC-1403H &8030-&882F, PC-1403 &E030-&E82F, PC-1401 &3800-&3FFF, PC-1402 &2000-&27FF) and stop at its entry."
+                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1403h / .pc1403 / .pc1401 / .pc1402 / .pc1360 next to it, else debug.* in the folder, else a plain machine with 2 KB free behind the BASIC start: PC-1403H &8030-&882F, PC-1403 &E030-&E82F, PC-1401 &3800-&3FFF, PC-1402 &2000-&27FF, PC-1360 &8030-&882F) and stop at its entry."
               },
               "build": {
                 "type": "object",
@@ -352,9 +365,9 @@
             "body": {
               "type": "c1403",
               "request": "attach",
-              "name": "Debug current file on ${1|PC-1403H,PC-1403,PC-1401,PC-1402|}",
+              "name": "Debug current file on ${1|PC-1403H,PC-1403,PC-1401,PC-1402,PC-1360|}",
               "sdkVersion": "0.9.0",
-              "currentFile": "${2|pc1403h,pc1403,pc1401,pc1402|}"
+              "currentFile": "${2|pc1403h,pc1403,pc1401,pc1402,pc1360|}"
             }
           },
           {
@@ -379,7 +392,8 @@
           "lh5801-asm",
           "asm",
           "z80-asm",
-          "z80-macroasm"
+          "z80-macroasm",
+          "c"
         ],
         "configurationAttributes": {
           "attach": {
@@ -666,14 +680,24 @@
                   "pc1500a",
                   "pc1500"
                 ],
-                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1600 / .pc1500a / .pc1500 next to it, else debug.* in the folder, else a plain machine) and stop at its entry."
+                "description": "Debug the file in the editor. An .asm: assemble it, set the machine up (a <name>.pc1600 / .pc1500a / .pc1500 next to it, else debug.* in the folder, else a plain machine) and stop at its entry. A .c (pc1600 only): build its Makefile's program with SDCC and stop in main."
               },
               "build": {
                 "type": "object",
-                "description": "Assemble this file with cuasm before the session and on Restart.",
-                "required": [
-                  "assembler",
-                  "file"
+                "description": "Build this before the session and on Restart: a source with cuasm (assembler, file), or a C program with make and SDCC (compiler, makefile).",
+                "anyOf": [
+                  {
+                    "required": [
+                      "assembler",
+                      "file"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "compiler",
+                      "makefile"
+                    ]
+                  }
                 ],
                 "properties": {
                   "assembler": {
@@ -682,7 +706,28 @@
                     ]
                   },
                   "file": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The source cuasm assembles."
+                  },
+                  "compiler": {
+                    "enum": [
+                      "sdcc"
+                    ]
+                  },
+                  "makefile": {
+                    "type": "string",
+                    "description": "The Makefile of the C program, on pc1600-sdk's mk/pc1600.mk."
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "The program, by the name of its .ihx file without the extension, when the Makefile links several. Default: asked."
+                  },
+                  "variant": {
+                    "enum": [
+                      "variables",
+                      "shipping"
+                    ],
+                    "description": "As the setting c1600.cBuild, for this configuration."
                   }
                 }
               },
@@ -713,6 +758,21 @@
               "name": "Debug current file on ${1|PC-1600,PC-1500A,PC-1500|}",
               "sdkVersion": "0.9.0",
               "currentFile": "${2|pc1600,pc1500a,pc1500|}"
+            }
+          },
+          {
+            "label": "Calc-U-1600: debug a C program (SDCC)",
+            "description": "Build a Makefile's program with SDCC and stop in main.",
+            "body": {
+              "type": "c1600",
+              "request": "attach",
+              "name": "Debug ${1:PROGRAM} (SDCC)",
+              "sdkVersion": "0.9.0",
+              "build": {
+                "compiler": "sdcc",
+                "makefile": "^\"\\${workspaceFolder}/Makefile\"",
+                "target": "${1:PROGRAM}"
+              }
             }
           },
           {
@@ -777,7 +837,7 @@
                   "number",
                   "string"
                 ],
-                "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
               }
             }
           }
@@ -800,7 +860,7 @@
                   "number",
                   "string"
                 ],
-                "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
               }
             }
           }
@@ -988,6 +1048,31 @@
             "type": "string"
           },
           "markdownDescription": "More folders with ROM sources (`~` for your home folder), beside the Calc-U-SDK disassemblies this extension always adds. Stepping into the ROM shows the annotated disassembly of the ROM the machine runs (matched by the dump's MD5); elsewhere a disassembly made on the fly."
+        },
+        "c1600.sdccPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "SDCC for C programs on the PC-1600: the `sdcc` program or its folder (`~` for your home folder). Empty: the one on the PATH, in `/opt/homebrew/bin` or in `/usr/local/bin`."
+        },
+        "c1600.pc1600SdkPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "Your checkout of [pc1600-sdk](https://github.com/spellbound42/pc1600-sdk), the library for C programs on the PC-1600 (`~` for your home folder). New C projects are made with it, and `make` gets it as `PC1600_SDK`."
+        },
+        "c1600.cBuild": {
+          "type": "string",
+          "enum": [
+            "variables",
+            "shipping"
+          ],
+          "default": "variables",
+          "enumDescriptions": [
+            "Keeps the variables in memory, so that the debugger can show them. The code is larger and slower; a program that does not fit then is debugged as shipping",
+            "The same code as the program's own build. Variables that SDCC keeps in registers are shown only where it says which"
+          ],
+          "description": "How a C program is built for the debugger. The project's own build is not touched by either."
         }
       }
     },
@@ -1002,7 +1087,7 @@
             "enum": [
               "cuasm"
             ],
-            "description": "cuasm, inside the extension: writes what cuasm --debug writes, <name>.bin, <name>.dbg.json and (with .machine pc1403) <name>.tap beside the source."
+            "description": "cuasm, inside the extension: writes what cuasm --debug writes, <name>.bin and <name>.dbg.json beside the source."
           },
           "file": {
             "type": "string",

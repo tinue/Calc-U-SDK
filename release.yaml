@@ -20,7 +20,7 @@ version:
   regex: '"version":\s*"([0-9]+\.[0-9]+\.[0-9]+)"'
 
 next:
-  bump: patch
+  bump: minor
   after_bump: ["python3 tools/sync_testkit_version.py"]
   extra_files: [python/pyproject.toml, python/uv.lock]
 
@@ -29,17 +29,27 @@ next:
 pins:
   - name: cuasm
     repo: tinue/Calc-U-Asm
-    read: { file: install.sh, regex: '(?m)^CUASM_RELEASE=(\S+)' }
+    read: { file: install.sh, regex: '(?m)^CUASM_RELEASE=(\S+)', commit: '(?m)^CUASM_COMMIT=(\S+)' }
     # machines/*/include/ is the pinned cuasm's built-in includes (ROM-Dev -> cuasm -> here: along the pin)
     update: >-
       tools/pin-cuasm.sh {tag} {commit} && ./install.sh --tools-only &&
       toolchain/bin/cuasm include --export machines && tools/check
-    files: [install.sh, machines/pc1403/include, machines/pc1500/include, machines/pc1600/include]
-    # `release train local`: the Calc-U-Asm checkout's binary and WASM build in toolchain/ (git-ignored); the
+    files:
+      - install.sh
+      - machines/pc1360/include
+      - machines/pc1401/include
+      - machines/pc1403/include
+      - machines/pc1421/include
+      - machines/pc1500/include
+      - machines/pc1600/include
+    # `release train --local`: the Calc-U-Asm checkout's binary and WASM build in toolchain/ (git-ignored); the
     # includes stay the pinned cuasm's (a changed include needs the real re-pin: tools/check says so)
     local: CUASM_DIR={path} CUASM_WASM_DIR={path}/target/cuasm-wasm ./install.sh --tools-only
 
-# `release train local`: the pin's `local` put the Calc-U-Asm checkout's cuasm-wasm into toolchain/; the
+# `release train` from here too, for all projects that pin each other
+train: ../Calc-U/release-train.yaml
+
+# `release train --local`: the pin's `local` put the Calc-U-Asm checkout's cuasm-wasm into toolchain/; the
 # extension packed with it goes into VS Code, where `release` / `--rc` put the published .vsix
 # (ReleaseIt's release.install, `extensions` on by default)
 local_build:

@@ -61,7 +61,7 @@ head -3 ~/Calc-U-SDK/AGENTS.md
 ```text
 # Writing machine code with Calc-U-SDK
 
-For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A or PC-1600.
+For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-1500/1500A or PC-1600.
 ```
 
 ### 2 Quick start
@@ -215,6 +215,7 @@ source and to say that the include lacks it, not to invent a name or an address.
 |---|---|
 | Names from the include | every ROM routine, system RAM address and I/O port comes from `machines/<machine>/include/` |
 | PC-1403H, PC-1403 | `.include "PC1403.inc"`; it also names the CPU's internal RAM: `lp XREG`, not `lp 0x10` |
+| PC-1401/1402, PC-1421, PC-1360 | `PC1401.inc`, `PC1421.inc`, `PC1360.inc` (both PC-1360 ROM versions) |
 | PC-1500, PC-1500A | `.cpu lh5801`; `PC1500.inc` (names shared by the ROMs A01, A03, A04) or one revision's file, never both; `CE150.inc`, `CE158.inc` |
 | PC-1600 | `PC1600.inc` (shared by the NEW and OLD ROM) or `PC1600-NEW.inc` / `-OLD.inc` for the Z80; `PC1600-LH5803*.inc` for the LH5803 |
 | Other assemblers | a source of another assembler is converted first: `cuasm convert --from sc61\|sdas\|tasm\|zasm X.asm -o Y.asm` |
@@ -230,6 +231,7 @@ source and to say that the include lacks it, not to invent a name or an address.
 | Interface | a routine's header gives *Entry parameters*, *Modified registers*, *Error conditions*; the program keeps to it |
 | Quirks | lines marked `***` are known ROM bugs and quirks |
 | PC-1403 banks | banks 08 to 0B at 4000-7FFF; a banked routine is called only through its name in `PC1403.inc` |
+| PC-1360 banks | banks 0 to 7 at 4000-7FFF, the same way through `PC1360.inc` |
 | PC-1600 banks | a routine in another bank is called with `farcall NAME`, never `call` |
 | Addresses | taken from the disassembly, which reassembles byte for byte to the dumps |
 

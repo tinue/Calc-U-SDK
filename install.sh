@@ -23,7 +23,7 @@
 #
 #    For work on cuasm and the SDK together, CUASM_DIR names a Calc-U-Asm
 #    checkout whose target/release/cuasm is copied instead of the pinned
-#    build (ReleaseIt's `release train local` sets both, from Calc-U). Its
+#    build (ReleaseIt's `release train --local` sets both). Its
 #    pin file says `local:`, so the next run without it builds the pinned
 #    commit again.
 #
@@ -40,12 +40,12 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=8c6510d2c09ca1224f25993c1c929b15e399e143
-CUASM_RELEASE=v1.0.0                                              # its binaries, built from CUASM_COMMIT
-CUASM_SHA256_macos_arm64=d3877f68d8866f8a43a72c0a4fc47ea71357ce6919d5656a94afe51628600f60
-CUASM_SHA256_linux_x86_64=9a89a9956cbf5529261adc0b207571200a6991ece84a325d195de2e21c2f039a
-CUASM_SHA256_linux_aarch64=fe106aa342af16e339de36123f452bc3c4a96797d8340bd6c43c8863edf2f765
-CUASM_WASM_SHA256=93807449720b95cdcf00c7b71d3383b7196d82cb553cf4038dd145ba179ace83   # cuasm-wasm.tar.gz of CUASM_RELEASE
+CUASM_COMMIT=38ac205b3e1f5a8ba447628570fd528888f70a7a
+CUASM_RELEASE=v1.1.0                                              # its binaries, built from CUASM_COMMIT
+CUASM_SHA256_macos_arm64=b0d13e371074c186b036edeef8da40f2bf0e0cf82b4b5c39af7b9c5b7983f3d6
+CUASM_SHA256_linux_x86_64=0cd10b742402bb1033764b2f402dd64bdd7634d2cb7a3b7c4a034451cad776b5
+CUASM_SHA256_linux_aarch64=7260d552345def70a34bd619123b19d2492435d5d9d578f17ab8bed9c1ef9108
+CUASM_WASM_SHA256=ef7ef021846c15aab77f0a81a90d874ade851b61a8e355aa31b8e8f211d6c3f8   # cuasm-wasm.tar.gz of CUASM_RELEASE
 
 here=$(cd "$(dirname "$0")" && pwd)
 tc="$here/toolchain"

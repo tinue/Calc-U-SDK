@@ -9,6 +9,7 @@
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
              machine's include/ folder as the extension does (cuasm -I), and writes the debug info (cuasm
              writes no loadable file: sde adds the header the .machine loads);
+             so does every tools/fixtures/modules/<machine>-*.asm, which names the memory modules the SDK offers;
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   machines/*/include/ is the pinned cuasm's built-in includes (`cuasm include`), byte for byte and no
              file more or less: the release pin writes it (`cuasm include --export machines`), never edit it here;
@@ -20,13 +21,15 @@
              names are in all of them", every unmarked name in every source it covers, at that value (elsewhere
              a bank may give the same name to another address: one source with it at the value is enough)
   wasm       the extension's assembler (vscode/calcu-debug/cuasm.js with toolchain/wasm) writes, for every cuasm
-             template and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
+             template, module fixture and ROM source, the same files with the same bytes as toolchain/bin/cuasm --debug (the
              debug info's "tool" line aside, which differs only with a CUASM_WASM_DIR build), both searching the
              machine's include/ folder; and the extension's cuasm grammar is what tools/cuasm-grammar.js makes from
              that cuasm-wasm; skipped without node
+  c          the extension's debugging of C programs, on what SDCC wrote for tools/fixtures/c-demo
+             (tools/c-debugging/unit-test.js); needs neither SDCC nor an emulator; skipped without node
 
-Usage: tools/check [sources] [templates] [includes] [wasm] [--dumps DIR ...]    (no part named: all four)
-Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm part.
+Usage: tools/check [sources] [templates] [includes] [wasm] [c] [--dumps DIR ...]    (no part named: all five)
+Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm and c parts.
 """
 import hashlib
 import json
@@ -92,6 +95,12 @@ def header_md5(head):
 
 def rom_sources():
     return sorted(MACHINES.glob("*/disasm/**/*.asm"))
+
+
+def module_fixtures():
+    """(source, its machine's include folder) of each tools/fixtures/modules/<machine>-*.asm."""
+    return [(src, MACHINES / src.name.split("-")[0] / "include")
+            for src in sorted((SDK / "tools" / "fixtures" / "modules").glob("*.asm"))]
 
 
 # ── sources ──────────────────────────────────────────────────────────────
@@ -182,6 +191,14 @@ def check_templates():
             else:
                 print(f"ok   {rel}/{src.name}: assembles ({len(img)} bytes"
                       + (f", with {', '.join(i.name for i in incs)})" if incs else ")"))
+    for src, include in module_fixtures():
+        rel = src.relative_to(SDK)
+        with tempfile.TemporaryDirectory() as td:
+            img, err = assemble(src, Path(td), include_dirs=[include])
+        if err:
+            fail(f"{rel}: does not assemble: {' '.join(err)}")
+        else:
+            print(f"ok   {rel}: assembles ({len(img)} bytes)")
     check_snippet_versions()
 
 
@@ -238,6 +255,8 @@ def check_wasm():
         for src in sorted(tdir.glob("*.asm")):
             text = filled_template(src)
             cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), [MACHINES / machine / "include"]))
+    for src, include in module_fixtures():
+        cases.append((src.relative_to(SDK), src.name, src.read_bytes(), [include]))
     for src in rom_sources():
         cases.append((src.relative_to(SDK), src.name, src.read_bytes(), []))
     for rel, name, text, inc_dirs in cases:
@@ -263,13 +282,28 @@ def check_wasm():
                 print(f"ok   {rel}: cuasm.js writes what cuasm writes ({len(trees[0]) - 1} files)")
 
 
+# ── c ────────────────────────────────────────────────────────────────────
+
+def check_c():
+    node = shutil.which("node")
+    if not node:
+        print("skip c: no node")
+        return
+    run = subprocess.run([node, str(SDK / "tools" / "c-debugging" / "unit-test.js")], capture_output=True, text=True)
+    for line in (run.stdout + run.stderr).splitlines():
+        if line.startswith("FAIL "):
+            fail(line[5:])
+        else:
+            print(line)
+    if run.returncode and "FAIL " not in run.stdout:
+        fail("tools/c-debugging/unit-test.js ended with an error")
+
+
 # ── includes ─────────────────────────────────────────────────────────────
 
 NUM = r"(\$[0-9A-Fa-f]+|0x[0-9A-Fa-f]+|[0-9][0-9A-Fa-f]*[Hh]|\d+)"
 EQU_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):?\s+(?:EQU|\.equ|equ|=)\s+" + NUM + r"(?=\s|;|$)", re.I)
 EQU_EQ_RE = re.compile(r"^([A-Za-z_.$][\w.$]*)\s*=\s*" + NUM + r"(?=\s|;|$)")
-LABEL_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):\s*(?:;.*)?$")
-CODE_ADDR_RE = re.compile(r";\s*([0-9A-Fa-f]{4})\s+[0-9A-Fa-f]{2}")
 
 
 def number(s):
@@ -282,43 +316,20 @@ def number(s):
     return int(s)
 
 
-INSIDE_RE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*\$\s*-\s*(\d+)\s*(?:;.*)?$")    # NAME = $ - 1
-CODE_BYTES_RE = re.compile(r";\s*([0-9A-Fa-f]{4})\s+((?:[0-9A-Fa-f]{2})+)(?:\s|$)")
-
-
 def equate(line):
     m = EQU_RE.match(line) or EQU_EQ_RE.match(line)
     return (m.group(1), number(m.group(2))) if m else None
 
 
 def source_symbols(path: Path):
-    """name -> value: its equates, its labels at the address of the next code line, and its entries into the
-    instruction above (`NAME = $ - 1`)."""
-    syms, pending, end = {}, [], None
-    for line in path.read_text(encoding="latin-1").splitlines():
-        e = equate(line)
-        if e:
-            syms.setdefault(*e)
-            continue
-        m = INSIDE_RE.match(line)
-        if m:
-            if end is not None:
-                syms.setdefault(m.group(1), end - int(m.group(2)))
-            continue
-        m = LABEL_RE.match(line)
-        if m:
-            pending.append(m.group(1))
-            continue
-        if not line.strip() or line.lstrip().startswith(";"):
-            continue
-        b = CODE_BYTES_RE.search(line)
-        end = int(b.group(1), 16) + len(b.group(2)) // 2 if b else None
-        a = CODE_ADDR_RE.search(line)
-        if a:
-            for n in pending:
-                syms.setdefault(n, int(a.group(1), 16))
-        pending = []    # a label before a line without an address (data) stays unknown
-    return syms
+    """name -> value of a source's labels and equates, from the debug info cuasm writes for it."""
+    with tempfile.TemporaryDirectory() as td:
+        _, err = assemble(path, Path(td))
+        if err:
+            fail(f"{path.relative_to(SDK)}: does not assemble: {' '.join(err)}")
+            return {}
+        symbols = json.loads((Path(td) / f"{path.stem}.dbg.json").read_text())["symbols"]
+    return {s["name"]: s["value"] for s in symbols if s["kind"] != "local"}
 
 
 def parse_include(path: Path):
@@ -436,7 +447,7 @@ def main():
         i = args.index("--dumps")
         dumps, args = args[i + 1:], args[:i]
     checks = {"sources": lambda: check_sources(dumps), "templates": check_templates,
-              "includes": check_includes, "wasm": check_wasm}
+              "includes": check_includes, "wasm": check_wasm, "c": check_c}
     parts = args or list(checks)
     if any(p not in checks for p in parts):
         sys.exit(__doc__)

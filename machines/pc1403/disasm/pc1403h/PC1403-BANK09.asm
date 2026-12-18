@@ -2086,12 +2086,12 @@ SEL_DEV_20:
 
 ;------------------------------------------------------------------------------
 ; $4A82 - Sends the device-select code in A with XOUT high
-; 11-Pin-Port protocol 2, device select. BUSY and the EXT lines low for 3 x 0AB1 (12-18 ms),
-; then XOUT and DOUT high for 7 x 0AB1 (28-42 ms); then ACK must read high at one of 6 polls
+; 11-Pin-Port protocol 2, device select. BUSY and the EXT lines low for 3 x 0AB1 (16-18 ms),
+; then XOUT and DOUT high for 7 x 0AB1 (40-42 ms); then ACK must read high at one of 6 polls
 ; 0AB1 apart. Then 8 bits LSB first: DOUT := bit, 0AB1, wait for ACK high, BUSY high, wait
 ; for ACK low, 27 us, BUSY low (each wait at most 6 ticks of 512 ms). Then DOUT low, DIN must
 ; be low, XOUT low. With FF94 b0 set ACK must rise within 200 polls of 49 cycles (about 38 ms:
-; device present), else a pause of 5 x 0AB1 (20-30 ms).
+; device present), else a pause of 5 x 0AB1 (28-30 ms).
 ;    Entry parameters: A = code; FF94 b0 = 1: answer required; FF49/FF4A = X for the error exit
 ;  Modified registers: C = 0 selected; A, B, P, DP, FF52, FF12 b0 := 0, FO, IB latch, IA, 3E00
 ;    Error conditions: drops its return address and returns from the caller with ERROR 8,

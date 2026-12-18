@@ -14,18 +14,15 @@ makes them.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
-from ..session import MachineError, Session
+from ..session import MachineError, Session, Slot
 from .cardimage import read_card
 
 __all__ = ["Machine", "MachineError"]
 
 PRODUCT = "c1600"
-
-Slot = Union[str, os.PathLike, None]
 
 
 class Machine(Session):
@@ -40,22 +37,9 @@ class Machine(Session):
         super().__init__(workdir, PRODUCT, project, paths)
         self.model = model
         self.printer = printer
-        self.slots = {1: slot_1, 2: slot_2}
-        self._files = {slot: self._module_file(name) for slot, name in self.slots.items() if name}
+        self._slots = self._slot_lines({1: slot_1, 2: slot_2}, ".module.yaml")
         self.host_drive = host_drive
         self.bus_rom = [dict(rom, file=self._existing(rom["file"])) for rom in bus_rom or []]
-
-    def _existing(self, path) -> Path:
-        file = self.path(path)
-        if not file.exists():
-            raise MachineError(f"{path}: no file {file}")
-        return file
-
-    def _module_file(self, slot: Slot) -> Optional[Path]:
-        """The module file of a slot argument, or None for a bundled module's name."""
-        if isinstance(slot, os.PathLike) or "/" in slot or slot.endswith(".module.yaml"):
-            return self._existing(slot)
-        return None
 
     # ── steps ──────────────────────────────────────────────────────────
 
@@ -93,10 +77,7 @@ class Machine(Session):
         lines = [f"model: {self.model}"]
         if self.printer:
             lines.append(f"printer: {self.printer}")
-        for slot, name in self.slots.items():
-            if name:
-                file = self._files[slot]
-                lines.append(f"slot-{slot}: {{ file: {file} }}" if file else f"slot-{slot}: {{ name: {name} }}")
+        lines += self._slots
         if self.host_drive:
             lines.append(f"host-drive: {{ folder: {self.path(self.host_drive)} }}")
         if self.bus_rom:
