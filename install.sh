@@ -40,8 +40,8 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=d73913da409690fc29012770e4fdfbe510a2bf39
-CUASM_RELEASE=v1.1.0-pre                                              # its binaries, built from CUASM_COMMIT
+CUASM_COMMIT=38ac205b3e1f5a8ba447628570fd528888f70a7a
+CUASM_RELEASE=v1.1.0                                              # its binaries, built from CUASM_COMMIT
 CUASM_SHA256_macos_arm64=b0d13e371074c186b036edeef8da40f2bf0e0cf82b4b5c39af7b9c5b7983f3d6
 CUASM_SHA256_linux_x86_64=0cd10b742402bb1033764b2f402dd64bdd7634d2cb7a3b7c4a034451cad776b5
 CUASM_SHA256_linux_aarch64=7260d552345def70a34bd619123b19d2492435d5d9d578f17ab8bed9c1ef9108
