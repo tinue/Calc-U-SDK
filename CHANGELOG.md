@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.2.0] - work in progress
+
 ## [1.1.0] - 2026-12-18
 
 - **Debugger:** debugs C programs for the PC-1600 (SDCC, pc1600-sdk) in their C source, with a project template.
