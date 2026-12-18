@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.1.0] - work in progress
+## [1.1.0] - 2026-12-18
 
 - **Debugger:** debugs C programs for the PC-1600 (SDCC, pc1600-sdk) in their C source, with a project template.
 - **PC-1401/1402, PC-1421, PC-1360 (ROM versions 5 and 2):** their commented ROMs and includes (`PC1401.inc`,
