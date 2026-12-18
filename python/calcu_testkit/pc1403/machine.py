@@ -1,4 +1,4 @@
-"""The PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1421 as a pytest test machine, on Calc-U-1403's
+"""The PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 and PC-1421 as a pytest test machine, on Calc-U-1403's
 harness (calcu_testkit.session). The user guide is docs/testkit/manual.md of Calc-U-SDK.
 
     machine = Machine(tmp_path, model="PC-1403H", printer="CE-126P")
@@ -6,8 +6,8 @@ harness (calcu_testkit.session). The user guide is docs/testkit/manual.md of Cal
     assert machine.paper() == ["HELLO"]
 
 Every machine starts the same way: built cold from a preset of its model and peripherals,
-MEMORY ALL CLEAR answered with ENTER where the model asks it (PC-1403H, PC-1403), then BASIC: RUN
-mode, `>` on the display. Steps collect until a result is read (`lcd`, `listing()`, `paper()`,
+the question whether to clear the memory (PC-1403H, PC-1403) or the RAM card (PC-1360) answered
+with Y, then BASIC: RUN mode, `>` on the display. Steps collect until a result is read (`lcd`, `listing()`, `paper()`,
 `run()`, `peek()`, ...); then they run on one live machine. The PC-1421 runs in the harness only
 (no app shows it).
 
@@ -16,36 +16,48 @@ Sc61860Keyboard.cpp): letters and digits, `enter`, `spc`, `shift`, `def`, `sml`,
 `cce`, `brk` (ON/BRK), `up`, `down`, `left`, `right`, `plus`, `minus`, `mul`, `div`, `eq`, `dot`,
 `comma`, `sign`, `lpar`, `rpar`, `xm`, `rm`, `mplus`, `fse`, `stat`, `recip`, `hyp`, `sin`, `cos`,
 `tan`, `hex`, `deg`, `ln`, `log`, `exp`, `pow`, `sqrt`, `sq`; on the PC-1421 its financial keys
-in place of the function keys.
+in place of the function keys. The PC-1360 has `mode` (RUN and PRO) in place of `basic` and `cal`,
+and `cls`, `ins`, `del`, `colon`, `semicolon`; none of the function keys.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 from ..session import MachineError, Session
 
 __all__ = ["CPU", "Machine", "MachineError", "MODELS"]
 
 PRODUCT = "c1403"
-MODELS = ("PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421")
-# The models whose cold boot asks MEMORY ALL CLEAR O.K.?, and that take a disk drive on the
-# 11-pin port beside the printer (Calc-U docs/formats/preset.md).
-ASK_ALL_CLEAR = ("PC-1403H", "PC-1403")
-DRIVES = ("PC-1403H", "PC-1403")
+MODELS = ("PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1421")
+# The models that take a disk drive on the 11-pin port beside the printer, and those with module
+# slots for RAM cards (Calc-U docs/formats/preset.md).
+DRIVES = ("PC-1403H", "PC-1403", "PC-1360")
+RAM_CARDS = ("PC-1360",)
 PRINTERS = ("CE-126P",)
 DISK_DRIVES = ("CE-140F",)
 CPU = "SC61860"   # the debug target of peek, poke, registers, run_to: peek(CPU, "memory", ...)
 
 
+def _names(models: tuple[str, ...]) -> str:
+    return " and ".join(filter(None, [", ".join(models[:-1]), models[-1]]))
+
+
+Card = Union[str, os.PathLike, None]
+
+
 class Machine(Session):
     def __init__(self, workdir, model: str = "PC-1403H", printer: Optional[str] = None,
-                 disk_drive: Optional[str] = None, host_drive=None, project=None, paths=None):
-        """model: PC-1403H, PC-1403, PC-1401, PC-1402 or PC-1421 (the harness only).
+                 disk_drive: Optional[str] = None, host_drive=None, slot_1: Card = None,
+                 slot_2: Card = None, project=None, paths=None):
+        """model: PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 or PC-1421 (the harness only).
         printer: CE-126P, with its cassette recorder. disk_drive: CE-140F, drives X: and Y:
-        (PC-1403H and PC-1403). host_drive: a folder as a CE-140F's disk: X:, or Y: beside the
-        disk_drive (PC-1403H and PC-1403). project, paths: see Session.path()."""
+        (PC-1403H, PC-1403, PC-1360). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
+        the disk_drive (the same models). slot_1, slot_2: the PC-1360's RAM cards: a fresh one by
+        name (`RAM card 8 KB`; 2, 4, 8, 16 or 32 KB) or a card file: a Path, or a str ending in
+        .ramcard.yaml or holding a /; without slot_1, a fresh 32 KB card is in slot 1. project, paths: see Session.path()."""
         super().__init__(workdir, PRODUCT, project, paths)
         if model not in MODELS:
             raise MachineError(f"model {model}: none of {', '.join(MODELS)}")
@@ -54,11 +66,14 @@ class Machine(Session):
         if disk_drive not in (None, *DISK_DRIVES):
             raise MachineError(f"disk_drive {disk_drive}: none of {', '.join(DISK_DRIVES)}")
         if (disk_drive or host_drive) and model not in DRIVES:
-            raise MachineError(f"the {model} takes no disk drive; only the {' and '.join(DRIVES)} do")
+            raise MachineError(f"the {model} takes no disk drive; only the {_names(DRIVES)} do")
+        if (slot_1 or slot_2) and model not in RAM_CARDS:
+            raise MachineError(f"the {model} takes no RAM card; only the {_names(RAM_CARDS)} does")
         self.model = model
         self.printer = printer
         self.disk_drive = disk_drive
         self.host_drive = host_drive
+        self._slots = self._slot_lines({1: slot_1, 2: slot_2}, ".ramcard.yaml")
 
     # ── steps ──────────────────────────────────────────────────────────
 
@@ -141,6 +156,11 @@ class Machine(Session):
         returns its path, for another machine's cassette()."""
         return self._save("cassette", "cassette.cassette.yaml")
 
+    def card_file(self, slot: int = 1) -> Path:
+        """The PC-1360's RAM card in a slot as it is now, saved as $work/slot-<n>.ramcard.yaml;
+        returns its path, for another machine's slot_1 or slot_2."""
+        return self._save(f"slot-{slot}", f"slot-{slot}.ramcard.yaml")
+
     def setup(self) -> None:
         lines = [f"model: {self.model}"]
         if self.printer:
@@ -151,9 +171,12 @@ class Machine(Session):
             folder = self.path(self.host_drive)
             folder.mkdir(parents=True, exist_ok=True)
             lines.append(f"host-drive: {{ folder: {folder} }}")
+        lines += self._slots
         self._preset("setup." + self.model.lower().replace("-", ""), lines)
-        if self.model in ASK_ALL_CLEAR:
-            self._send("key enter")   # MEMORY ALL CLEAR O.K.?: yes
+        # MEMORY ALL CLEAR O.K.?, RAM CARD S1 CLEAR O.K. ? (not asked for a card with a program)
+        if any("CLEAR O.K." in row for row in self._send("display-text")["result"]["rows"]):
+            self._send("key y")
             self._send("wait")
-        self._send("key basic")       # from CAL mode to RUN mode
-        self._send("wait")
+        if self.model != "PC-1360":   # it starts in RUN mode
+            self._send("key basic")   # from CAL mode to RUN mode
+            self._send("wait")

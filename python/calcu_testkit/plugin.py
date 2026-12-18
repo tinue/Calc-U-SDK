@@ -26,7 +26,7 @@ PRODUCTS = tuple(APPS)
 
 def pytest_addoption(parser):
     parser.addini("calcu_product", "the machine make_machine makes: c1600 (PC-1500, PC-1500A, PC-1600) "
-                  "or c1403 (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421)", default="c1600")
+                  "or c1403 (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421)", default="c1600")
     parser.addini("calcu_paths", "names for folders: `name = path`, one per line, relative to the root",
                   type="linelist", default=[])
     parser.addini("calcu_report", "a folder for a report of each run, relative to the root; none: no report",

@@ -4,11 +4,11 @@ What to try by hand in the prereleases before their final releases:
 
 | Product | Prerelease |
 |---|---|
-| cuasm (Calc-U-Asm) | v1.0.0-pre |
-| sde (Sharp-Data-Exchange) | v1.0.0-pre |
-| Calc-U-SDK | v1.0.0-pre, the VS Code extension `calcu-debug-1.0.0.vsix` |
-| Calc-U-1403 | v0.2.0-pre |
-| Calc-U-1600 | v1.0.0-pre |
+| cuasm (Calc-U-Asm) | v1.1.0-pre |
+| sde (Sharp-Data-Exchange) | v1.1.0-pre |
+| Calc-U-SDK | v1.1.0-pre, the VS Code extension `calcu-debug-1.1.0.vsix` |
+| Calc-U-1403 | v0.3.0-pre |
+| Calc-U-1600 | v1.1.0-pre |
 | Calc-U-59 | v3.2.0-pre |
 
 Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` checkouts of those repositories,
@@ -20,7 +20,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `.machine pc1600`; `.cpu lh5801` / `.machine pc1500, pc1500a`; `.cpu lh5801` / `.machine pc1500` / `.mem ce163f` at `&0112`;
   `.cpu sc61860` / `.machine pc1421`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
   the second asks PC-1500A or PC-1500; the third starts on the PC-1500 (with a CE-163F, its `.mem`) without asking; the fourth
-  shows "… is for the PC-1421; Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401 and PC-1402." and starts
+  shows "… is for the PC-1421; Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360." and starts
   nothing. A source without `.machine` still offers every machine.
 - [ ] **F5 plugs in the source's `.mem`.** Setup: a copy of Calc-U's
   `products/calc-u-1600/examples/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
@@ -28,7 +28,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   .mem ce155" and the app's slot 1 holds a CE-155; the test stops at `.breakpoint ENTRY` and, continued, passes. The
   second run has a CE-163F in slot 1. `.mem ce1600m` (a PC-1600 module) refuses the start with the reason.
 - [ ] **The new clean starts.** F5 on a `.machine pc1401` program at `&3800` (`pc1402` at `&2000`, `pc1403` at
-  `&E030`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
+  `&E030`, `pc1360` at `&8030`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
 - [ ] **`.entry` under `.machine pc1403`.** Setup: a copy of `PC-1403-ROM/dumper/romcopy.asm` (`.machine pc1403`,
   `.entry START`). Steps: `cuasm romcopy.asm`; comment out the `.entry` line, `cuasm romcopy.asm -o noentry.bin`;
   `cmp romcopy.bin noentry.bin`. Expected: both assemble without an error; the two files are identical.
@@ -51,7 +51,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `.machine`); `sde put` of a source with an unknown instruction. Expected: "the source has no `.machine`, so there
   is no loadable file to write"; cuasm's message with the line; nothing written or sent.
 - [ ] **CALL hint from `.entry` (PC-1403).** Steps: `sde put romcopy.asm --dry-run`. Expected: "romcopy.asm:
-  assembled by cuasm 1.0.0 → romcopy.tap (98 bytes, not written)", the hints (Connect: the audio output to the
+  assembled by cuasm 1.1.0 → romcopy.tap (98 bytes, not written)", the hints (Connect: the audio output to the
   CE-126P's tape input; Type: `CLOAD M`), then "To start it, type CALL &8406"; nothing played.
 - [ ] **`.usage` lines.** Setup: a copy of `Calc-U/products/calc-u-1600/examples/machine-code/memtest.asm` with
   `.usage  "X=[number of passes]: CALL &{ENTRY},X"` after `.machine pc1500`. Steps: `sde put memtest.asm -d pc1500emul
@@ -75,18 +75,19 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **`--no-hints` and the old `yes`.** Steps: `sde put hanoi.bas -d pc1600emul --no-hints`; put `yes = true` into
   `~/.sderc` and run `sde put hanoi.bas -d pc1600emul`; `sde config`. Expected: no hints, no waiting; `yes` is read
   as `hints = false`, with a warning; `sde config` does not ask about `yes`; `-y` is refused ("-y/--yes is gone: --no-hints sends at once …").
-- [ ] **`.asm` on a disk image.** Steps: `sde put CALCULAT.asm <image>.floppy.yaml:A:`; `sde put --raw CALCULAT.asm -d
-  pc1600emul --dry-run`. Expected: the disk gets the source as text; `--raw` sends the text ("Sending raw bytes
+- [ ] **`.asm` on a disk image.** Setup: a disk saved by Calc-U-1600. Steps: `sde convert CALCULAT.asm -d pc1600
+  <disk>.floppy.yaml:0:`; the same with `put`; `sde put --raw CALCULAT.asm -d pc1600emul --dry-run`. Expected: the disk
+  gets the source as text; `put` is refused and names the `sde convert` line; `--raw` sends the text ("Sending raw bytes
   unmodified"), not assembled.
 
 ## Calc-U-SDK and its extension
 
 - [ ] **Fresh install from the `.vsix`.** Setup: a new VS Code profile, no SDK checkout. Steps: *Extensions ▸ … ▸
-  Install from VSIX…* with `calcu-debug-1.0.0.vsix` from the SDK's v1.0.0-pre release; reload. Expected: Calc-U
-  Debugger 1.0.0 installed; the Command Palette has *Calc-U-1403: Create Debug Project…* and *Calc-U-1600: Create
+  Install from VSIX…* with `calcu-debug-1.1.0.vsix` from the SDK's v1.1.0-pre release; reload. Expected: Calc-U
+  Debugger 1.1.0 installed; the Command Palette has *Calc-U-1403: Create Debug Project…* and *Calc-U-1600: Create
   Debug Project…*; no question about the older Calc-U-1403/1600 Debugger extensions.
-- [ ] **`install.sh` in a fresh clone.** Steps: clone the SDK at v1.0.0-pre, `./install.sh`; `./install.sh --yes`;
-  `tools/check`. Expected: builds (or downloads) cuasm 1.0.0 into `toolchain/bin` and nothing else, no C compiler or
+- [ ] **`install.sh` in a fresh clone.** Steps: clone the SDK at v1.1.0-pre, `./install.sh`; `./install.sh --yes`;
+  `tools/check`. Expected: builds (or downloads) cuasm 1.1.0 into `toolchain/bin` and nothing else, no C compiler or
   `make` needed, no question about other extensions; `--yes`: "unknown option --yes (--force, --tools-only)";
   `tools/check` names the ROM repositories it did not find once and has 0 failures.
 - [ ] **Each template, F5.** Setup: Calc-U-1403 and Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
@@ -183,7 +184,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   Expected: each with its faceplate and 16-character display; the program lists with its keywords and prints on the
   CE-126P.
 - [ ] **Harness without a checkout.** Steps: `Calc-U-1403.app/Contents/MacOS/Calc-U-1403 --serve`, type `about`, then
-  `wait 2s`, `pause`, `disassemble sc61860 0x0000 4`. Expected: "product: Calc-U-1403 (c1403)", "version: 0.2.0",
+  `wait 2s`, `pause`, `disassemble sc61860 0x0000 4`. Expected: "product: Calc-U-1403 (c1403)", "version: 0.3.0",
   "preset format: 2", the model and each ROM file with its MD5; the disassembly `wait 0xE0`, `lia 0x01`, `lip 0x5F`,
   `exam`.
 
@@ -210,7 +211,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **Debugger in the app.** The Calc-U-SDK tests above for the PC-1600 and PC-1500A templates, with
   Calc-U-1600 (port 32168).
 - [ ] **Harness without a checkout.** Steps: `Calc-U-1600.app/Contents/MacOS/Calc-U-1600 --serve`, type `about`.
-  Expected: "product: Calc-U-1600 (c1600)", "version: 1.0.0", the model and its ROM files with their MD5s.
+  Expected: "product: Calc-U-1600 (c1600)", "version: 1.1.0", the model and its ROM files with their MD5s.
 
 ## Calc-U-59
 

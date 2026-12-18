@@ -36,7 +36,7 @@ const calcu1403 = debuggerExtension({
     type: 'c1403',
     title: 'Calc-U-1403',
     port: 32140,
-    minVersion: '0.2.0',
+    minVersion: '0.3.0',
     presetFormat: 2,
     machines: {
         // By the source's `.machine` name.
@@ -44,6 +44,7 @@ const calcu1403 = debuggerExtension({
         pc1403: { label: 'PC-1403', presets: ['.pc1403'], preset: 'debug-pc1403.pc1403' },
         pc1401: { label: 'PC-1401', presets: ['.pc1401'], preset: 'debug-pc1401.pc1401' },
         pc1402: { label: 'PC-1402', presets: ['.pc1402'], preset: 'debug-pc1402.pc1402' },
+        pc1360: { label: 'PC-1360', presets: ['.pc1360'], preset: 'debug-pc1360.pc1360' },
     },
     sources: /\.asm$/i,
     cuasm: cuasm1403,

@@ -335,6 +335,23 @@ class Session:
         self._send(f"preset {preset}")
         self._send("wait")
 
+    def _existing(self, path) -> Path:
+        file = self.path(path)
+        if not file.exists():
+            raise MachineError(f"{path}: no file {file}")
+        return file
+
+    def _slot_lines(self, slots: dict[int, Any], suffix: str) -> list[str]:
+        """The preset's lines for what is in the module slots: a Path, or a str ending in suffix
+        or holding a /, is a file; any other str a bundled one's name; None leaves the slot out."""
+        lines = []
+        for slot, given in slots.items():
+            if given:
+                is_file = isinstance(given, os.PathLike) or "/" in given or given.endswith(suffix)
+                lines.append(f"slot-{slot}: " + (f"{{ file: {self._existing(given)} }}" if is_file
+                                                 else f"{{ name: {given} }}"))
+        return lines
+
     def _save(self, place: str, name: str) -> Path:
         """Saves a place (a slot, a disk, the cassette) as it is now as $work/<name>."""
         path = self.workdir / name

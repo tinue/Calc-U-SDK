@@ -9,7 +9,7 @@ commented source.
 
 | Machine | CPU | Emulator |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402 | SC61860 | Calc-U-1403 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | SC61860 | Calc-U-1403 |
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
 
@@ -103,7 +103,7 @@ doesn't work along the way, go to [Troubleshooting](#a-troubleshooting).
 
 | You write for | Install | At least version |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402 | Calc-U-1403 | 0.2.0 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | Calc-U-1403 | 0.3.0 |
 | PC-1500, PC-1500A, PC-1600 | Calc-U-1600 | 1.0.0 |
 
 Download the desktop app from [calc-u.org](https://calc-u.org) or the
@@ -181,7 +181,7 @@ with **Developer: Reload Window**).
 In a terminal, this does the same as steps 3 and 4. Put in the version you downloaded:
 
 ```sh
-code --install-extension calcu-debug-1.0.0.vsix
+code --install-extension calcu-debug-1.1.0.vsix
 ```
 
 `Calc-U-SDK-<version>.zip` on the same page holds the SDK's files without programs: the ROM sources and includes to
@@ -235,7 +235,7 @@ code --uninstall-extension calcu1600.calcu1600-debug
    ([Open a folder and trust it](#52-open-a-folder-and-trust-it)).
 2. Choose **View ▸ Command Palette…** and type `Calc-U`. The list shows **Calc-U-1403: Create Debug Project…** and
    **Calc-U-1600: Create Debug Project…**. Press **Esc** to close it.
-3. Route B only: `toolchain/bin/cuasm --version` prints the version, for example `cuasm 1.0.0`.
+3. Route B only: `toolchain/bin/cuasm --version` prints the version, for example `cuasm 1.1.0`.
 
 If one of these is different, go to [Troubleshooting](#a-troubleshooting).
 
@@ -449,7 +449,7 @@ undefined symbol `PROMPT_LDC`  cuasm  [Ln 40, Col 16]
   [Find your way in VS Code](#5-find-your-way-in-vs-code).
 - To write a program of your own, see [Start a new project](#11-start-a-new-project) and
   [Call ROM routines by name](#13-call-rom-routines-by-name).
-- To run a program on the PC-1403, PC-1401 or PC-1402, see
+- To run a program on the PC-1403, PC-1401, PC-1402 or PC-1360, see
   [Choose the machine a program runs on](#12-choose-the-machine-a-program-runs-on).
 - To test the program automatically, see the
   [Calc-U Testkit Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/testkit/manual.md).
@@ -1067,7 +1067,7 @@ Put a preset next to the source, with the source's name and the model as its ext
 
 Keep three things from the clean start:
 
-- The `keys:` that set up BASIC. On the PC-1403H, PC-1403, PC-1401 and PC-1402 they move BASIC behind your program's
+- The `keys:` that set up BASIC. On the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360 they move BASIC behind your program's
   memory.
 - RUN mode at the end, because the debugger types the program's `CALL` there.
 - No line for your own machine code. The debugger loads the source itself.
@@ -1267,6 +1267,7 @@ The `.vsix` carries `machines/` and the assembler, so the extension needs nothin
 | PC-1403 | `sc61860` | `pc1403` | Calc-U-1403 | &E030 to &E82F |
 | PC-1401 | `sc61860` | `pc1401` | Calc-U-1403 | &3800 to &3FFF |
 | PC-1402 | `sc61860` | `pc1402` | Calc-U-1403 | &2000 to &27FF |
+| PC-1360 | `sc61860` | `pc1360` | Calc-U-1403 | &8030 to &882F |
 | PC-1500A | `lh5801` | `pc1500a` | Calc-U-1600 | from &7C01 |
 | PC-1500 | `lh5801` | `pc1500` | Calc-U-1600 | from &40C5; from &0112 with `.mem ce163f` |
 | PC-1600 | `z80` | `pc1600` | Calc-U-1600 | from C0C5H |
@@ -1276,15 +1277,17 @@ own:
 
 - **PC-1403H, PC-1403, PC-1401, PC-1402:** a cold start with no printer and no drive, then BASIC moved 2 KB up, behind
   the free area, in RUN mode. The debugger loads the program and types its `CALL`.
+- **PC-1360:** the same, with a 32 KB RAM card in slot 1. Calc-U-1403 refuses a source that names a card with `.mem1`
+  or `.mem2`: for another card, use [a preset beside the source](#182-advanced-a-preset-beside-the-source).
 - **PC-1500, PC-1500A:** no memory module, `NEW0`, RUN mode. The module the source names with `.mem` is plugged in.
 - **PC-1600:** no CE-1600P and no memory modules, `NEW0`, RUN mode. The modules `.mem1` and `.mem2` name are plugged
   in.
 
-The PC-1421 and the PC-1360 have a `.machine` name (`pc1421`, `pc1360`), and the editor checks their sources, but
-they have no debug target. F5 on such a source says that Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401 and
-PC-1402.
+The PC-1421 has a `.machine` name (`pc1421`), and the editor checks its sources, but it has no debug target: the app
+doesn't show it. F5 on such a source says that Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and
+PC-1360.
 
-Each source belongs to one app: Calc-U-1403 takes `.cpu sc61860` and the PC-14xx models, Calc-U-1600 takes `.cpu
+Each source belongs to one app: Calc-U-1403 takes `.cpu sc61860`, the PC-14xx models and the PC-1360, Calc-U-1600 takes `.cpu
 z80`, `lh5801`, `lh5803` and the PC-1500 and PC-1600 models. Each app's settings, commands and debug type (`c1403`,
 `c1600`) are its own.
 
@@ -1493,7 +1496,7 @@ extension:
 |---|---|
 | `type` | `c1403` or `c1600` |
 | `sdkVersion` | the format of the configuration, written by the extension; a missing or older one is offered for deleting |
-| `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`; `pc1600`, `pc1500a`, `pc1500` |
+| `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1360`; `pc1600`, `pc1500a`, `pc1500` |
 | `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart. `{"compiler": "sdcc", "makefile": …}`: build a C program |
 | `buildTask` | the name of a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if not the `port` setting |
@@ -1533,7 +1536,8 @@ In `program`:
 | `after` | `none` (default): load only; `call`: type its `CALL` and run it; `stopOnEntry`: the same, stopping at the entry |
 | `cleanStart` | `true` (default): before each load, apply `preset`, else the model's startup preset, else do a cold boot |
 | `symbols` | symbol tables |
-| `cpu`, `bank`, `me`, `pu`, `pv` | `c1600` only: the CPU and the bank the code is in, as in the [settings](#33-settings) |
+| `cpu` | the CPU the code is for: `sc61860` (`c1403`); `z80`, `lh5801`, `lh5803` (`c1600`) |
+| `bank`, `me`, `pu`, `pv` | `c1600` only: the bank the code is in, as in the [settings](#33-settings) |
 
 A source without `.entry` is only loaded, whatever `after` says, unless the configuration gives `command`.
 
@@ -1545,7 +1549,7 @@ with examples.
 
 A preset is a file that describes a machine: the model, its modules, its memory, and what to load at start. The
 emulator's help describes the format (chapter *Presets*, **Help** menu). Its extension names the model: `.pc1403h`,
-`.pc1403`, `.pc1401`, `.pc1402`, `.pc1500`, `.pc1500a`, `.pc1600`.
+`.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1500`, `.pc1500a`, `.pc1600`.
 
 For **Debug current file**, the debugger takes the first of these that exists, for the model it debugs on:
 
@@ -1568,6 +1572,7 @@ The extension brings one preset per model, the *clean start*, in its `presets/` 
 |---|---|
 | PC-1403H, PC-1403 | `debug-pc1403h.pc1403h`, `debug-pc1403.pc1403` |
 | PC-1401, PC-1402 | `debug-pc1401.pc1401`, `debug-pc1402.pc1402` |
+| PC-1360 | `debug-pc1360.pc1360` |
 | PC-1500A, PC-1500 | `debug-pc1500a.pc1500a`, `debug-pc1500.pc1500` |
 | PC-1600 | `debug-pc1600.pc1600` |
 
@@ -1698,7 +1703,7 @@ Messages from the extension:
 | `Open the .asm file to debug in the editor first.` | F5 or a *Debug current file* configuration without a source in the editor |
 | `Calc-U-1600 <version> names no debug protocol version; this extension needs 1.0. Update the app …` | the app is too old; the session ends |
 | `Calc-U-1600 <version> speaks debug protocol <n>; this extension needs 1.0. Update …` | the app and the extension don't fit together; the session ends. The message names the one to update |
-| `Calc-U-1600 did not say its version: it is older than 1.0.0, …` | an app from before version 1.0.0 (Calc-U-1403: 0.2.0) |
+| `Calc-U-1600 did not say its version: it is older than 1.0.0, …` | an app from before version 1.0.0 (Calc-U-1403: 0.3.0) |
 | `Calc-U-1600 <version> reads presets of format <n>; the extension's presets and templates are format 2.` | the app and the extension come from different releases |
 | `Not applied: <why>` | an edit was refused ([Edit and continue](#31-edit-and-continue)) |
 | `… was made by an older Calc-U SDK and no longer works. Delete, then create the project again?` | an old launch configuration in `.vscode/launch.json` or in a `"launch"` block of your user settings, then marked *(user settings)* |
@@ -1925,7 +1930,7 @@ Put in the version of your `.vsix`:
 ```sh
 mkdir -p ~/calcu-clean/projects
 code --user-data-dir ~/calcu-clean/data --extensions-dir ~/calcu-clean/extensions \
-     --install-extension ~/Downloads/calcu-debug-1.0.0.vsix
+     --install-extension ~/Downloads/calcu-debug-1.1.0.vsix
 code --user-data-dir ~/calcu-clean/data --extensions-dir ~/calcu-clean/extensions \
      ~/calcu-clean/projects
 ```

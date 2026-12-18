@@ -1,0 +1,19 @@
+# Clean start for "Debug current file on PC-1360" in VS Code: a plain
+# PC-1360 -- a 32 KB RAM card in slot 1, no printer, no drive -- with
+# &8030-&882F kept free for machine code, in RUN mode. The debugger then
+# loads the assembled program at its listing's address and types its CALL.
+
+format-version: 2
+model: PC-1360
+slot-1: { name: RAM card 32 KB }
+
+# Y answers the cold boot's RAM CARD S1 CLEAR O.K. ?, which ends in RUN
+# mode. The BASIC start pointer FFD7 moved from &8030 to &8830 there, then
+# NEW in PRO mode, keeps BASIC off the code; the debugger types the CALL in
+# RUN mode.
+keys:
+  - key: y
+  - type: POKE &FFD7,&30,&88
+  - key: mode
+  - type: NEW
+  - key: mode

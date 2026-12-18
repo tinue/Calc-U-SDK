@@ -61,7 +61,7 @@ head -3 ~/Calc-U-SDK/AGENTS.md
 ```text
 # Writing machine code with Calc-U-SDK
 
-For agents (and people) who write programs for the PC-1403/1401, PC-1500/1500A or PC-1600.
+For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-1500/1500A or PC-1600.
 ```
 
 ### 2 Quick start
