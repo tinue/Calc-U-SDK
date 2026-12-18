@@ -287,8 +287,6 @@ def check_c():
 NUM = r"(\$[0-9A-Fa-f]+|0x[0-9A-Fa-f]+|[0-9][0-9A-Fa-f]*[Hh]|\d+)"
 EQU_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):?\s+(?:EQU|\.equ|equ|=)\s+" + NUM + r"(?=\s|;|$)", re.I)
 EQU_EQ_RE = re.compile(r"^([A-Za-z_.$][\w.$]*)\s*=\s*" + NUM + r"(?=\s|;|$)")
-LABEL_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):\s*(?:;.*)?$")
-CODE_ADDR_RE = re.compile(r";\s*([0-9A-Fa-f]{4})\s+[0-9A-Fa-f]{2}")
 
 
 def number(s):
@@ -301,49 +299,20 @@ def number(s):
     return int(s)
 
 
-INSIDE_RE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*\$\s*-\s*(\d+)\s*(?:;.*)?$")    # NAME = $ - 1
-CODE_BYTES_RE = re.compile(r";\s*([0-9A-Fa-f]{4})\s+((?:[0-9A-Fa-f]{2})+)(?:\s|$)")
-
-
 def equate(line):
     m = EQU_RE.match(line) or EQU_EQ_RE.match(line)
     return (m.group(1), number(m.group(2))) if m else None
 
 
 def source_symbols(path: Path):
-    """name -> value: its equates, its labels at the address of the next code line, its entries into the
-    instruction above (`NAME = $ - 1`), and the labels of its debug info `X.dbg.json` (cuasm's own: also those
-    of data, whose lines carry no code bytes)."""
-    syms, pending, end = {}, [], None
-    for line in path.read_text(encoding="latin-1").splitlines():
-        e = equate(line)
-        if e:
-            syms.setdefault(*e)
-            continue
-        m = INSIDE_RE.match(line)
-        if m:
-            if end is not None:
-                syms.setdefault(m.group(1), end - int(m.group(2)))
-            continue
-        m = LABEL_RE.match(line)
-        if m:
-            pending.append(m.group(1))
-            continue
-        if not line.strip() or line.lstrip().startswith(";"):
-            continue
-        b = CODE_BYTES_RE.search(line)
-        end = int(b.group(1), 16) + len(b.group(2)) // 2 if b else None
-        a = CODE_ADDR_RE.search(line)
-        if a:
-            for n in pending:
-                syms.setdefault(n, int(a.group(1), 16))
-        pending = []    # a label before a line without an address (data): from the debug info below
-    dbg = path.with_suffix(".dbg.json")
-    if dbg.is_file():
-        for sym in json.loads(dbg.read_text()).get("symbols", []):
-            if sym.get("kind") == "label":
-                syms.setdefault(sym["name"], sym["value"])
-    return syms
+    """name -> value of a source's labels and equates, from the debug info cuasm writes for it."""
+    with tempfile.TemporaryDirectory() as td:
+        _, err = assemble(path, Path(td))
+        if err:
+            fail(f"{path.relative_to(SDK)}: does not assemble: {' '.join(err)}")
+            return {}
+        symbols = json.loads((Path(td) / f"{path.stem}.dbg.json").read_text())["symbols"]
+    return {s["name"]: s["value"] for s in symbols if s["kind"] != "local"}
 
 
 def parse_include(path: Path):

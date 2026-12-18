@@ -49,7 +49,6 @@ const calcu1403 = debuggerExtension({
     sources: /\.asm$/i,
     cuasm: cuasm1403,
     commands: { stepInVerbose },
-    romMachines: ['pc1403', 'pc1401', 'pc1421', 'pc1360'],
     targets: [
         { id: 'pc1403h-program', machine: 'pc1403', label: 'PC-1403H program', detail: 'SC61860 code loaded at &8030, BASIC moved behind it (cuasm)' },
     ],
@@ -82,7 +81,6 @@ const calcu1600 = debuggerExtension({
     c: { machine: 'pc1600' },
     cuasm: cuasm1600,
     commands: { stepInVerbose },
-    romMachines: ['pc1600', 'pc1500'],
     targets: [
         { id: 'pc1600-program', machine: 'pc1600', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (cuasm)' },
         { id: 'pc1600-c-program', machine: 'pc1600', c: true, label: 'PC-1600 program in C', detail: 'Z80 code loaded at D000H (SDCC, make, pc1600-sdk)' },

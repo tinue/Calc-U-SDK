@@ -22,11 +22,10 @@ and `cls`, `ins`, `del`, `colon`, `semicolon`; none of the function keys.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
-from ..session import MachineError, Session
+from ..session import MachineError, Session, Slot
 
 __all__ = ["CPU", "Machine", "MachineError", "MODELS"]
 
@@ -46,13 +45,10 @@ def _names(models: tuple[str, ...]) -> str:
     return " and ".join(filter(None, [", ".join(models[:-1]), models[-1]]))
 
 
-Card = Union[str, os.PathLike, None]
-
-
 class Machine(Session):
     def __init__(self, workdir, model: str = "PC-1403H", printer: Optional[str] = None,
-                 disk_drive: Optional[str] = None, host_drive=None, slot_1: Card = None,
-                 slot_2: Card = None, project=None, paths=None):
+                 disk_drive: Optional[str] = None, host_drive=None, slot_1: Slot = None,
+                 slot_2: Slot = None, project=None, paths=None):
         """model: PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 or PC-1421 (the harness only).
         printer: CE-126P, with its cassette recorder. disk_drive: CE-140F, drives X: and Y:
         (PC-1403H, PC-1403, PC-1360). host_drive: a folder as a CE-140F's disk: X:, or Y: beside

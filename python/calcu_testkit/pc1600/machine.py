@@ -14,18 +14,15 @@ makes them.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
-from ..session import MachineError, Session
+from ..session import MachineError, Session, Slot
 from .cardimage import read_card
 
 __all__ = ["Machine", "MachineError"]
 
 PRODUCT = "c1600"
-
-Slot = Union[str, os.PathLike, None]
 
 
 class Machine(Session):
@@ -40,8 +37,7 @@ class Machine(Session):
         super().__init__(workdir, PRODUCT, project, paths)
         self.model = model
         self.printer = printer
-        self.slots = {1: slot_1, 2: slot_2}
-        self._slots = self._slot_lines(self.slots, ".module.yaml")
+        self._slots = self._slot_lines({1: slot_1, 2: slot_2}, ".module.yaml")
         self.host_drive = host_drive
         self.bus_rom = [dict(rom, file=self._existing(rom["file"])) for rom in bus_rom or []]
 

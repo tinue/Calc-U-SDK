@@ -352,7 +352,7 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
         vscode.workspace.textDocuments.forEach(onOpen);
     }
 
-    return { activate, build, program };
+    return { activate, build, program, machines };
 }
 
 module.exports = { cuasmChecker };

@@ -77,16 +77,14 @@ class CSession {
     async on_scopes(args) {
         const frame = await this.view.frame(args.frameId);
         if (!frame) return undefined;
-        const { scopes } = frame.live ? await this.ask('scopes', { frameId: APP_FRAME }) : { scopes: [] };
+        const { scopes } = frame.halves ? await this.ask('scopes', { frameId: APP_FRAME }) : { scopes: [] };
         return { scopes: [...this.view.scopes(frame), ...scopes] };
     }
 
     async on_variables(args) {
         if (args.variablesReference < REFERENCES) return undefined;
-        const variables = [];
-        for (const [name, value] of await this.view.list(args.variablesReference, args.start, args.count))
-            variables.push(await this.view.variable(name, value));
-        return { variables };
+        const list = await this.view.list(args.variablesReference, args.start, args.count);
+        return { variables: await Promise.all(list.map(([name, value]) => this.view.variable(name, value))) };
     }
 
     // The frame of a request; without one the innermost of C.
@@ -123,11 +121,19 @@ class CSession {
         return v;
     }
 
+    // The value called `name` in the list of a reference, or undefined. An
+    // array's element is asked for by its index: the list has the first ones only.
+    async child(reference, name) {
+        const index = /^\[(\d+)\]$/.exec(name);
+        const list = await (index ? this.view.list(reference, Number(index[1]), 1) : this.view.list(reference));
+        return (list.find(([n]) => n === name) || [])[1];
+    }
+
     async on_setVariable(args) {
         if (args.variablesReference < REFERENCES) { this.view.stack = undefined; return undefined; } // a register
-        const entry = (await this.view.list(args.variablesReference)).find(([name]) => name === args.name)
-            || (await this.view.list(args.variablesReference, Number((/^\[(\d+)\]$/.exec(args.name) || [])[1] || 0), 1))[0];
-        const { name, ...rest } = await this.view.assign(entry[1], args.value, await this.frameOf({}));
+        const target = await this.child(args.variablesReference, args.name);
+        if (!target) throw new Error(`No variable ${args.name} here`);
+        const { name, ...rest } = await this.view.assign(target, args.value, await this.frameOf({}));
         return rest;
     }
 
@@ -141,7 +147,7 @@ class CSession {
     async on_dataBreakpointInfo(args) {
         let target;
         if (args.variablesReference >= REFERENCES)
-            target = ((await this.view.list(args.variablesReference)).find(([name]) => name === args.name) || [])[1];
+            target = await this.child(args.variablesReference, args.name);
         else if (!args.variablesReference) {
             const frame = await this.frameOf(args);
             try {
@@ -182,13 +188,10 @@ class CSession {
         this.view.stopped();
         if (threadId !== undefined && threadId !== THREAD) { this.step = undefined; return true; }
         try {
-            if (reason === 'breakpoint' && hitBreakpointIds.length && !await this.holds(hitBreakpointIds)) {
-                const on = this.step ? await this.onward() : 'continue';
-                if (on) { await this.send(on); return false; }
-            } else if (reason === 'step' && this.step) {
-                const on = await this.onward();
-                if (on) { await this.send(on); return false; }
-            }
+            let on;
+            if (reason === 'breakpoint' && hitBreakpointIds.length && !await this.holds(hitBreakpointIds)) on = this.step ? await this.onward() : 'continue';
+            else if (reason === 'step' && this.step) on = await this.onward();
+            if (on) { await this.send(on); return false; }
         } catch (err) {
             this.output(`The C view: ${err.message}`);
         }
@@ -256,6 +259,9 @@ class CSession {
         return pause;
     }
 
+    // What the app says an expression is.
+    inApp(expression) { return this.ask('evaluate', { expression, frameId: APP_FRAME, context: 'watch' }); }
+
     // An expression's number: of C, else of the app (a register, a ROM symbol).
     async number(text) {
         const frame = await this.frameOf({});
@@ -264,20 +270,23 @@ class CSession {
             return Number(await this.view.number(await this.view.evaluate(text, frame)));
         } catch (err) {
             if (!(err instanceof UnknownName)) throw err;
-            const { result } = await this.ask('evaluate', { expression: text, frameId: APP_FRAME, context: 'watch' });
+            const { result } = await this.inApp(text);
             return Number(/^-?(0x[0-9A-Fa-f]+|\d+)/.exec(result)[0]);
         }
     }
 
+    // A log message, its {expressions} filled in.
     async message(text) {
-        let out = '', from = 0;
-        for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
-            const shown = await this.on_evaluate({ expression: m[1] }).catch(err => ({ result: `{${err.message}}` }))
-                || await this.ask('evaluate', { expression: m[1], frameId: APP_FRAME, context: 'watch' }).catch(err => ({ result: `{${err.message}}` }));
-            out += text.slice(from, m.index) + shown.result;
-            from = m.index + m[0].length;
+        const parts = text.split(/\{([^{}]*)\}/); // the odd ones are the expressions
+        for (let i = 1; i < parts.length; i += 2) {
+            const expression = parts[i];
+            try {
+                parts[i] = (await this.on_evaluate({ expression }) || await this.inApp(expression)).result;
+            } catch (err) {
+                parts[i] = `{${err.message}}`;
+            }
         }
-        return out + text.slice(from);
+        return parts.join('');
     }
 }
 

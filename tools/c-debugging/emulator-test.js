@@ -16,6 +16,7 @@ const { spawn } = require('child_process');
 const SDK = path.resolve(__dirname, '..', '..'), EXTENSION = path.join(SDK, 'vscode', 'calcu-debug');
 const { SdccBuild } = require(path.join(EXTENSION, 'sdccBuild.js'));
 const { CSession } = require(path.join(EXTENSION, 'cSession.js'));
+const { DapConnection } = require(path.join(EXTENSION, 'dapConnection.js'));
 
 const PORT = 33990;
 const [pc1600Sdk, calcu, makefile, programName] = process.argv.slice(2);
@@ -32,33 +33,14 @@ function check(what, got, wanted) {
 // What VS Code and appAdapter.js do: a client of the app with a C session.
 class Client {
     constructor(socket, info) {
-        this.socket = socket;
-        this.seq = 1;
-        this.waiting = new Map();
         this.stops = [];
         this.log = [];
         this.c = new CSession(info, (q, a) => this.ask(q, a), text => this.log.push(text));
-        let buffer = Buffer.alloc(0);
-        socket.on('data', data => {
-            buffer = Buffer.concat([buffer, data]);
-            for (let end; (end = buffer.indexOf('\r\n\r\n')) >= 0;) {
-                const length = Number(/Length: *(\d+)/i.exec(buffer.toString('ascii', 0, end))[1]);
-                if (buffer.length < end + 4 + length) return;
-                const message = JSON.parse(buffer.toString('utf8', end + 4, end + 4 + length));
-                buffer = buffer.subarray(end + 4 + length);
-                if (message.type === 'response') {
-                    const { resolve, reject } = this.waiting.get(message.request_seq);
-                    if (message.success) resolve(message.body || {}); else reject(new Error(message.message));
-                } else if (message.event === 'stopped') this.c.stopped(message.body).then(tell => tell && this.stops.push(message.body.reason));
-            }
+        this.app = new DapConnection(socket, message => {
+            if (message.event === 'stopped') this.c.stopped(message.body).then(tell => tell && this.stops.push(message.body.reason));
         });
     }
-    ask(command, args = {}) {
-        const seq = this.seq++, body = Buffer.from(JSON.stringify({ seq, type: 'request', command, arguments: args }));
-        this.socket.write(`Content-Length: ${body.length}\r\n\r\n`);
-        this.socket.write(body);
-        return new Promise((resolve, reject) => this.waiting.set(seq, { resolve, reject }));
-    }
+    ask(command, args = {}) { return this.app.ask(command, args); }
     async request(command, args = {}) { return await this.c.request(command, args) || this.ask(command, args); }
     async stop(ms = 10000) {
         for (const until = Date.now() + ms; Date.now() < until; await pause(5)) if (this.stops.length) return this.stops.shift();

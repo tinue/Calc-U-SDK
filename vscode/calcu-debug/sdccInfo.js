@@ -37,7 +37,7 @@ function readIhx(file) {
 }
 
 // The linker's symbols: {labels: the addresses of the code's and data's
-// names, sorted, areas: name → {start, size}}.
+// names, areas: name → {start, size}}.
 function readNoi(file) {
     const labels = [], areas = new Map();
     for (const [, name, hex] of readText(file).matchAll(/^DEF (\S+) 0x([0-9A-Fa-f]+)/gm)) {
@@ -49,7 +49,7 @@ function readNoi(file) {
             areas.set(area[2], known);
         } else if (/^_/.test(name)) labels.push(value);
     }
-    return { labels: labels.sort((a, b) => a - b), areas };
+    return { labels, areas };
 }
 
 // Where the loaded bytes lie in the program's data: {code, data}, the code's
@@ -89,7 +89,7 @@ function parseType(text, module) {
     return from(0);
 }
 
-// "({2}DF,SI:S),R,0,0,[l,h]" → {size, type, space, onStack, offset, registers}.
+// "({2}DF,SI:S),R,0,0,[l,h]" → {type, space, onStack, offset, registers}.
 const PLACE = /^\(\{(\d+)\}([^)]*)\),([A-Z]),(-?\d+),(-?\d+)(?:,\[([^\]]*)\])?/;
 
 function parsePlace(text, module) {
@@ -97,7 +97,7 @@ function parsePlace(text, module) {
     if (!m) return undefined;
     const type = parseType(m[2], module);
     if (type.kind === 'struct') type.size = Number(m[1]);
-    return { type, size: Number(m[1]), space: m[3], onStack: m[4] === '1', offset: Number(m[5]),
+    return { type, space: m[3], onStack: m[4] === '1', offset: Number(m[5]),
              registers: m[3] === 'R' ? (m[6] || '').split(',').filter(Boolean) : undefined };
 }
 
@@ -120,7 +120,7 @@ function readCdb(file) {
             const local = m[1][0] === 'L' ? m[1].slice(1) : undefined;
             const key = `${m[1]}$${m[2]}${local ? `$${m[3]}$${m[4]}` : ''}`;
             if (!variables.has(key))
-                variables.set(key, { name: m[2], module, key, block: Number(m[4]), isStatic: m[1][0] === 'F', ...place,
+                variables.set(key, { name: m[2], module, key, block: Number(m[4]), ...place,
                                      ...(local !== undefined && { in: local.slice(local.indexOf('.') + 1), module: local.split('.')[0] }) });
         } else if ((m = /^T:F([^$]+)\$([^[]+)\[(.*)\]$/.exec(line)))
             structs.set(`${m[1]}$${m[2]}`, [...m[3].matchAll(FIELD)].map(f => ({ name: f[2], ...parsePlace(f[3], m[1]), offset: Number(f[1]) })));
@@ -227,7 +227,7 @@ function liveRanges(asm, asmLines) {
 
 // Reads the link `ihx`. `sources`: the C files' absolute paths; `includes`:
 // the folders their headers are in; `asm`: module → its .asm file.
-function load(ihx, { sources = [], includes = [], asm = new Map() } = {}) {
+function load(ihx, { sources, includes, asm }) {
     const stem = ihx.slice(0, -path.extname(ihx).length);
     const program = readIhx(ihx);
     const { labels, areas } = readNoi(stem + '.noi');
@@ -326,4 +326,4 @@ function load(ihx, { sources = [], includes = [], asm = new Map() } = {}) {
              stack: new StackDepths(program, lo => ends.get(lo)), overlap: overlap(program, areas) };
 }
 
-module.exports = { load, parseType, liveRanges, overlap };
+module.exports = { load, overlap };

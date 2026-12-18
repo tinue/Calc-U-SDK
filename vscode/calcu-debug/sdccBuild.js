@@ -14,6 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const sdccInfo = require('./sdccInfo');
+const { isFile } = require('./sdk');
 
 const DEBUG = ['--debug', '--i-code-in-asm', '--fverbose-asm'];
 const IN_MEMORY = [...['char', 'int', 'long'].map(t => `-D${t}=volatile ${t}`), '--disable-warning', '361'];
@@ -21,8 +22,6 @@ const IN_MEMORY = [...['char', 'int', 'long'].map(t => `-D${t}=volatile ${t}`), 
 // Where programs are besides the PATH: a VS Code started from the Dock has
 // not the shell's PATH.
 const FOLDERS = ['/opt/homebrew/bin', '/usr/local/bin'];
-
-const isFile = p => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 
 // SDCC's folder: `setting` (the program or its folder), else from the PATH.
 function sdccFolder(setting) {
@@ -114,11 +113,11 @@ class SdccBuild {
         this.args = ['-f', path.basename(makefile), ...Object.entries(variables).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`)];
     }
 
-    // Runs the project's make: {output, diagnostics, compiled: the sources}.
+    // Runs the project's make: {diagnostics, compiled: the sources}.
     // Throws a BuildError with the same when it fails.
     async make() {
         const { code, output } = await run('make', this.args, this.dir, this.env);
-        const result = { output, diagnostics: diagnostics(output, this.dir), compiled: sdccCommands(output, this.dir).flatMap(c => c.sources) };
+        const result = { diagnostics: diagnostics(output, this.dir), compiled: sdccCommands(output, this.dir).flatMap(c => c.sources) };
         if (code) {
             const n = result.diagnostics.filter(d => d.severity === 'error').length;
             const why = /^.*?(?:\*\*\*|\?ASlink-(?:Error|Warning)-)\s*(.*)$/m.exec(output);
@@ -127,7 +126,7 @@ class SdccBuild {
         return result;
     }
 
-    // The programs the Makefile links: [{name, output, link, compiles}].
+    // The programs the Makefile links: [{name, link, compiles}].
     async programs() {
         const { code, stdout, output } = await run('make', ['-n', '-B', '-o', 'sdk', ...this.args], this.dir, this.env);
         if (code) throw new Error(`make -n: ${output.trim().split('\n').pop()}`);
@@ -137,14 +136,14 @@ class SdccBuild {
         return [...links.values()].map(link => {
             const inputs = new Set(link.args.map(a => path.resolve(link.dir, a)));
             const compiles = new Map(commands.filter(c => !isLink(c) && c.sources.length && inputs.has(c.output)).map(c => [c.output, c]));
-            return { name: path.basename(link.output, '.ihx'), output: link.output, link, compiles };
+            return { name: path.basename(link.output, '.ihx'), link, compiles };
         });
     }
 
     // Compiles and links `program` once more as `variant`; resolves to the
     // program as sdccInfo.load gives it. Throws a BuildError when SDCC fails.
     async debugBuild(program, variant) {
-        const id = crypto.createHash('md5').update(program.output).digest('hex').slice(0, 8);
+        const id = crypto.createHash('md5').update(program.link.output).digest('hex').slice(0, 8);
         const dir = path.join(this.storage, `${program.name}-${id}`, variant);
         fs.rmSync(dir, { recursive: true, force: true });
         fs.mkdirSync(dir, { recursive: true });
@@ -160,7 +159,7 @@ class SdccBuild {
         }
         const sdcc = async (command, args) => {
             const { code, output } = await run(this.sdcc, args, command.dir, this.env);
-            if (code) throw new BuildError(`sdcc failed: ${output.trim().split('\n')[0]}`, { output, diagnostics: diagnostics(output, command.dir) });
+            if (code) throw new BuildError(`sdcc failed: ${output.trim().split('\n')[0]}`, { diagnostics: diagnostics(output, command.dir) });
         };
         await Promise.all(Array.from({ length: Math.max(1, os.cpus().length) }, async () => {
             for (let job; (job = queue.shift());) await sdcc(job.command, job.args);
@@ -207,4 +206,4 @@ function findMakefile(file, root) {
     }
 }
 
-module.exports = { SdccBuild, findMakefile, shellCommands, sdccCommands, diagnostics };
+module.exports = { SdccBuild, findMakefile, sdccCommands, diagnostics };

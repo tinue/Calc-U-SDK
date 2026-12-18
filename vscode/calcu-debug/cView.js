@@ -43,6 +43,15 @@ function encode(value, type) {
     return bytes;
 }
 
+// The operators of two operands: how tightly they bind, and what they give.
+const LEVEL = { '||': 1, '&&': 2, '|': 3, '^': 4, '&': 5, '==': 6, '!=': 6, '<': 7, '>': 7, '<=': 7, '>=': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
+const OPERATORS = {
+    '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b, float) => (float ? a / b : Math.trunc(a / b)), '%': (a, b) => a % b,
+    '<<': (a, b) => a << b, '>>': (a, b) => a >> b, '&': (a, b) => a & b, '|': (a, b) => a | b, '^': (a, b) => a ^ b,
+    '==': (a, b) => Number(a === b), '!=': (a, b) => Number(a !== b), '<': (a, b) => Number(a < b), '>': (a, b) => Number(a > b), '<=': (a, b) => Number(a <= b), '>=': (a, b) => Number(a >= b),
+    '&&': (a, b) => Number(!!a && !!b), '||': (a, b) => Number(!!a || !!b),
+};
+
 class CView {
     constructor(info, ask) {
         this.info = info;
@@ -80,8 +89,9 @@ class CView {
 
     // ── The call stack ──────────────────────────────────────────────────
 
-    // The frames, innermost first: {pc, function, line, entry, live,
-    // halves}; `entry`: the address the return address is at. The first may be
+    // The frames, innermost first: {pc, function, line, entry,
+    // halves}; `entry`: the address the return address is at; `halves`: the
+    // registers, of the frame the machine is in only. The first may be
     // {pc, native: true}: the machine is in the ROM or a library. Empty when no C
     // function is on the stack.
     frames() {
@@ -97,14 +107,14 @@ class CView {
 
     async unwind() {
         const { pc, sp, halves } = await this.registers();
-        if (this.info.functionAt(pc)) return this.callers([{ pc, live: true, halves }], sp);
+        if (this.info.functionAt(pc)) return this.callers([{ pc, halves }], sp);
         // Up the stack to a return into C: of several words that look like one
         // the first whose callers lead to main, else the first.
         const bytes = await this.read(sp, Math.min(STACK_SCAN, 0x10000 - sp));
         let first;
         for (let i = 0; i + 1 < bytes.length; i++) {
             if (!this.returns(bytes.readUInt16LE(i))) continue;
-            const frames = [{ pc, native: true }, ...await this.callers([{ pc: bytes.readUInt16LE(i), live: false }], sp + i + 2)];
+            const frames = [{ pc, native: true }, ...await this.callers([{ pc: bytes.readUInt16LE(i) }], sp + i + 2)];
             if (frames[frames.length - 1].function.name === 'main') return frames;
             first = first || frames;
         }
@@ -115,9 +125,9 @@ class CView {
     // `sp`: the stack pointer in it.
     async callers(frames, sp) {
         for (;;) {
-            const frame = frames[frames.length - 1], { pc, live } = frame;
+            const frame = frames[frames.length - 1], { pc } = frame;
             const f = frame.function = this.info.functionAt(pc);
-            const at = live ? pc : pc - 1; // a caller: the line of its CALL
+            const at = frame.halves ? pc : pc - 1; // a caller: the line of its CALL
             frame.line = f.lines.find(l => at >= l.start && at < l.end);
             const routine = this.info.stack.routine(f.lo), state = routine.at.get(pc);
             if (!state || state.depth === undefined) return frames;
@@ -125,7 +135,7 @@ class CView {
             if (f.name === 'main' || frames.length >= FRAMES_AT_MOST) return frames;
             const back = await this.word(frame.entry);
             if (!this.returns(back)) return frames;
-            frames.push({ pc: back, live: false });
+            frames.push({ pc: back });
             sp = frame.entry + 2 + routine.pops;
         }
     }
@@ -160,13 +170,10 @@ class CView {
     // else the innermost before it.
     locals(frame) {
         const block = frame.line ? frame.line.block : Infinity, found = new Map();
-        const better = (a, b) => {
-            const rank = v => (v.block === block ? Infinity : v.block < block ? v.block : -v.block);
-            return rank(a) > rank(b);
-        };
+        const rank = v => (v.block === block ? Infinity : v.block < block ? v.block : -v.block);
         for (const v of this.info.variables) {
             if (v.in !== frame.function.name || v.module !== frame.function.module || /^sloc\d+$/.test(v.name)) continue;
-            if (!found.has(v.name) || better(v, found.get(v.name))) found.set(v.name, v);
+            if (!found.has(v.name) || rank(v) > rank(found.get(v.name))) found.set(v.name, v);
         }
         return [...found.values()];
     }
@@ -211,8 +218,8 @@ class CView {
         if (t.kind === 'array') return isChar(t.of) ? this.text(v.address, t.count) : `${hex(v.address)} [${t.count}]`;
         if (t.kind === 'struct') {
             if (inner) return '{…}';
-            const fields = this.fields(t), shown = [];
-            for (const f of fields.slice(0, 6)) shown.push(`${f.name}=${await this.show({ address: v.address + f.offset, type: f.type }, true)}`);
+            const fields = this.fields(t);
+            const shown = await Promise.all(fields.slice(0, 6).map(async f => `${f.name}=${await this.show({ address: v.address + f.offset, type: f.type }, true)}`));
             return `{${shown.join(', ')}${fields.length > 6 ? ', …' : ''}}`;
         }
         const n = await this.number(v);
@@ -271,13 +278,13 @@ class CView {
         const v = this.locals(frame).find(v => v.name === name) || this.globals(frame).find(v => v.name === name);
         if (v) return this.place(v, frame);
         const f = this.info.functions.find(f => f.name === name);
-        if (f) return { address: f.lo, type: f.type || { kind: 'function', of: { kind: 'void', size: 0 }, size: 0 } };
+        if (f) return { address: f.lo, type: { kind: 'function', of: { kind: 'void', size: 0 }, size: 0 } };
         throw new UnknownName(`unknown name '${name}'`);
     }
 
     // The value of a C expression in a frame: names, numbers, characters,
-    // [] . -> * & and the operators without side effects. `unknownNames`:
-    // throws UnknownName for a name C does not know.
+    // [] . -> * & and the operators without side effects. Throws
+    // UnknownName for a name C does not know.
     async evaluate(text, frame) {
         const tokens = text.match(/0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?|'(?:[^'\\]|\\.)'|[A-Za-z_]\w*|->|<<|>>|<=|>=|==|!=|&&|\|\||\S/g) || [];
         let at = 0;
@@ -331,7 +338,6 @@ class CView {
             const v = await unary(), n = Number(await this.number(v));
             return { value: op === '-' ? -n : op === '+' ? n : op === '!' ? Number(!n) : ~n, type: op !== '!' && v.type.kind === 'float' ? v.type : LONG };
         };
-        const LEVEL = { '||': 1, '&&': 2, '|': 3, '^': 4, '&': 5, '==': 6, '!=': 6, '<': 7, '>': 7, '<=': 7, '>=': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
         const binary = async level => {
             let left = await unary();
             while (LEVEL[peek()] > level) {
@@ -340,12 +346,7 @@ class CView {
                 if ((op === '/' || op === '%') && !b) throw new Error('division by zero');
                 const float = left.type.kind === 'float' || right.type.kind === 'float';
                 const step = '+-'.includes(op) && left.type.of ? left.type.of.size || 1 : 0;
-                const value = {
-                    '+': () => a + b * (step || 1), '-': () => a - b * (step || 1), '*': () => a * b, '/': () => (float ? a / b : Math.trunc(a / b)), '%': () => a % b,
-                    '<<': () => a << b, '>>': () => a >> b, '&': () => a & b, '|': () => a | b, '^': () => a ^ b,
-                    '==': () => Number(a === b), '!=': () => Number(a !== b), '<': () => Number(a < b), '>': () => Number(a > b), '<=': () => Number(a <= b), '>=': () => Number(a >= b),
-                    '&&': () => Number(!!a && !!b), '||': () => Number(!!a || !!b),
-                }[op]();
+                const value = OPERATORS[op](a, step ? b * step : b, float);
                 const compares = LEVEL[op] <= 2 || LEVEL[op] === 6 || LEVEL[op] === 7;
                 // The difference of two pointers counts elements.
                 if (step && op === '-' && right.type.of) left = { value: (a - b) / step, type: LONG };

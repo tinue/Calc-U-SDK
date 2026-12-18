@@ -15,9 +15,9 @@ function cPrograms(type) {
     const setting = key => vscode.workspace.getConfiguration(type).get(key) || '';
     let storage = '', problems;
 
-    // The programs of the sessions about to start: their Makefile and name → info.
-    const programs = new Map();
-    const key = build => JSON.stringify([build.makefile, build.target]);
+    // The programs of the sessions about to start: what they build → info.
+    const starting = new Map();
+    const key = build => JSON.stringify(build);
 
     const isSource = file => /\.[ch]$/i.test(file);
     const isC = config => !!(config.build && config.build.compiler);
@@ -33,18 +33,14 @@ function cPrograms(type) {
     function builder({ compiler, makefile }) {
         if (compiler !== COMPILER) throw new Error(`"build.compiler" is "${COMPILER}", not "${compiler}"`);
         if (!makefile) throw new Error('"build.makefile" is missing');
-        const sdk = setting('pc1600SdkPath');
-        return new SdccBuild({ makefile, sdccPath: expandHome(setting('sdccPath')), storage, variables: sdk ? { PC1600_SDK: expandHome(sdk) } : {} });
+        return new SdccBuild({ makefile, sdccPath: expandHome(setting('sdccPath')), storage, variables: { PC1600_SDK: expandHome(setting('pc1600SdkPath')) } });
     }
 
     // The program's name: `target`, the only one of the Makefile, or the one
     // the user picks; undefined when they pick none.
     async function target(build) {
+        if (build.target) return build.target;
         const names = (await builder(build).programs()).map(p => p.name);
-        if (build.target) {
-            if (!names.includes(build.target)) throw new Error(`"build.target": ${build.makefile} links ${names.join(', ')}, not ${build.target}`);
-            return build.target;
-        }
         return names.length === 1 ? names[0] : vscode.window.showQuickPick(names, { placeHolder: 'The program to debug' });
     }
 
@@ -80,8 +76,8 @@ function cPrograms(type) {
             show(err);
             throw err;
         }
-        const program = (await sdcc.programs()).find(p => p.name === configured.target);
-        if (!program) throw new Error(`${configured.makefile} links no ${configured.target}.ihx`);
+        const programs = await sdcc.programs(), program = programs.find(p => p.name === configured.target);
+        if (!program) throw new Error(`"build.target": ${configured.makefile} links ${programs.map(p => p.name).join(', ')}, not ${configured.target}`);
         const { info, variant, note } = await sdcc.build(program, configured.variant || setting('cBuild') || 'variables');
         if (note) vscode.window.showWarningMessage(note);
         info.title = `${program.name}: the ${variant} build` + (variant === 'variables' ? ' (variables in memory; larger than the program as make builds it)' : '');
@@ -91,8 +87,8 @@ function cPrograms(type) {
 
     return {
         isSource, isC, buildOf, target, build,
-        starting: (configured, info) => programs.set(key(configured), info),
-        started: configured => (configured && configured.compiler ? programs.get(key(configured)) : undefined),
+        starting: (configured, info) => starting.set(key(configured), info),
+        started: configured => (configured && configured.compiler ? starting.get(key(configured)) : undefined),
         activate(context) {
             storage = path.join(context.globalStorageUri.fsPath, 'c');
             problems = vscode.languages.createDiagnosticCollection(COMPILER);

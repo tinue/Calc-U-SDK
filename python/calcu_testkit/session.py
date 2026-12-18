@@ -27,10 +27,12 @@ import os
 import sys
 import weakref
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 from .harness import APPS, Harness, HarnessNotFound, Layout, find_harness, protocol_problem
 from .serve import Calcu, Refused
+
+Slot = Union[str, os.PathLike, None]   # what a machine's slot_<n> takes: see _slot_lines()
 
 TIMEOUT_SECONDS = 300
 PRESET_FORMAT = 2   # the preset format setup() writes (Calc-U docs/formats/preset.md)
@@ -341,7 +343,7 @@ class Session:
             raise MachineError(f"{path}: no file {file}")
         return file
 
-    def _slot_lines(self, slots: dict[int, Any], suffix: str) -> list[str]:
+    def _slot_lines(self, slots: dict[int, Slot], suffix: str) -> list[str]:
         """The preset's lines for what is in the module slots: a Path, or a str ending in suffix
         or holding a /, is a file; any other str a bundled one's name; None leaves the slot out."""
         lines = []

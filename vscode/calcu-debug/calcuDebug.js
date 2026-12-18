@@ -21,13 +21,12 @@
 //                writing nothing, returning {answer, program, texts}: F5
 //                then sends the program in memory and edits go into the
 //                running machine (edit and continue, `<type>/apply`, on save
-//                by the setting <type>.liveApply)
+//                by the setting <type>.liveApply); cuasm.machines: the SDK
+//                machines, whose disasm/ folders are the product's ROM sources
 //   c            {machine}: C programs are debugged too, on this machine
 //                (cPrograms.js); left out, none
 //   commands     the product's own commands: {name: session => …}, run on
 //                the active session of this type
-//   romMachines  the SDK machines whose disasm/ folders are this product's
-//                ROM sources (machines/<machine>/disasm)
 //   targets      what "Create Debug Project…" writes (scaffold.js)
 //   minVersion   the oldest app release this extension works with: the first
 //                that sends the <type>/hello event after `initialized`. Which
@@ -99,16 +98,22 @@ function debuggerExtension(product) {
     const { cuasm } = product;
     const c = product.c && cPrograms(type);
 
+    // The file in the editor, as its document, or undefined.
+    function editorDoc() {
+        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
+        return doc && doc.uri.scheme === 'file' ? doc : undefined;
+    }
+
     // The file in the editor if it is a cuasm source, or undefined.
     function editorAsm() {
-        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        return doc && doc.uri.scheme === 'file' && product.sources.test(doc.fileName) ? doc.fileName : undefined;
+        const doc = editorDoc();
+        return doc && product.sources.test(doc.fileName) ? doc.fileName : undefined;
     }
 
     // The file in the editor if it is a C source or header, or undefined.
     function editorC() {
-        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        return c && doc && doc.uri.scheme === 'file' && c.isSource(doc.fileName) ? doc.fileName : undefined;
+        const doc = c && editorDoc();
+        return doc && c.isSource(doc.fileName) ? doc.fileName : undefined;
     }
 
     const editorSource = () => editorAsm() || editorC();
@@ -118,10 +123,9 @@ function debuggerExtension(product) {
     // Empty: it names none.
     function editorMachineNames() {
         if (editorC()) return [product.c.machine];
-        const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
-        if (!doc || !editorSource()) return [];
+        if (!editorAsm()) return [];
         const names = new Set();
-        for (const m of doc.getText().matchAll(/^[ \t]*\.machine[ \t]+([^;\r\n]*)/gim))
+        for (const m of editorDoc().getText().matchAll(/^[ \t]*\.machine[ \t]+([^;\r\n]*)/gim))
             for (const n of m[1].split(','))
                 if (n.trim()) names.add(n.trim().toLowerCase());
         return [...names];
@@ -213,13 +217,11 @@ function debuggerExtension(product) {
         return result;
     }
 
-    // A configuration's build: `build` ({assembler, file, inMemory}, or a C
-    // program's {compiler, makefile, target, variant}, cPrograms.js), or a
+    // A configuration's build with cuasm: `build` ({assembler, file, inMemory}), or a
     // named task (`buildTask`, from tasks.json or this extension). Nothing to
     // do without. With `inMemory`, nothing is written: resolves to the
     // program ({debugInfo, debugInfoDir}) and the texts it was made from.
     async function build(config) {
-        if (c && c.isC(config)) return c.build(config.build);
         if (config.build) {
             const { assembler, file } = config.build;
             if (assembler !== ASSEMBLER)
@@ -235,11 +237,14 @@ function debuggerExtension(product) {
 
     // Builds a configuration's program: resolves to the configuration to send,
     // with the program when it is in memory, `sent`, to call once it went, and
-    // `info`, what the debugger knows of a C program.
+    // `info`, what the debugger knows of a C program (its `build` is {compiler,
+    // makefile, target, variant}, cPrograms.js).
     async function withBuild(config) {
+        if (c && c.isC(config)) {
+            const { program, info, defaults } = await c.build(config.build);
+            return { configuration: { ...config, program: { after: 'call', ...defaults, ...config.program, ...program } }, sent() {}, info };
+        }
         const built = await build(config);
-        if (c && c.isC(config))
-            return { configuration: { ...config, program: { after: 'call', ...built.defaults, ...config.program, ...built.program } }, sent() {}, info: built.info };
         if (!config.build || !config.build.inMemory) return { configuration: config, sent() {} };
         return { configuration: { ...config, program: { ...config.program, ...built.program } },
                  sent: () => loaded.set(config.build.file, built.texts) };
@@ -332,7 +337,7 @@ function debuggerExtension(product) {
         const symbols = productSetting('romSymbols') || [];
         const asList = v => (v === undefined || v === null || v === '' ? [] : Array.isArray(v) ? v : [v]);
         const romSources = [...asList(config.romSources), ...asList(productSetting('romSources'))].map(expandHome);
-        for (const m of product.romMachines || []) {
+        for (const m of cuasm.machines) {
             const dir = sdk.machineDir(m, 'disasm');
             if (!romSources.includes(dir) && fs.existsSync(dir)) romSources.push(dir);
         }
