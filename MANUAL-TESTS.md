@@ -170,7 +170,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `romcopy.tap` (from `sde convert romcopy.asm`, then `sde convert -f tap romcopy.ce140f.bin romcopy.tap`), `romcopy.bin`, `romcopy.tap` renamed `romhdr.bin`, `romcopy.asm`. Steps:
   File ▸ Load Program… each. Expected: the `.bas` loads (`LIST` in PRO mode shows it);
   `.tap` and `romhdr.bin` load at &8400 without asking; `romcopy.bin` asks the address ("hex, e.g. &E030"); `8400`
-  loads it; `romcopy.asm` is assembled and loads as its `.tap`. Machine Code Loaded names the range (&8400–&844B), the
+  loads it; `romcopy.asm` is assembled and loads as its `.ce140f.bin`. Machine Code Loaded names the range (&8400–&844B), the
   advice to keep BASIC off the code and `CALL &8400` ("assumes the entry point is its first byte").
 - [ ] **A preset is refused.** Steps: Load Program… `examples/printer/calendar.pc1403h`. Expected: "calendar.pc1403h
   is a preset; use Load Preset… to load it."

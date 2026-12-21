@@ -77,8 +77,9 @@ class Machine(Session):
     # ── steps ──────────────────────────────────────────────────────────
 
     def load(self, path, address: Optional[int] = None) -> "Machine":
-        """Loads machine code straight into RAM: a CSAVE M tape image (.tap) at its own address, a
-        headerless .bin at address. It is not started: CALL it (`type("CALL &E000")`)."""
+        """Loads machine code straight into RAM: a CSAVE M tape image (.tap) or a CE-140F file
+        (.ce140f.bin) at its own address, a headerless .bin at address. It is not started: CALL it
+        (`type("CALL &E000")`)."""
         where = "" if address is None else f" address={address:X}"
         return self._step(f"load-code {self.path(path)}{where}")
 

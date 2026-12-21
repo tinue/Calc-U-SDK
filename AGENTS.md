@@ -53,9 +53,10 @@ For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-15
   in a condition, so `.org` can follow from them.
 - Assembler: `toolchain/bin/cuasm` after `./install.sh`. `cuasm --debug X.asm` writes the plain bytes `X.bin` and
   the debugger's `X.dbg.json`. cuasm writes no loadable file: `sde convert X.asm` makes the one its `.machine` loads
-  (`X.ce140f.bin` for the PC-1403 and the other SC61860 machines, `X.ce158.bin` for the PC-1500, `X.pc1600.bin` for the
+  (`X.ce140f.bin` for the PC-1403 and the PC-1360, `X.tap` for the PC-1401, PC-1402 and PC-1421, or with `-f binary`
+  `X.ce140f.bin` too, `X.ce158.bin` for the PC-1500, `X.pc1600.bin` for the
   PC-1600), `sde put X.asm` sends it (to the SC61860 machines as a tape).
-  A program declares `.entry` (the run address; under `.machine pc1403` for tools only) or, when it is CALLed with
+  A program declares `.entry` (the run address, for every machine; only a tape of an SC61860 machine has no place for it) or, when it is CALLed with
   arguments, `.usage "…"`, the line `sde put` prints on how to start it, and `.breakpoint` a label where the
   debugger stops once.
   The extension assembles with the same cuasm in WebAssembly (`toolchain/wasm`), which writes the same files.

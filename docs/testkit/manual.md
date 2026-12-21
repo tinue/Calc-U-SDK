@@ -301,7 +301,7 @@ def test_reaches_the_key_wait(make_machine, program):
 ```
 
 - `load` writes the bytes into RAM without starting them. On the PC-1403 family, a headerless `.bin` needs
-  `address`; a `CSAVE M` tape image brings its own. The PC-1500 and PC-1600 take the address from the file's header.
+  `address`; a `CSAVE M` tape image and a `.ce140f.bin` bring their own. The PC-1500 and PC-1600 take the address from the file's header.
 - The program waits for a key, so `type("CALL &8030")` returns while the text is on the screen.
 - `run_to` stops the machine at an address. Type the `CALL` with `command("type …")`, which doesn't wait for the
   machine to settle, or the program would already wait for the key.
@@ -740,7 +740,7 @@ switches between RUN and PRO. To calculate, type the expression:
 
 | Step or read | Does |
 |---|---|
-| `load(path, address=None)` | machine code straight into RAM: a `CSAVE M` tape image at its own address, a headerless `.bin` at `address`; not started |
+| `load(path, address=None)` | machine code straight into RAM: a `CSAVE M` tape image or a `.ce140f.bin` at its own address, a headerless `.bin` at `address`; not started |
 | `load_basic(path)` | a `.bas` listing (tokenized for the model), a `CSAVE` tape image `.tap`, or program lines `.img` |
 | `floppy(path=None, side=0, name=None)` | inserts a disk into `X:`: a file, or a bundled one by name, `Formatted` or `Blank` |
 | `floppy_y(path=None, side=0, name=None)` | the same for `Y:`; none while a host drive is `Y:` |
