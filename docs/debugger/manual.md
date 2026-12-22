@@ -9,7 +9,7 @@ commented source.
 
 | Machine | CPU | Emulator |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | SC61860 | Calc-U-1403 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | SC61860 | Calc-U-1600 |
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
 
@@ -103,7 +103,7 @@ doesn't work along the way, go to [Troubleshooting](#a-troubleshooting).
 
 | You write for | Install | At least version |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | Calc-U-1403 | 0.3.0 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | Calc-U-1600 | 1.1.0 |
 | PC-1500, PC-1500A, PC-1600 | Calc-U-1600 | 1.0.0 |
 
 Download the desktop app from [calc-u.org](https://calc-u.org) or the
@@ -115,7 +115,7 @@ Download the desktop app from [calc-u.org](https://calc-u.org) or the
 | Windows | `Calc-U-1600-windows-x86_64.exe` (`-arm64.exe` on ARM) | run the installer |
 | Linux | `Calc-U-1600-linux-x86_64.AppImage` (`-aarch64` on ARM) | `chmod +x` it; keep it in `~/Applications` or on your `PATH` |
 
-For Calc-U-1403, read `1403` for `1600`. The app carries the calculators' ROMs: you never download or choose a ROM
+The app carries the calculators' ROMs: you never download or choose a ROM
 file. Take the app and the SDK of the same release, because each carries a copy of the include files and a release's
 two copies match.
 
@@ -233,7 +233,7 @@ code --uninstall-extension calcu1600.calcu1600-debug
 1. Open the Extensions view. Under **Installed** it lists **Calc-U Debugger**, and neither *Calc-U-1403 Debugger* nor
    *Calc-U-1600 Debugger*. If the entry is grey, the folder you have open isn't trusted
    ([Open a folder and trust it](#52-open-a-folder-and-trust-it)).
-2. Choose **View ▸ Command Palette…** and type `Calc-U`. The list shows **Calc-U-1403: Create Debug Project…** and
+2. Choose **View ▸ Command Palette…** and type `Calc-U`. The list shows **Calc-U-1600 (PC-14xx/1360): Create Debug Project…** and
    **Calc-U-1600: Create Debug Project…**. Press **Esc** to close it.
 3. Route B only: `toolchain/bin/cuasm --version` prints the version, for example `cuasm 1.1.0`.
 
@@ -245,7 +245,7 @@ For readers who know VS Code. If you've never used it, skip this section and do 
 [tutorial](#3-tutorial-hello-world-on-the-pc-1403h): it explains each step.
 
 1. **Install** the emulator, VS Code and the extension ([Install](#1-install)).
-2. **Switch on the debug server.** Start Calc-U-1600 (or Calc-U-1403), open **Settings… ▸ Debugger** and turn
+2. **Switch on the debug server.** Start Calc-U-1600, open **Settings… ▸ Debugger** and turn
    **Debug server (DAP)** on.
 3. **Open a folder** for your projects in VS Code: **File ▸ Open Folder…**. If VS Code shows *Restricted Mode*, click
    **Manage ▸ Trust**: without trust, the extension is off.
@@ -258,7 +258,7 @@ For readers who know VS Code. If you've never used it, skip this section and do 
 ### 3 Tutorial: HELLO, WORLD! on the PC-1403H
 
 In this tutorial you make a small PC-1403H program and debug it. You step through it, follow a call into the ROM's
-commented source, change the program while it runs, and read an assembly error. You need the extension and Calc-U-1403
+commented source, change the program while it runs, and read an assembly error. You need the extension and Calc-U-1600
 installed ([Install](#1-install)), and no experience with VS Code.
 
 Shortcuts are given for macOS first, then for Windows and Linux in parentheses. Every shortcut also has a menu entry
@@ -268,10 +268,10 @@ instead: hold **fn** while you press them, or use the buttons this tutorial name
 
 #### Step 1: Switch on the debug server
 
-Start Calc-U-1403. Open **Settings…** (macOS: **Calc-U-1403 ▸ Settings…** or `Cmd+,`; Windows and Linux: **File ▸
+Start Calc-U-1600. Open **Settings…** (macOS: **Calc-U-1600 ▸ Settings…** or `Cmd+,`; Windows and Linux: **File ▸
 Settings…**), go to **Debugger** and turn **Debug server (DAP)** on.
 
-The **Status** line under the switch says *Listening on 127.0.0.1:32140*. VS Code talks to the emulator through this
+The **Status** line under the switch says *Listening on 127.0.0.1:32168*. VS Code talks to the emulator through this
 server. Leave the emulator running.
 
 #### Step 2: Open a folder for your projects
@@ -313,8 +313,8 @@ The extension's commands are in the **Command Palette**, a search field for ever
 
 1. Choose **View ▸ Command Palette…**, or press `Cmd+Shift+P` (`Ctrl+Shift+P`). A field opens at the top of the
    window, with a `>` in it and a list below. Leave the `>` there.
-2. Type `1403 create`. You don't have to type a command's whole name: parts of it are enough. The first entry in the
-   list is **Calc-U-1403: Create Debug Project…**.
+2. Type `14xx create`. You don't have to type a command's whole name: parts of it are enough. The first entry in the
+   list is **Calc-U-1600 (PC-14xx/1360): Create Debug Project…**.
 3. Press **Enter**. The field now asks *What are you going to write?*
 4. Choose **PC-1403H program**. The field asks for the name of the project.
 5. Type `hello` and press **Enter**.
@@ -350,7 +350,7 @@ program's CPU, its machine and its include file:
 
 1. Click into the text of `main.asm`. VS Code debugs the file you are in.
 2. Press **F5**, or choose **Run ▸ Start Debugging**.
-3. The field at the top asks **Select debugger**. Click **Calc-U-1403**, the first entry, marked *Suggested*. VS Code
+3. The field at the top asks **Select debugger**. Click **Calc-U-1600 (PC-14xx/1360)**, the first entry, marked *Suggested*. VS Code
    asks this only the first time for a file.
 
 The emulator sets up a clean PC-1403H in RUN mode, loads the program at &8030 and types `CALL &8030`. VS Code stops
@@ -370,7 +370,7 @@ choose **View ▸ Run** (`Cmd+Shift+D` / `Ctrl+Shift+D`). It replaces the Explor
 
 Without a session, this view has a blue button **Run and Debug**. It does the same as **F5**.
 
-If you see `connect ECONNREFUSED 127.0.0.1:32140` instead, the emulator isn't running or its debug server is off: go
+If you see `connect ECONNREFUSED 127.0.0.1:32168` instead, the emulator isn't running or its debug server is off: go
 back to step 1.
 
 #### Step 5: Step through the program
@@ -524,7 +524,7 @@ These commands come up in this manual:
 
 | Command | Does |
 |---|---|
-| **Calc-U-1403: …**, **Calc-U-1600: …** | the extension's commands ([Commands](#27-commands)) |
+| **Calc-U-1600 (PC-14xx/1360): …**, **Calc-U-1600: …** | the extension's commands ([Commands](#27-commands)) |
 | **Developer: Reload Window** | starts the window and its extensions again; your files stay open |
 | **Debug: Select and Start Debugging** | lists everything you can start |
 | **Preferences: Open User Settings (JSON)** | opens your `settings.json` |
@@ -570,13 +570,13 @@ Workspace…**). You don't need that for this extension.
 
 1. Click into the `.asm` file.
 2. Press **F5**, choose **Run ▸ Start Debugging**, or click **Run and Debug** in the view of that name.
-3. If VS Code asks **Select debugger**, choose **Calc-U-1403** for the PC-14xx models or **Calc-U-1600** for the
+3. If VS Code asks **Select debugger**, choose **Calc-U-1600 (PC-14xx/1360)** for the PC-14xx models or **Calc-U-1600** for the
    PC-1500, PC-1500A and PC-1600.
 4. To end the session, click **Disconnect** in the Debug toolbar, or press **Shift+F5**. The menu calls it **Run ▸
    Stop Debugging**.
 
 To choose what to start from a list, run **Debug: Select and Start Debugging** from the Command Palette, then choose
-**Calc-U-1403…** or **Calc-U-1600…**.
+**Calc-U-1600 (PC-14xx/1360)…** or **Calc-U-1600…**.
 
 #### 5.6 Open a terminal
 
@@ -598,7 +598,7 @@ Every key of the debugger has a button in the Debug toolbar or an entry in the *
 ### 6 Change a setting
 
 The extension works without any change to the settings. [Settings](#33-settings) lists what you can change. The example
-here sets the port of Calc-U-1403.
+here sets the port for the PC-14xx and the PC-1360.
 
 #### 6.1 Choose User or Workspace
 
@@ -614,7 +614,7 @@ there is a third tab, **Remote**, for everything you open in that Linux.
 
 1. Open the settings: on macOS **Code ▸ Preferences ▸ Settings** or `Cmd+,`; on Windows and Linux **File ▸
    Preferences ▸ Settings** or `Ctrl+,`.
-2. Type `c1403` in the search field. The list shows the extension's settings for Calc-U-1403.
+2. Type `c1403` in the search field. The list shows the extension's settings for the PC-14xx and the PC-1360.
 3. Click **User** or **Workspace** under the search field.
 4. Type the new value under **C1403: Port**. There is no save button: the setting holds at once. A colored line at
    its left marks a setting you changed.
@@ -709,7 +709,7 @@ starts](#18-prepare-the-machine-that-f5-starts)).
 
 **A `launch.json` changes what F5 does.** Once the file has a configuration, F5 starts the one selected in the **Run
 and Debug** view, on the model or with the files it names, and no longer looks at the source's `.machine`. To go back,
-delete `launch.json`. To start the source in the editor only once, choose **Calc-U-1403…** or **Calc-U-1600…** in that
+delete `launch.json`. To start the source in the editor only once, choose **Calc-U-1600 (PC-14xx/1360)…** or **Calc-U-1600…** in that
 list, then the *Debug current file* entry for the model.
 
 A `"launch"` block in your user `settings.json` does the same for every folder that has no `launch.json` of its own. VS
@@ -764,8 +764,8 @@ a `settings.json`, and every `launch.json`, stay until you delete them.
 
 - **Without a `launch.json`**, VS Code asks which debugger to use, then makes `.vscode/` and the file, with the
   configuration shown [above](#8-what-a-launch-configuration-is).
-- **With a `launch.json`**, VS Code opens it and offers the entries in a list: *Calc-U-1403: debug the current file*,
-  *Calc-U-1403: debug the ROM's reset*, and the same two for Calc-U-1600. Your choice goes into the editor, and into the
+- **With a `launch.json`**, VS Code opens it and offers the entries in a list: *Calc-U-1600 (PC-14xx/1360): debug the current file*,
+  *Calc-U-1600 (PC-14xx/1360): debug the ROM's reset*, and the same two for Calc-U-1600. Your choice goes into the editor, and into the
   file when you save it.
 
 Nothing else is added. The new configuration does what F5 did before, fixed to one model: the one the source in the
@@ -799,10 +799,10 @@ The extension never writes a `tasks.json`: VS Code asks it for the build task ea
 VS Code talks to the emulator over a network port on your own computer. The emulator listens only while its debug
 server is on.
 
-1. Start Calc-U-1403 or Calc-U-1600. The model it shows doesn't matter: the debugger sets up the machine it needs.
+1. Start Calc-U-1600. The model it shows doesn't matter: the debugger sets up the machine it needs.
 2. Open **Settings…**: on macOS **Calc-U-1600 ▸ Settings…** or `Cmd+,`; on Windows and Linux **File ▸ Settings…**.
 3. On the **Debugger** page, turn **Debug server (DAP)** on.
-4. Leave **Port** at its default: 32140 for Calc-U-1403, 32168 for Calc-U-1600.
+4. Leave **Port** at its default, 32168.
 
 The app keeps the setting: from now on its debug server is on whenever it runs. The **Status** line says whether
 the server listens and whether a debugger is attached. **Disconnect** on the same page ends a debug session from the
@@ -823,7 +823,7 @@ VS Code's settings `c1403.port` or `c1600.port` ([Settings](#33-settings)).
 
 1. Open the folder you keep your projects in (**File ▸ Open Folder…**), and trust it if VS Code shows *Restricted
    Mode* ([Open a folder and trust it](#52-open-a-folder-and-trust-it)). The project becomes a folder inside it.
-2. Run **Calc-U-1403: Create Debug Project…** or **Calc-U-1600: Create Debug Project…** from the Command Palette
+2. Run **Calc-U-1600 (PC-14xx/1360): Create Debug Project…** or **Calc-U-1600: Create Debug Project…** from the Command Palette
    ([Run a command](#51-run-a-command-from-the-command-palette)).
 3. Choose what you write. [Templates](#38-templates) lists the choices.
 4. Type the project's name. It may hold letters, digits, `_`, `.` and `-`. If the workspace has several folders,
@@ -883,8 +883,8 @@ The source's `.machine` line names the models the program runs on. F5 offers tho
    has a preset for exactly one of them ([Project presets](#35-project-presets)).
 
 To choose among these models yourself, also where a project preset or a `launch.json` decides for **F5**, run
-**Debug: Select and Start Debugging** from the Command Palette, choose **Calc-U-1403…** or **Calc-U-1600…**, then the
-entry for the model, for example *Calc-U-1403: Debug current file on PC-1401 (cuasm)*. This list has only the models
+**Debug: Select and Start Debugging** from the Command Palette, choose **Calc-U-1600 (PC-14xx/1360)…** or **Calc-U-1600…**, then the
+entry for the model, for example *Calc-U-1600 (PC-14xx/1360): Debug current file on PC-1401 (cuasm)*. This list has only the models
 in `.machine` too. To run the program on another model, add it to `.machine` first. A source without `.machine` gets
 every model.
 
@@ -1015,7 +1015,7 @@ Name the model, and the memory module if the program needs one:
           .mem     ce155          ; leave it out if the program needs no module
 ```
 
-Press **F5**. The first time you do this for a source, VS Code asks **Select debugger**: choose **Calc-U-1403** for
+Press **F5**. The first time you do this for a source, VS Code asks **Select debugger**: choose **Calc-U-1600 (PC-14xx/1360)** for
 the PC-14xx models and the PC-1360, **Calc-U-1600** for the PC-1500, PC-1500A and PC-1600. After a session has
 started, it remembers the answer for that file.
 
@@ -1079,7 +1079,7 @@ These are the usual additions:
 |---|---|---|
 | the CE-150 printer | `printer: CE-150` | PC-1500, PC-1500A |
 | the CE-1600P plotter and floppy drive | `printer: CE-1600P` | PC-1600 |
-| the CE-126P printer | `printer: CE-126P` | all of Calc-U-1403 |
+| the CE-126P printer | `printer: CE-126P` | the PC-14xx models, PC-1360 |
 | the CE-140F disk drive | `disk-drive: CE-140F` | PC-1403H, PC-1403 |
 | a disk in the drive | the step `- floppy: { file: … }`, in `keys:` | with one of the two drives |
 | a folder of your computer as a drive | `host-drive: { folder: … }` | PC-1600, PC-1403H, PC-1403 |
@@ -1128,7 +1128,7 @@ Two cases need an entry in `.vscode/launch.json`:
 
 To add one:
 
-1. Run **Run ▸ Add Configuration…** and choose *Calc-U-1403* or *Calc-U-1600*.
+1. Run **Run ▸ Add Configuration…** and choose *Calc-U-1600 (PC-14xx/1360)* or *Calc-U-1600*.
 2. Replace the entry VS Code writes with one of the two above, and change its paths.
 3. Choose it in the **Run and Debug** view, and press **F5**. From now on F5 starts this entry ([What a launch configuration is](#8-what-a-launch-configuration-is)).
 
@@ -1266,11 +1266,11 @@ The `.vsix` carries `machines/` and the assembler, so the extension needs nothin
 
 | Model | `.cpu` | `.machine` | App | Free for code after the clean start |
 |---|---|---|---|---|
-| PC-1403H | `sc61860` | `pc1403h` | Calc-U-1403 | &8030 to &882F |
-| PC-1403 | `sc61860` | `pc1403` | Calc-U-1403 | &E030 to &E82F |
-| PC-1401 | `sc61860` | `pc1401` | Calc-U-1403 | &3800 to &3FFF |
-| PC-1402 | `sc61860` | `pc1402` | Calc-U-1403 | &2000 to &27FF |
-| PC-1360 | `sc61860` | `pc1360` | Calc-U-1403 | &8030 to &882F; with another card in slot 1, see below |
+| PC-1403H | `sc61860` | `pc1403h` | Calc-U-1600 | &8030 to &882F |
+| PC-1403 | `sc61860` | `pc1403` | Calc-U-1600 | &E030 to &E82F |
+| PC-1401 | `sc61860` | `pc1401` | Calc-U-1600 | &3800 to &3FFF |
+| PC-1402 | `sc61860` | `pc1402` | Calc-U-1600 | &2000 to &27FF |
+| PC-1360 | `sc61860` | `pc1360` | Calc-U-1600 | &8030 to &882F; with another card in slot 1, see below |
 | PC-1500A | `lh5801` | `pc1500a` | Calc-U-1600 | from &7C01 |
 | PC-1500 | `lh5801` | `pc1500` | Calc-U-1600 | from &40C5; from &0112 with `.mem ce163f` |
 | PC-1600 | `z80` | `pc1600` | Calc-U-1600 | from C0C5H |
@@ -1289,12 +1289,12 @@ own:
   in.
 
 The PC-1421 has a `.machine` name (`pc1421`), and the editor checks its sources, but it has no debug target: the app
-doesn't show it. F5 on such a source says that Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and
+doesn't show it. F5 on such a source says that Calc-U-1600 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and
 PC-1360.
 
-Each source belongs to one app: Calc-U-1403 takes `.cpu sc61860`, the PC-14xx models and the PC-1360, Calc-U-1600 takes `.cpu
-z80`, `lh5801`, `lh5803` and the PC-1500 and PC-1600 models. Each app's settings, commands and debug type (`c1403`,
-`c1600`) are its own.
+Each source belongs to one of two debug types: `c1403` takes `.cpu sc61860`, the PC-14xx models and the PC-1360; `c1600`
+takes `.cpu z80`, `lh5801`, `lh5803` and the PC-1500 and PC-1600 models. Each type has its own settings and commands. The
+app and its port are the same.
 
 ### 26 Keys and the Debug toolbar
 
@@ -1318,7 +1318,7 @@ and PC-1600.
 
 ### 27 Commands
 
-Each command exists twice, once per app: **Calc-U-1403: …** and **Calc-U-1600: …**. They are in the Command Palette
+Each command exists twice, once per debug type: **Calc-U-1600 (PC-14xx/1360): …** and **Calc-U-1600: …**. They are in the Command Palette
 ([Run a command](#51-run-a-command-from-the-command-palette)), and only in a trusted folder.
 
 | Command | Does | Needs |
@@ -1465,12 +1465,12 @@ includes it. The check reads open editors first, so it sees what is on the scree
 ### 33 Settings
 
 Open VS Code's settings (`Cmd+,` / `Ctrl+,`) and search for `c1403` or `c1600`; [Change a
-setting](#6-change-a-setting) has the steps. The settings with `…` exist for both apps.
+setting](#6-change-a-setting) has the steps. The settings with `…` exist for both debug types.
 [Where VS Code keeps settings](#7-where-vs-code-keeps-settings) names the files.
 
 | Setting | Default | Values |
 |---|---|---|
-| `c1403.port`, `c1600.port` | `32140`, `32168` | the app's debug server port, as in its **Settings ▸ Debugger** |
+| `c1403.port`, `c1600.port` | `32168` | the app's debug server port, as in its **Settings ▸ Debugger** |
 | `….liveApply` | `onSave` | `onSave`, `onEdit` ([Edit and continue](#31-edit-and-continue)) |
 | `….movedLabels` | `apply` | `apply`: with a warning; `refuse` |
 | `….checkWhileTyping` | `true` | check sources while you type |
@@ -1632,14 +1632,14 @@ them to every session:
 
 ### 38 Templates
 
-| App | Choice | What you get |
+| For | Choice | What you get |
 |---|---|---|
-| Calc-U-1403 | **PC-1403H program** | SC61860 code at &8030 that shows HELLO, WORLD! until a key is pressed |
-| Calc-U-1600 | **PC-1600 program** | Z80 code at C0C5H that shows HELLO, WORLD! until a key is pressed |
-| Calc-U-1600 | **PC-1600 program in C** | Z80 code at D000H that shows HELLO, WORLD! until a key is pressed: `main.c`, a `Makefile`, and in the workspace's `.vscode/` the files that tell Microsoft's C/C++ extension about SDCC |
-| Calc-U-1600 | **PC-1500A program** | LH5801 code at &7C01 that shows HELLO, WORLD! until a key is pressed |
-| Calc-U-1600 | **PC-1600 ROM extension** | a ROM module in page 1, bank 6 of the 60-pin bus, called by the ROM at power-on |
-| Calc-U-1600 | **PC-1500 ROM extension** | `RENUM`, a new BASIC command, in a ROM at &8800 on the bus |
+| PC-1403H | **PC-1403H program** | SC61860 code at &8030 that shows HELLO, WORLD! until a key is pressed |
+| PC-1600 | **PC-1600 program** | Z80 code at C0C5H that shows HELLO, WORLD! until a key is pressed |
+| PC-1600 | **PC-1600 program in C** | Z80 code at D000H that shows HELLO, WORLD! until a key is pressed: `main.c`, a `Makefile`, and in the workspace's `.vscode/` the files that tell Microsoft's C/C++ extension about SDCC |
+| PC-1500A | **PC-1500A program** | LH5801 code at &7C01 that shows HELLO, WORLD! until a key is pressed |
+| PC-1600 | **PC-1600 ROM extension** | a ROM module in page 1, bank 6 of the 60-pin bus, called by the ROM at power-on |
+| PC-1500 | **PC-1500 ROM extension** | `RENUM`, a new BASIC command, in a ROM at &8800 on the bus |
 
 Each `main.asm` or `main.c` starts with a header that explains the program. The templates are in the SDK's
 `machines/*/templates/`.
@@ -1656,10 +1656,10 @@ Each `main.asm` or `main.c` starts with a header that explains the program. The 
 | `--force` | install both assemblers of step 2 again, even when they are up to date |
 | `--tools-only` | step 2 only |
 
-1. **Apps.** It reports the Calc-U apps it finds, with their versions, and warns about one older than the extension
+1. **App.** It reports the Calc-U-1600 it finds, with its version, and warns about one older than the extension
    needs. It never installs an app. It looks in `/Applications` and `~/Applications` on macOS; on Linux on the `PATH`,
-   for the program or its AppImage, and in `~/Applications`. For an app elsewhere, `CALCU_APP_1403` and
-   `CALCU_APP_1600` name it, as they do for the Testkit. The Debugger itself never needs to know where the app is:
+   for the program or its AppImage, and in `~/Applications`. For an app elsewhere, `CALCU_APP_1600`
+   names it, as it does for the Testkit. The Debugger itself never needs to know where the app is:
    it connects to the running app.
 2. **Assembler.** It puts `cuasm` into `toolchain/bin/`: built with `cargo` from the pinned commit of Calc-U-Asm when
    Rust is installed, else the release binary for macOS on Apple silicon, Linux x86_64 or Linux aarch64, checked
@@ -1704,11 +1704,11 @@ Messages from the extension:
 | Message | Cause |
 |---|---|
 | `Build: <file>: <n> error(s); see the Problems view` | the source doesn't assemble. On F5 no session starts; on Restart the session goes on with the old program |
-| `<file> is for the PC-1500A; Calc-U-1403 debugs it on the PC-1403H, …` | the source's `.machine` names no model of this app |
+| `<file> is for the PC-1500A; Calc-U-1600 debugs it on the PC-1403H, …` | the source's `.machine` names no model of this app |
 | `Open the .asm file to debug in the editor first.` | F5 or a *Debug current file* configuration without a source in the editor |
 | `Calc-U-1600 <version> names no debug protocol version; this extension needs 1.0. Update the app …` | the app is too old; the session ends |
 | `Calc-U-1600 <version> speaks debug protocol <n>; this extension needs 1.0. Update …` | the app and the extension don't fit together; the session ends. The message names the one to update |
-| `Calc-U-1600 did not say its version: it is older than 1.0.0, …` | an app from before version 1.0.0 (Calc-U-1403: 0.3.0) |
+| `Calc-U-1600 did not say its version: it is older than 1.0.0, …` | an app from before version 1.0.0; for the PC-14xx and the PC-1360 the message says 1.1.0 |
 | `Calc-U-1600 <version> reads presets of format <n>; the extension's presets and templates are format 2.` | the app and the extension come from different releases |
 | `Not applied: <why>` | an edit was refused ([Edit and continue](#31-edit-and-continue)) |
 | `… was made by an older Calc-U SDK and no longer works. Delete, then create the project again?` | an old launch configuration in `.vscode/launch.json` or in a `"launch"` block of your user settings, then marked *(user settings)* |
@@ -1755,7 +1755,7 @@ sequenceDiagram
     participant E as Emulator (debug server)
     V->>A: assemble main.asm, in memory
     A-->>V: bytes and debug info, or errors
-    V->>E: connect to 127.0.0.1:32140
+    V->>E: connect to 127.0.0.1:32168
     E-->>V: hello: version, preset format
     V->>E: attach: preset, program with its bytes
     E->>E: clean start, load at .org, type CALL
@@ -1878,8 +1878,7 @@ flowchart TD
 
 **1. Check the basics.** None of this changes a file.
 
-1. The emulator is running, and its **Settings… ▸ Debugger** page says *Listening on 127.0.0.1:32140*
-   (Calc-U-1600: 32168).
+1. The emulator is running, and its **Settings… ▸ Debugger** page says *Listening on 127.0.0.1:32168*.
 2. The folder is trusted: there is no **Restricted Mode** at the bottom left
    ([Open a folder and trust it](#52-open-a-folder-and-trust-it)).
 3. The Extensions view lists **Calc-U Debugger**, and it isn't disabled. On Windows, look in a window that is
@@ -2077,29 +2076,29 @@ Debugger** in the Extensions view, reload the window and install the `.vsix` aga
 | **Calc-U Debugger** is grey in the Extensions view | The folder isn't trusted, or the extension is disabled: trust the folder, or click **Enable** on the extension's page |
 | The extension is missing in one window, but there in another | The other window has another profile, or is connected to WSL: install the `.vsix` in this window too |
 | VS Code asks you to sign in | Not needed for the debugger: choose **Continue without Signing In**, and close the **Chat** area |
-| Two *Create Debug Project…* commands per app, or odd errors | An old *Calc-U-1403 Debugger* or *Calc-U-1600 Debugger* is installed: uninstall it, reload the window |
+| Two *Create Debug Project…* commands with the same name, or odd errors | An old *Calc-U-1403 Debugger* or *Calc-U-1600 Debugger* is installed: uninstall it, reload the window |
 | `code: command not found` | The terminal doesn't know VS Code: see [The extension](#13-the-extension), route B, step 2. Route A doesn't need it |
 | `found no VS Code or VSCodium`, and the VS Code step is skipped | No editor command: install it ([The extension](#13-the-extension), route B), open a new terminal, run `./install.sh` again; for an editor started otherwise, set `CALCU_CODE` |
 | `cuasm: no release binary for …` | No binary for this system (e.g. an Intel Mac): install Rust from [rustup.rs](https://rustup.rs) and run `./install.sh` again |
 | `… the download's SHA-256 is …, expected …: not installed` | Damaged download: run `./install.sh` again; if it repeats, [report it](https://github.com/tinue/Calc-U-SDK/issues) |
-| `install.sh` says an app is *not found* | Fine for the debugger: it finds the app by its port, wherever it runs. For the Testkit, name it: `CALCU_APP_1403=~/Apps/Calc-U-1403.AppImage` |
+| `install.sh` says an app is *not found* | Fine for the debugger: it finds the app by its port, wherever it runs. For the Testkit, name it: `CALCU_APP_1600=~/Apps/Calc-U-1600.AppImage` |
 
 **Starting a session**
 
 | Problem | What to do |
 |---|---|
-| `connect ECONNREFUSED 127.0.0.1:32168` (or `:32140`) | No debug server: start the app and switch it on ([Switch on the emulator's debug server](#10-switch-on-the-emulators-debug-server)). Check that the app and `c1403.port` / `c1600.port` have the same port |
+| `connect ECONNREFUSED 127.0.0.1:32168` | No debug server: start the app and switch it on ([Switch on the emulator's debug server](#10-switch-on-the-emulators-debug-server)). Check that the app and `c1403.port` / `c1600.port` have the same port |
 | The same message on Windows, with the app's server on | WSL doesn't reach Windows on `127.0.0.1`: switch on mirrored networking ([VS Code](#12-vs-code)) |
 | `Open a folder first (File ▸ Open Folder…): the project is made in it.` | No folder is open: open one, then run the command again |
 | `Open the .asm file to debug in the editor first.` | Another file or view is active: click into the `.asm` file, then press **F5** |
 | **F5** changes the volume or shows the desktop | macOS took the key: hold **fn**, or use the buttons ([Use the function keys on a Mac](#57-use-the-function-keys-on-a-mac)) |
-| **F5** asks **Select debugger** | Normal on the first **F5** of each source: choose *Calc-U-1403* for the PC-14xx, *Calc-U-1600* for the PC-1500 and PC-1600. If it offers other debuggers only, open the `.asm` in the editor first, and check that the folder is trusted |
+| **F5** asks **Select debugger** | Normal on the first **F5** of each source: choose *Calc-U-1600 (PC-14xx/1360)* for the PC-14xx, *Calc-U-1600* for the PC-1500 and PC-1600. If it offers other debuggers only, open the `.asm` in the editor first, and check that the folder is trusted |
 | **F5** starts the wrong program, the wrong model or another debugger | There is a `launch.json` in the folder, or a `"launch"` block in your user settings: remove it, or start *Debug current file* by name ([What a launch configuration is](#8-what-a-launch-configuration-is)) |
 | `… was made by an older Calc-U SDK and no longer works. Delete, …?` | Old launch configuration: choose **Delete**, then make the project again; your `.asm` files stay |
 | `… this extension needs 1.0. Update the app …` | Old app: install the current one from [calc-u.org](https://calc-u.org) |
 | `… this extension needs 1.0. Update the Calc-U SDK.` | Old extension: install the current one ([Update](#23-update-or-uninstall)) |
 | `Build: main.asm: 1 error; see the Problems view` | The source doesn't assemble: fix the errors the Problems view lists |
-| `<file> is for the PC-1500A; Calc-U-1403 debugs it on …` | Wrong answer to **Select debugger**: press **F5** again and choose the other app; check `.cpu` and `.machine` |
+| `<file> is for the PC-1500A; Calc-U-1600 debugs it on …` | Wrong answer to **Select debugger**: press **F5** again and choose the other entry; check `.cpu` and `.machine` |
 | After a change to `.machine`, the program runs on the old model and fails | The session keeps its machine: press **Shift+F5**, then **F5** ([Choose the machine](#12-choose-the-machine-a-program-runs-on)) |
 | `Calc-U-1600 already has a debugger attached.` | Another session holds the app: stop it with **Shift+F5**, or **Disconnect** in the app's **Settings ▸ Debugger** |
 
@@ -2122,10 +2121,10 @@ Debugger** in the Extensions view, reload the window and install the `.vsix` aga
 
 | Word | Meaning |
 |---|---|
-| app, emulator | Calc-U-1403 or Calc-U-1600, the desktop program that emulates the calculator |
+| app, emulator | Calc-U-1600, the desktop program that emulates the calculator |
 | clean start | the bundled preset that sets up a plain machine for **Debug current file** |
 | Command Palette | the search field for all commands of VS Code: **View ▸ Command Palette…** |
-| debug server | the part of the app that VS Code talks to, on 127.0.0.1, port 32140 or 32168 |
+| debug server | the part of the app that VS Code talks to, on 127.0.0.1, port 32168 |
 | Debug Console | the view below the editor that shows what the debugger reports and takes expressions |
 | Debug current file | the configuration F5 uses without a `launch.json`: the `.asm` in the editor, on a model it names |
 | edit and continue | an edit that goes into the running machine in place, without a restart |

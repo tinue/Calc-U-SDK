@@ -1,4 +1,4 @@
-// The debugger glue for VS Code, one instance per Calc-U product
+// The debugger glue for VS Code, one instance per debug type
 // (extension.js describes each and activates both). The debug adapter
 // itself runs inside the emulator (a DAP server on 127.0.0.1); the
 // extension connects to it (appAdapter.js: a restart builds again) and adds
@@ -9,7 +9,9 @@
 //
 // A product is described by:
 //   type         the debug type, also the settings' and commands' prefix
-//   title        the product's name ("Calc-U-1403")
+//   title        the app's name ("Calc-U-1600")
+//   label        what the configurations and commands are listed under, as in
+//                package.json; default: the title
 //   port         the app's default debug server port
 //   machines     what "Debug current file" needs per machine: its label,
 //                the presets that fit and the bundled default preset
@@ -45,7 +47,7 @@ const { cPrograms } = require('./cPrograms');
 // The assembler a configuration's `build` and the build tasks name.
 const ASSEMBLER = 'cuasm';
 
-// The version of the debug protocol this extension needs, of both apps
+// The version of the debug protocol this extension needs of the app
 // (Calc-U docs/DAP.md, "Protocol version"): the app's has the same major and
 // at least this minor.
 const DAP_VERSION = '1.0';
@@ -89,7 +91,7 @@ async function runTask(task) {
 }
 
 function debuggerExtension(product) {
-    const { type, title } = product;
+    const { type, title, label: group = title } = product;
     const productSetting = key => setting(type, key);
     let extensionPath = '';
 
@@ -260,13 +262,13 @@ function debuggerExtension(product) {
 
     // Debugs the source in the editor, on the machine `id`.
     function editorConfiguration(id) {
-        return { type, request: 'attach', name: `${title}: Debug current file on ${product.machines[id].label} (${editorC() ? 'SDCC' : ASSEMBLER})`,
+        return { type, request: 'attach', name: `${group}: Debug current file on ${product.machines[id].label} (${editorC() ? 'SDCC' : ASSEMBLER})`,
                  sdkVersion: outdated.CONFIG_VERSION, currentFile: id };
     }
 
     // A cold boot, stopped at the ROM's first instruction, on the machine the app runs.
     function romResetConfiguration() {
-        return { type, request: 'attach', name: `${title}: Debug ROM Reset`, sdkVersion: outdated.CONFIG_VERSION,
+        return { type, request: 'attach', name: `${group}: Debug ROM Reset`, sdkVersion: outdated.CONFIG_VERSION,
                  reset: 'allReset', stopOnEntry: true };
     }
 
@@ -369,8 +371,8 @@ function debuggerExtension(product) {
             if (machine) config = editorConfiguration(machine);
             else if (bare) {
                 const pick = await vscode.window.showQuickPick(
-                    dynamicConfigurations(true).map(c => ({ label: c.name.replace(`${title}: `, ''), config: c })),
-                    { placeHolder: `${title}: what to debug` });
+                    dynamicConfigurations(true).map(c => ({ label: c.name.replace(`${group}: `, ''), config: c })),
+                    { placeHolder: `${group}: what to debug` });
                 if (!pick) return undefined;
                 config = pick.config;
             }

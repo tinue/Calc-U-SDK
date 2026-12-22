@@ -5,7 +5,7 @@ app, whose `--serve` runs the same harness without a window on the files the app
 (Calc-U docs/formats/harness.md, §9). They are looked for in this order:
 
 1. `$CALCU`: a `calcu` program, for every product.
-2. `$CALCU_APP_1600` / `$CALCU_APP_1403`: the app of that product, as its program
+2. `$CALCU_APP_1600`: the app, Calc-U-1600, as its program
    (`.../Calc-U-1600.app/Contents/MacOS/Calc-U-1600`, `...\\Calc-U-1600.exe`, an AppImage), its
    macOS bundle (`.../Calc-U-1600.app`) or its install folder.
 3. The installed app: macOS `/Applications/<App>.app`, `~/Applications/<App>.app`; Windows
@@ -38,11 +38,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-# The products with a test kit, by product word: their app's name.
-APPS = {"c1600": "Calc-U-1600", "c1403": "Calc-U-1403"}
-APP_ENV = {product: "CALCU_APP_" + product[1:] for product in APPS}
-# The first version of each app with --serve (Calc-U's products/*/CHANGELOG.md).
-MIN_VERSIONS = {"c1600": "1.0.0", "c1403": "0.2.0"}
+# The product words with a test kit (c1403: the SC61860 models), and the app that runs them all.
+APPS = {"c1600": "Calc-U-1600", "c1403": "Calc-U-1600"}
+APP_ENV = {product: "CALCU_APP_1600" for product in APPS}
+# The app's name in folders: products/<name>, share/<name>.
+FOLDER = "calc-u-1600"
+# The first version of the app the kit can use for each (--serve; the SC61860 models).
+MIN_VERSIONS = {"c1600": "1.0.0", "c1403": "1.1.0"}
 # The version of the harness protocol the kit needs (Calc-U docs/formats/harness.md, "Protocol
 # version"): the harness's has the same major and at least this minor.
 HARNESS_VERSION = "1.0"
@@ -91,7 +93,7 @@ class Harness:
         source = source_tree(self.program)
         if source is None:
             return None
-        root = source / "products" / ("calc-u-" + self.product[1:])
+        root = source / "products" / FOLDER
         media = source / "library" / "media"
         return Layout(root, root / "roms", root / "examples", media / "floppies", media / "cassettes")
 
@@ -110,7 +112,7 @@ def app_data_folder(program: Path, product: str) -> Optional[Path]:
     program = Path(program)
     if program.suffix.lower() == ".appimage":
         mount = appimage_mount(program)
-        return mount / "usr" / "share" / ("calc-u-" + product[1:]) if mount else None
+        return mount / "usr" / "share" / FOLDER if mount else None
     if program.parent.name == "MacOS" and program.parent.parent.name == "Contents":
         return program.parent.parent / "Resources"
     if program.suffix.lower() == ".exe":
@@ -118,7 +120,7 @@ def app_data_folder(program: Path, product: str) -> Optional[Path]:
     beside = program.parent / "resources"
     if beside.is_dir():                     # a Linux build tree
         return beside
-    return program.parent.parent / "share" / ("calc-u-" + product[1:])
+    return program.parent.parent / "share" / FOLDER
 
 
 # How long an AppImage's runtime may take to print its mount point.
@@ -240,7 +242,7 @@ def _too_old(product: str, program: Path) -> Optional[str]:
     version = app_version(program)
     minimum = MIN_VERSIONS[product]
     if version and _version_key(version) < _version_key(minimum):
-        return (f"{APPS[product]} {version} ({program}) is older than {minimum}, the first with --serve: "
+        return (f"{APPS[product]} {version} ({program}) is older than {minimum}, the first the kit can use for {product}: "
                 f"update it, or set CALCU to a calcu program")
     return None
 

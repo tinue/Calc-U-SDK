@@ -1,7 +1,7 @@
 #!/bin/sh
 # Sets up Calc-U-SDK on this computer. Re-run after pulling the SDK.
 #
-# 1. Reports the Calc-U apps (Calc-U-1403, Calc-U-1600) it finds, with their
+# 1. Reports the Calc-U app (Calc-U-1600) it finds, with its
 #    versions; it never downloads or installs one (https://calc-u.org). They
 #    are needed to debug, not to assemble. An installed app older than the
 #    extension's minVersion (extension.js) gets a warning, never more: the app
@@ -112,7 +112,6 @@ app_report() {
     fi
 }
 if [ "$tools_only" = no ]; then
-    app_report Calc-U-1403 CALCU_APP_1403
     app_report Calc-U-1600 CALCU_APP_1600
 fi
 

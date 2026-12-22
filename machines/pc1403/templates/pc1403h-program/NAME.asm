@@ -18,7 +18,7 @@
 ; it, then CALL &8030 runs it. sde convert writes {{name}}.ce140f.bin, the
 ; file for a disk of the CE-140F.
 ;
-; .entry names the start: Calc-U-1403 and a CE-140F disk start the program
+; .entry names the start: Calc-U-1600 and a CE-140F disk start the program
 ; there. A tape has no run address, so there it is only for sde's
 ; "CALL &8030" hint. .usage is the line a tool
 ; shows after loading; {START} is the label's address in hex.

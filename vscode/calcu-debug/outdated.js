@@ -8,7 +8,7 @@
 const vscode = require('vscode');
 
 const CONFIG_VERSION = '0.9.0';
-const TYPES = { c1403: 'Calc-U-1403', c1600: 'Calc-U-1600' };
+const TYPES = { c1403: 'Calc-U-1600 (PC-14xx/1360)', c1600: 'Calc-U-1600' };
 
 // a < b, for dotted versions.
 function older(a, b) {

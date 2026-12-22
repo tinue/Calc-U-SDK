@@ -147,8 +147,7 @@ def test_report_names_what_the_machines_ran_on(pytester):
     """)
     pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(passed=1)
     text = (pytester.path / "reports" / LATEST).read_text()
-    for fact in ("| Calc-U-1600 | `", "| Calc-U-1600 harness | `", "| Calc-U-1403 | `",
-                 "| ROM PC1600-P0-B0-new.bin | `", "| ROM PC1401-CPU.bin | `"):
+    for fact in ("| Calc-U-1600 | `", "| Calc-U-1600 harness | `", "| ROM PC1600-P0-B0-new.bin | `", "| ROM PC1401-CPU.bin | `"):
         assert fact in text
 
 

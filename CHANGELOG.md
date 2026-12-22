@@ -2,6 +2,11 @@
 
 ## [1.2.0] - work in progress
 
+- **PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360:** Calc-U-1600 1.1.0 runs them; Calc-U-1403 is no longer used. The debug
+  type `c1403` and its settings stay, listed as *Calc-U-1600 (PC-14xx/1360)*, and its port is 32168: remove
+  `c1403.port` or a `port` of 32140 from your settings and launch configurations.
+- **Testkit:** `calcu_product = c1403` runs on Calc-U-1600 too. **Breaking:** `CALCU_APP_1403` is gone, set
+  `CALCU_APP_1600`.
 - **PC-1460:** its commented ROM (`machines/pc1460/disasm/`), to read; no emulator runs it and there is no include yet.
 
 ## [1.1.0] - 2026-12-18

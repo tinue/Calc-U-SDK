@@ -1,7 +1,8 @@
-// The Calc-U debugger extension for VS Code: one table per product
-// (Calc-U-1403 and Calc-U-1600: machines, presets, templates) and one shared
-// code path, calcuDebug.js. Each product keeps its own debug type, port and
-// settings (c1403.*, c1600.*). outdated.js offers to delete the launch
+// The Calc-U debugger extension for VS Code: one table per family
+// of Calc-U-1600's models (the PC-14xx and the PC-1360; the PC-1500 and the
+// PC-1600: machines, presets, templates) and one shared code path,
+// calcuDebug.js. Each family has its own debug type and settings (c1403.*,
+// c1600.*); the app and its port are the same. outdated.js offers to delete the launch
 // configurations of an older format.
 const vscode = require('vscode');
 const { debuggerExtension } = require('./calcuDebug');
@@ -18,7 +19,7 @@ function stepInVerbose(session) {
         .then(undefined, err => vscode.window.showErrorMessage(`Step Into (Verbose): ${err.message || err}`));
 }
 
-// ── Calc-U-1403: SC61860, cuasm ─────────────────────────────────────────
+// ── The PC-14xx and the PC-1360: SC61860, cuasm ─────────────────────────────────────────
 
 // cuasm runs inside the extension, in WebAssembly (cuasm.js, cuasmCheck.js):
 // F5 sends the program to the emulator in memory and edits go into the
@@ -34,9 +35,10 @@ const cuasm1403 = cuasmChecker('c1403', { machines: ['pc1360', 'pc1401', 'pc1402
 
 const calcu1403 = debuggerExtension({
     type: 'c1403',
-    title: 'Calc-U-1403',
-    port: 32140,
-    minVersion: '0.3.0',
+    title: 'Calc-U-1600',
+    label: 'Calc-U-1600 (PC-14xx/1360)',
+    port: 32168,
+    minVersion: '1.1.0',
     presetFormat: 2,
     machines: {
         // By the source's `.machine` name.
@@ -54,9 +56,9 @@ const calcu1403 = debuggerExtension({
     ],
 });
 
-// ── Calc-U-1600: Z80, LH5801/LH5803, cuasm ──────────────────────────────
+// ── The PC-1500 and the PC-1600: Z80, LH5801/LH5803, cuasm ──────────────────────────────
 
-// cuasm as for Calc-U-1403: the PC-1600's Z80 (`.cpu z80`, `.machine
+// cuasm as for the PC-14xx: the PC-1600's Z80 (`.cpu z80`, `.machine
 // pc1600`), LH5801 sources (`.cpu lh5801`, `.machine pc1500a`) and the
 // PC-1600's LH5803 (`.cpu lh5803`); the build writes the plain bytes, as
 // there (sde adds the PC-1600 or CE-158 header).

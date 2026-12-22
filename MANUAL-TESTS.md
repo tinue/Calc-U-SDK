@@ -7,7 +7,6 @@ What to try by hand in the prereleases before their final releases, with these v
 | cuasm (Calc-U-Asm) | v1.1.0 |
 | sde (Sharp-Data-Exchange) | v1.1.0 |
 | Calc-U-SDK | v1.1.0-pre, the VS Code extension `calcu-debug-1.1.0.vsix` |
-| Calc-U-1403 | v0.3.0-pre |
 | Calc-U-1600 | v1.1.0-pre |
 | Calc-U-59 | v3.2.0-pre |
 
@@ -20,7 +19,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `.machine pc1600`; `.cpu lh5801` / `.machine pc1500, pc1500a`; `.cpu lh5801` / `.machine pc1500` / `.mem ce163f` at `&0112`;
   `.cpu sc61860` / `.machine pc1421`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
   the second asks PC-1500A or PC-1500; the third starts on the PC-1500 (with a CE-163F, its `.mem`) without asking; the fourth
-  shows "… is for the PC-1421; Calc-U-1403 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360." and starts
+  shows "… is for the PC-1421; Calc-U-1600 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360." and starts
   nothing. A source without `.machine` still offers every machine.
 - [ ] **F5 plugs in the source's `.mem`.** Setup: a copy of Calc-U's
   `products/calc-u-1600/examples/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
@@ -88,13 +87,13 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 - [ ] **Fresh install from the `.vsix`.** Setup: a new VS Code profile, no SDK checkout. Steps: *Extensions ▸ … ▸
   Install from VSIX…* with `calcu-debug-1.1.0.vsix` from the SDK's v1.1.0-pre release; reload. Expected: Calc-U
-  Debugger 1.1.0 installed; the Command Palette has *Calc-U-1403: Create Debug Project…* and *Calc-U-1600: Create
-  Debug Project…*; no question about the older Calc-U-1403/1600 Debugger extensions.
+  Debugger 1.1.0 installed; the Command Palette has *Calc-U-1600 (PC-14xx/1360): Create Debug Project…* and
+  *Calc-U-1600: Create Debug Project…*; no question about the older Calc-U-1403/1600 Debugger extensions.
 - [ ] **`install.sh` in a fresh clone.** Steps: clone the SDK at v1.1.0-pre, `./install.sh`; `./install.sh --yes`;
   `tools/check`. Expected: builds (or downloads) cuasm 1.1.0 into `toolchain/bin` and nothing else, no C compiler or
   `make` needed, no question about other extensions; `--yes`: "unknown option --yes (--force, --tools-only)";
   `tools/check` names the ROM repositories it did not find once and has 0 failures.
-- [ ] **Each template, F5.** Setup: Calc-U-1403 and Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
+- [ ] **Each template, F5.** Setup: Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
   Steps: in an empty folder, *Create Debug Project…* for each target, open its `main.asm`, F5. Expected:
   - *PC-1403H, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
     key is pressed on the calculator, then BASIC. The source has `.entry` and `.usage "CALL &{…}"`, not red.
@@ -138,7 +137,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   PC-1600 template; run a Testkit test with `CALCU_APP_1600` set to that app. Expected: "Calc-U-1600 1.0.0 names no
   debug protocol version; this extension needs 1.0. Update the app (https://calc-u.org)." and the session ends; the
   test fails with "… names no harness protocol version; the test kit needs 1.0: update Calc-U".
-- [ ] **Debug ROM Reset.** Steps: the command without a session, then in one, on both apps. Expected: both stop at the
+- [ ] **Debug ROM Reset.** Steps: the command without a session, then in one, from both command groups. Expected: both stop at the
   ROM's first instruction, in the ROM source; without a session, one starts on the model the app shows.
 - [ ] **A new launch.json.** Steps: with a PC-1500A source in the editor and no `launch.json`, *Run ▸ Add
   Configuration…* ▸ *Calc-U-1600*; F5 on the source. Expected: one configuration, *Debug current file on PC-1500A*; it
@@ -164,9 +163,9 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   Expected: 0 failures, or only register variables that are not available.
 - [ ] **Microsoft's C/C++ extension.** Steps: install it, open the C project's `main.c`. Expected: no red marks.
 
-## Calc-U-1403
+## Calc-U-1600: the PC-14xx and the PC-1360
 
-- [ ] **Load Program… of each kind.** Setup: PC-1403H; copies of `Calc-U/products/calc-u-1403/examples/printer/calendar.bas`,
+- [ ] **Load Program… of each kind.** Setup: PC-1403H; copies of `Calc-U/products/calc-u-1600/examples/printer/calendar.bas`,
   `romcopy.tap` (from `sde convert romcopy.asm`, then `sde convert -f tap romcopy.ce140f.bin romcopy.tap`), `romcopy.bin`, `romcopy.tap` renamed `romhdr.bin`, `romcopy.asm`. Steps:
   File ▸ Load Program… each. Expected: the `.bas` loads (`LIST` in PRO mode shows it);
   `.tap` and `romhdr.bin` load at &8400 without asking; `romcopy.bin` asks the address ("hex, e.g. &E030"); `8400`
@@ -179,20 +178,15 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   assemble:" with cuasm's message and line; the template assembles with the built-in include and loads at &8030.
 - [ ] **Dropping files.** Steps: drop `romcopy.asm`, then `calendar.bas`, onto the window. Expected: as with Load
   Program….
-- [ ] **Programs folder migration.** Setup: quit the app; in `Calc-U-1403.ini` (macOS: `~/Library/Application
-  Support/Calc-U-1403/`) set `[folders] basic-programs = fixed:<folder A>` and `machine-code = <folder B>`, no
-  `programs`. Steps: start the app; open Settings… ▸ Folders; File ▸ Load Program…. Expected: the file has
-  `programs = fixed:<folder A>` and no `basic-programs` or `machine-code`; Settings shows Programs folder as folder A;
-  Load Program… opens there.
 - [ ] **New models.** Steps: Machine ▸ Model: PC-1401, PC-1402; load `calendar-1401.bas`; File ▸ Examples ▸ Printer.
   Expected: each with its faceplate and 16-character display; the program lists with its keywords and prints on the
   CE-126P.
-- [ ] **Harness without a checkout.** Steps: `Calc-U-1403.app/Contents/MacOS/Calc-U-1403 --serve`, type `about`, then
-  `wait 2s`, `pause`, `disassemble sc61860 0x0000 4`. Expected: "product: Calc-U-1403 (c1403)", "version: 0.3.0",
-  "preset format: 2", the model and each ROM file with its MD5; the disassembly `wait 0xE0`, `lia 0x01`, `lip 0x5F`,
-  `exam`.
+- [ ] **Harness on the PC-1403H.** Steps: `Calc-U-1600.app/Contents/MacOS/Calc-U-1600 --serve`, type `model PC-1403H`,
+  `about`, `wait 2s`, `pause`, `disassemble sc61860 0x0000 4`. Expected: "product: Calc-U-1600 (c1600)", "version: 1.1.0",
+  "preset format: 2", "model: PC-1403H" and each ROM file with its MD5; the disassembly `wait 0xE0`, `lia 0x01`,
+  `lip 0x5F`, `exam`.
 
-## Calc-U-1600
+## Calc-U-1600: the PC-1500 and the PC-1600
 
 - [ ] **Load Program… on the PC-1500.** Setup: File ▸ Load Preset… `Calc-U/products/calc-u-1600/examples/machine-code/memtest_stock.pc1500`
   (a PC-1500 without module). Steps: Load Program…
@@ -210,8 +204,11 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **A preset is refused; a bad `.asm`.** Steps: Load Program… `memtest_stock.pc1500`; a source without
   `.machine`. Expected: "… is a preset; use Load Preset… to load it."; the source is refused with cuasm's message.
 - [ ] **Dropping an `.asm`.** Steps: drop `memtest.asm` onto the window (PC-1500). Expected: as Load Program….
-- [ ] **Programs folder migration.** As for Calc-U-1403, with `Calc-U-1600.ini`. Expected: one `[folders] programs`
-  (the fixed folder first, else the BASIC folder); Settings… ▸ Folders ▸ Programs folder.
+- [ ] **Programs folder migration.** Setup: quit the app; in `Calc-U-1600.ini` (macOS: `~/Library/Application
+  Support/Calc-U-1600/`) set `[folders] basic-programs = fixed:<folder A>` and `machine-code = <folder B>`, no
+  `programs`. Steps: start the app; open Settings… ▸ Folders; File ▸ Load Program…. Expected: the file has
+  `programs = fixed:<folder A>` and no `basic-programs` or `machine-code`; Settings shows Programs folder as folder A;
+  Load Program… opens there.
 - [ ] **Debugger in the app.** The Calc-U-SDK tests above for the PC-1600 and PC-1500A templates, with
   Calc-U-1600 (port 32168).
 - [ ] **Harness without a checkout.** Steps: `Calc-U-1600.app/Contents/MacOS/Calc-U-1600 --serve`, type `about`.

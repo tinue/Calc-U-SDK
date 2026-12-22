@@ -91,17 +91,16 @@ def test_calcu_comes_first(nothing_installed, monkeypatch, tmp_path):
 
 
 def test_an_app_given_by_its_bundle(nothing_installed, monkeypatch, tmp_path):
-    bundle = tmp_path / "Calc-U-1403.app"
-    exe = program(bundle / "Contents" / "MacOS" / "Calc-U-1403")
-    monkeypatch.setenv("CALCU_APP_1403", str(bundle))
+    bundle = tmp_path / "Calc-U-1600.app"
+    exe = program(bundle / "Contents" / "MacOS" / "Calc-U-1600")
+    monkeypatch.setenv("CALCU_APP_1600", str(bundle))
     found = find_harness("c1403")
     assert found == Harness("c1403", exe, app=True)
     assert found.argv(["--clock", "host"]) == [str(exe), "--serve", "--clock", "host"]
     layout = found.layout()
     assert layout.root == layout.roms == bundle / "Contents" / "Resources"
     assert layout.floppies == layout.root / "floppies" and layout.cassettes == layout.root / "cassettes"
-    with pytest.raises(HarnessNotFound, match="CALCU_APP_1600"):
-        find_harness("c1600")
+    assert find_harness("c1600") == Harness("c1600", exe, app=True)   # one app for both
 
 
 @pytest.mark.parametrize("given, data", [
@@ -183,15 +182,15 @@ def bundle(folder: Path, app: str, version: str) -> Path:
 
 
 def test_an_app_older_than_serve_is_passed_over(nothing_installed, monkeypatch, tmp_path):
-    old = bundle(tmp_path / "Applications", "Calc-U-1403", "0.1.0")
-    new = bundle(tmp_path / "home" / "Applications", "Calc-U-1403", "0.2.0")
+    old = bundle(tmp_path / "Applications", "Calc-U-1600", "1.0.0")
+    new = bundle(tmp_path / "home" / "Applications", "Calc-U-1600", "1.1.0")
     monkeypatch.setattr("calcu_testkit.harness.installed_apps", lambda app: [old, new])
     assert find_harness("c1403") == Harness("c1403", new, app=True)
     monkeypatch.setattr("calcu_testkit.harness.installed_apps", lambda app: [old])
-    with pytest.raises(HarnessNotFound, match=r"Calc-U-1403 0\.1\.0 .* older than 0\.2\.0"):
+    with pytest.raises(HarnessNotFound, match=r"Calc-U-1600 1\.0\.0 .* older than 1\.1\.0"):
         find_harness("c1403")
-    monkeypatch.setenv("CALCU_APP_1403", str(old.parents[2]))
-    with pytest.raises(HarnessNotFound, match=r"CALCU_APP_1403: Calc-U-1403 0\.1\.0"):
+    monkeypatch.setenv("CALCU_APP_1600", str(old.parents[2]))
+    with pytest.raises(HarnessNotFound, match=r"CALCU_APP_1600: Calc-U-1600 1\.0\.0"):
         find_harness("c1403")
 
 
@@ -199,7 +198,7 @@ def test_a_harness_that_did_not_answer_fails_at_once(nothing_installed, monkeypa
     from calcu_testkit import session
     from calcu_testkit.pc1403 import Machine
 
-    monkeypatch.setenv("CALCU_APP_1403", str(program(tmp_path / "app" / "Calc-U-1403")))
+    monkeypatch.setenv("CALCU_APP_1600", str(program(tmp_path / "app" / "Calc-U-1600")))
     monkeypatch.setitem(session._SILENT, str(find_harness("c1403")), "silent before")
     with pytest.raises(session.MachineError, match="silent before"):
         Machine(tmp_path / "m").run()

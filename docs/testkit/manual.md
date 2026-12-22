@@ -10,7 +10,7 @@ the machine in the background.
 | Machines | Emulator |
 |---|---|
 | PC-1500, PC-1500A, PC-1600 | Calc-U-1600 |
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421 | Calc-U-1403 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421 | Calc-U-1600 |
 
 The Testkit is the Python package `calcu-testkit`, part of [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK). To
 step through a program by hand instead, use the
@@ -64,7 +64,7 @@ step through a program by hand instead, use the
 
 You need three things:
 
-- **The app.** Calc-U-1600 1.0.0 or later, Calc-U-1403 0.2.0 or later (0.3.0 for the PC-1360),
+- **The app.** Calc-U-1600 1.0.0 or later, for the PC-1403 family and the PC-1360 1.1.0 or later,
   or both, from [calc-u.org](https://calc-u.org). Install it in the usual place for your system. The app carries the ROMs, the
   bundled modules, media and examples.
 - **[uv](https://docs.astral.sh/uv/)**, which brings Python and pytest. On macOS: `brew install uv`. On Linux and
@@ -517,7 +517,7 @@ def shared(tmp_path_factory, pytestconfig):
     machine.close()
 ```
 
-The same way, a test can use a machine of the other app: `calcu_testkit.pc1403.Machine(tmp_path / "pc1403",
+The same way, a test can use a machine of the other family: `calcu_testkit.pc1403.Machine(tmp_path / "pc1403",
 model="PC-1401")` in a `c1600` project.
 
 ### 13 Write a report of each run
@@ -553,7 +553,7 @@ Set `CALCU` to a `calcu` program built from the Calc-U sources. It runs every pr
 CALCU=~/Development/calc-u/Calc-U/build/library/harness/cli/calcu uv run pytest
 ```
 
-To run an app that isn't in the usual place, set `CALCU_APP_1600` or `CALCU_APP_1403` to the app: its program, its
+To run an app that isn't in the usual place, set `CALCU_APP_1600` to the app: its program, its
 macOS bundle, or its install folder. The order in which the Testkit looks is in
 [Environment variables](#17-environment-variables).
 
@@ -597,7 +597,7 @@ The Testkit looks for the harness in this order:
 | | Where | Runs |
 |---|---|---|
 | 1 | `CALCU`: a `calcu` program, for every product | `calcu --product c1600 --json serve` |
-| 2 | `CALCU_APP_1600`, `CALCU_APP_1403`: the app as its program, its macOS bundle (`…/Calc-U-1600.app`) or its install folder | `<app> --serve` |
+| 2 | `CALCU_APP_1600`: the app as its program, its macOS bundle (`…/Calc-U-1600.app`) or its install folder | `<app> --serve` |
 | 3 | the installed app (below) | `<app> --serve` |
 
 The installed app is looked for in:
@@ -606,8 +606,7 @@ The installed app is looked for in:
 - **Windows:** `%ProgramFiles%\<App>\<App>.exe`, `%LOCALAPPDATA%\Programs\<App>\<App>.exe`.
 - **Linux:** `<App>` or `<App>*.AppImage` on `PATH`, or an AppImage in `~/Applications`.
 
-`<App>` is `Calc-U-1600` or `Calc-U-1403`. An app older than the first with `--serve` (Calc-U-1600 1.0.0,
-Calc-U-1403 0.2.0) is passed over where its version can be read, as from a macOS bundle.
+`<App>` is `Calc-U-1600`. An app that is too old (before 1.0.0; for `c1403`, before 1.1.0) is passed over where its version can be read, as from a macOS bundle.
 
 | Variable | Does |
 |---|---|
@@ -784,7 +783,7 @@ The PC-1421 has its financial keys in place of the function keys: `pct`, `pmt`, 
 | `$roms` | the ROM images: `$c1600` in the app, `$c1600/roms` in the source tree |
 | `$examples` | the examples the app shows in **File ▸ Examples**: `$c1600/examples` |
 | `$floppies`, `$cassettes` | the bundled media: `formatted.floppy.yaml`, `blank.floppy.yaml`, `blank.cassette.yaml` |
-| `$saved` | the app's save folder, by default `~/Calc-U-1600` or `~/Calc-U-1403`, from its settings file; the app must have been started once |
+| `$saved` | the app's save folder, by default `~/Calc-U-1600`, from its settings file; the app must have been started once |
 | your own | a folder named in `calcu_paths` |
 
 `$roms`, `$examples`, `$floppies` and `$cassettes` name the same files with an app and with `CALCU`, so a test that
@@ -818,7 +817,7 @@ CTS, DSR and CD on. The BASIC side:
 The harness's other commands are specified in Calc-U:
 [the harness](https://github.com/tinue/Calc-U/blob/main/docs/formats/harness.md), its
 [PC-1500/1600](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/docs/developer/Harness.md) and
-[PC-1403](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1403/docs/developer/Harness.md) commands.
+[PC-1403](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/sc61860/docs/developer/Harness.md) commands.
 
 ### 25 The run's report
 
@@ -840,7 +839,7 @@ last 20 runs are kept.
 | Name | What it is |
 |---|---|
 | `calcu_testkit.MachineError` | raised when the harness refuses a step, a check fails, or there is no harness; its text says why |
-| `calcu_testkit.Session` | the part of every machine common to both apps: steps, reads, paths, starting and ending the harness |
+| `calcu_testkit.Session` | the part of every machine common to both families: steps, reads, paths, starting and ending the harness |
 | `calcu_testkit.find_harness(product)` | the harness of `c1600` or `c1403`, found as in [Environment variables](#17-environment-variables) |
 | `calcu_testkit.Harness` | a harness: `product`, `program`, `app` (an app's `--serve`, else a `calcu` program) |
 | `calcu_testkit.HarnessNotFound` | raised by `find_harness`; its text says where it looked |
@@ -915,7 +914,7 @@ shipped file and change it, or save one in the app (**Name & Save**) and copy it
 | Problem | What to do |
 |---|---|
 | `no harness for Calc-U-1600: set CALCU to a calcu program or CALCU_APP_1600 to the app, or install Calc-U-1600` | No app found: install it, or set `CALCU_APP_1600` ([Environment variables](#17-environment-variables)) |
-| `… did not answer within 30 s: an app without --serve? …` | The app is older than its `--serve`: install Calc-U-1600 1.0.0 or Calc-U-1403 0.2.0 or later |
+| `… did not answer within 30 s: an app without --serve? …` | The app is older than its `--serve`: install Calc-U-1600 1.0.0 or later, for `c1403` 1.1.0 or later |
 | `… has no about …: too old for the test kit` | The `calcu` build is too old: build a current Calc-U |
 | `… the test kit needs 1.0: update Calc-U` | The app or the `calcu` build is too old for the Testkit: install the current app, or build a current Calc-U |
 | `… the test kit needs 1.0: update the Calc-U SDK's test kit` | The Testkit is too old for the app: run `uv sync --upgrade-package calcu-testkit` in your test project |
