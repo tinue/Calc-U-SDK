@@ -10,7 +10,7 @@ the machine in the background.
 | Machines | Emulator |
 |---|---|
 | PC-1500, PC-1500A, PC-1600 | Calc-U-1600 |
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421 | Calc-U-1600 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460 | Calc-U-1600 |
 
 The Testkit is the Python package `calcu-testkit`, part of [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK). To
 step through a program by hand instead, use the
@@ -42,7 +42,7 @@ step through a program by hand instead, use the
   [19 Steps](#19-steps) ·
   [20 Reads](#20-reads) ·
   [21 PC-1500, PC-1500A and PC-1600](#21-pc-1500-pc-1500a-and-pc-1600) ·
-  [22 PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 and PC-1421](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-and-pc-1421) ·
+  [22 PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261 and PC-1460](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421-pc-1261-and-pc-1460) ·
   [23 Paths](#23-paths) ·
   [24 Serial port commands](#24-serial-port-commands) ·
   [25 The run's report](#25-the-runs-report) ·
@@ -416,7 +416,7 @@ def test_saved_on_the_host_drive(make_machine, tmp_path):
     assert other.listing() == machine.listing()
 ```
 
-- **PC-1403H, PC-1403 and PC-1360:** `host_drive` is the CE-140F's `X:`. With `disk_drive="CE-140F"` too, the host drive is
+- **PC-1403H, PC-1403, PC-1360 and PC-1460:** `host_drive` is the CE-140F's `X:`. With `disk_drive="CE-140F"` too, the host drive is
   `Y:`, and `X:` takes disks: `floppy(name="Formatted")`, `floppy("disks/progs.floppy.yaml")`, `floppy_y()` for `Y:`.
 - **PC-1600:** `host_drive` is the drive `S3:`. A floppy disk needs the CE-1600P: `floppy(path, side=0)`.
 - **Cassettes:** `cassette(name="Blank")` on the PC-1403 family's CE-126P, `cassette(path)` on the printer's recorder
@@ -582,7 +582,7 @@ macOS bundle, or its install folder. The order in which the Testkit looks is in
 
 | Key | Value | Default |
 |---|---|---|
-| `calcu_product` | the machine `make_machine` makes: `c1600` (PC-1500, PC-1500A, PC-1600) or `c1403` (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421) | `c1600` |
+| `calcu_product` | the machine `make_machine` makes: `c1600` (PC-1500, PC-1500A, PC-1600) or `c1403` (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460) | `c1600` |
 | `calcu_paths` | names for folders, `name = path`, one per line; relative to the root, or absolute | none |
 | `calcu_report` | a folder for a report of each run, relative to the root | none: no report |
 | `calcu_report_title` | the report's title | the root's folder name |
@@ -624,7 +624,7 @@ The installed app is looked for in:
 
 The options of `make_machine` are the arguments of the machine class: [PC-1500, PC-1500A and
 PC-1600](#21-pc-1500-pc-1500a-and-pc-1600), [PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1360 and PC-1421](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-and-pc-1421).
+PC-1360, PC-1421, PC-1261 and PC-1460](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421-pc-1261-and-pc-1460).
 
 ### 19 Steps
 
@@ -640,7 +640,7 @@ returns the machine, so steps chain.
 | `expect(text)` | the next read fails unless a screen line holds the text, or matches `/regex/` |
 | `not_expect(text)` | the next read fails if a screen line holds the text |
 | `command(line)` | any harness command, without a wait after it |
-| `load(path, …)` | machine code straight into memory ([21](#21-pc-1500-pc-1500a-and-pc-1600), [22](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-and-pc-1421)) |
+| `load(path, …)` | machine code straight into memory ([21](#21-pc-1500-pc-1500a-and-pc-1600), [22](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421-pc-1261-and-pc-1460)) |
 | `load_basic(path)` | a BASIC program straight into the program area |
 
 *Settled* means that the machine waits for the user (the prompt, `INPUT`, a `PRINT` stop, a program reading
@@ -716,7 +716,7 @@ Key names: a letter, digit or `+ - * / = ( ) .`; `enter`, `space`, `cl`, `mode`,
 `rsv`, `off`, `up`, `down`, `left`, `right`, `f1` to `f6`, `on` (or `break`); on the PC-1600 also `ctrl`, `kbii`,
 `bs`.
 
-### 22 PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 and PC-1421
+### 22 PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261 and PC-1460
 
 ```python
 calcu_testkit.pc1403.Machine(workdir, model="PC-1403H", printer=None, disk_drive=None,
@@ -725,16 +725,16 @@ calcu_testkit.pc1403.Machine(workdir, model="PC-1403H", printer=None, disk_drive
 
 | Option | Values | Default |
 |---|---|---|
-| `model` | `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421` (the harness only: no app shows it) | `PC-1403H` |
+| `model` | `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`; `PC-1421`, `PC-1261`, `PC-1460` (the harness only: no app shows them) | `PC-1403H` |
 | `printer` | `CE-126P`, with its cassette recorder | none |
-| `disk_drive` | `CE-140F`, drives `X:` and `Y:`; PC-1403H, PC-1403 and PC-1360 only | none |
-| `host_drive` | a folder as a CE-140F disk: `X:`, or `Y:` beside `disk_drive`; PC-1403H, PC-1403 and PC-1360 only | none |
-| `slot_1`, `slot_2` | a RAM card, PC-1360 only: a fresh one by name, `RAM card 8 KB` (2, 4, 8, 16 or 32 KB), or a card file `.ramcard.yaml` | `slot_1`: a fresh 32 KB card, as the PC-1360 shows only an asterisk without one |
+| `disk_drive` | `CE-140F`, drives `X:` and `Y:`; PC-1403H, PC-1403, PC-1360 and PC-1460 only | none |
+| `host_drive` | a folder as a CE-140F disk: `X:`, or `Y:` beside `disk_drive`; PC-1403H, PC-1403, PC-1360 and PC-1460 only | none |
+| `slot_1`, `slot_2` | a RAM card of the PC-1360, `slot_1` also the PC-1460's: a fresh one by name, `RAM card 8 KB` (2, 4, 8, 16 or 32 KB), or a card file `.ramcard.yaml` | `slot_1`: a fresh 32 KB card, as both show only an asterisk without one |
 
 An option the model doesn't take raises `MachineError` when the machine is made. A fresh machine is built cold, with
-the question whether to clear the memory (PC-1403H, PC-1403) or the RAM card (PC-1360) answered with `Y`, then
+the question whether to clear the memory (PC-1403H, PC-1403, PC-1460) or the RAM card (PC-1360) answered with `Y`, then
 switched to RUN mode, `>` on the screen. BASIC lines go in in PRO mode: `key("basic")`, on the PC-1360 `key("mode")`,
-switches between RUN and PRO. To calculate, type the expression:
+switches between RUN and PRO; on the PC-1261 `key("pro")` and `key("run")` set the slide switch. To calculate, type the expression:
 `type("6*7").lcd[0].strip()` is `"42."`.
 
 | Step or read | Does |
@@ -745,7 +745,7 @@ switches between RUN and PRO. To calculate, type the expression:
 | `floppy_y(path=None, side=0, name=None)` | the same for `Y:`; none while a host drive is `Y:` |
 | `cassette(path=None, name=None)` | inserts a cassette into the CE-126P: a file, or `name="Blank"` |
 | `eject(place)` | `floppy`, `floppy-y` or `cassette` |
-| `power(on)` | the POWER switch: off, the display goes blank; on, the machine starts again in CAL mode with its memory kept |
+| `power(on)` | the POWER switch: off, the display goes blank; on, the machine starts again with its memory kept, in CAL mode (PC-1360, PC-1261: in RUN mode) |
 | `cut_paper()` | cuts the CE-126P's paper: `paper()` starts empty again |
 | `listing()` | the BASIC program as text lines |
 | `save_basic(path)` | writes the program: a `CSAVE` tape image when the name ends in `.tap`, else a listing; returns the path |
@@ -753,7 +753,7 @@ switches between RUN and PRO. To calculate, type the expression:
 | `tape()` | the cassette recorder: `{cassette: playing\|recording\|empty, position, length, motor}` |
 | `floppy_file(place="floppy")` | the disk in `X:` (or `floppy-y`) as it is now, saved into `$work`; returns its path |
 | `cassette_file()` | the cassette as it is now, saved into `$work`; returns its path |
-| `card_file(slot=1)` | the PC-1360's RAM card as it is now, saved into `$work`; returns its path, for another machine's `slot_1` or `slot_2` |
+| `card_file(slot=1)` | the RAM card of the PC-1360 or PC-1460 as it is now, saved into `$work`; returns its path, for another machine's `slot_1` or `slot_2` |
 
 The debug target is `SC61860`, also as `calcu_testkit.pc1403.CPU`. Its registers are `A`, `B`, `I`, `J`, `K`, `L`,
 `M`, `N`, `X`, `Y`, `P`, `Q`, `R`, `DP`, `PC`, `C`, `Z`. These machines have no machine state to save:
@@ -765,7 +765,25 @@ Key names: letters and digits; `enter`, `spc`, `shift`, `def`, `sml`, `basic`, `
 The PC-1421 has its financial keys in place of the function keys: `pct`, `pmt`, `fv`, `pv`, `fin-i`, `fin-n`,
 `cfi`, `acc`, `p1p2`, `amrt`, `comp`, `mar`, `sel`, `cst`. The PC-1360 has letters, digits, `enter`, `spc`, `shift`,
 `def`, `sml`, `mode`, `cls`, `brk`, `ins`, `del`, the cursor keys, `plus`, `minus`, `mul`, `div`, `eq`, `dot`, `comma`,
-`colon`, `semicolon`, `lpar` and `rpar`.
+`colon`, `semicolon`, `lpar` and `rpar`. The PC-1460 has the PC-1403's keys. The PC-1261 has letters, digits, `enter`,
+`spc`, `shift`, `def`, `cce`, `brk`, the cursor keys, `plus`, `minus`, `mul`, `div`, `eq`, `dot`, and the positions of its
+slide switch, `run`, `pro` and `rsv`; `type()` presses SHIFT for its other signs.
+
+**BASIC on the PC-1261 and the PC-1460.** Calc-U cannot tokenize it yet, so `listing()`, `save_basic()`, and
+`load_basic()` of a listing or a tape image raise `MachineError`. The machine's own ROM does the work: type the program,
+then read what it stored.
+
+```python
+machine = Machine(tmp_path, model="PC-1261")
+machine.key("pro").type('10 PRINT "HELLO"').key("run")
+pointers = machine.peek("SC61860", "memory", 0x66E1, 4)      # PC-1460: 0xFF01
+start, end = int.from_bytes(pointers[:2], "little"), int.from_bytes(pointers[2:], "little")
+stored = machine.peek("SC61860", "memory", start, end - start + 1)
+```
+
+`stored` begins and ends with a marker `FF`; each line between them is its number (high byte first), the length of the
+rest, the tokenized text and `0D`. Written to a file `.img` without the two markers, `load_basic()` takes the lines again. A program also comes
+from a cassette (`CLOAD`) and, on the PC-1460, from a disk (`LOAD`), and goes out with `CSAVE`, `LLIST` and `SAVE`.
 
 ### 23 Paths
 

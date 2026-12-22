@@ -1,15 +1,20 @@
-"""The PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 and PC-1421 as a pytest test machine, on Calc-U-1600's
-harness (calcu_testkit.session). The user guide is docs/testkit/manual.md of Calc-U-SDK.
+"""The PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261 and PC-1460 as a pytest test machine,
+on Calc-U-1600's harness (calcu_testkit.session). The user guide is docs/testkit/manual.md of Calc-U-SDK.
 
     machine = Machine(tmp_path, model="PC-1403H", printer="CE-126P")
     machine.type('LPRINT "HELLO"')
     assert machine.paper() == ["HELLO"]
 
 Every machine starts the same way: built cold from a preset of its model and peripherals,
-the question whether to clear the memory (PC-1403H, PC-1403) or the RAM card (PC-1360) answered
+the question whether to clear the memory (PC-1403H, PC-1403, PC-1460) or the RAM card (PC-1360) answered
 with Y, then BASIC: RUN mode, `>` on the display. Steps collect until a result is read (`lcd`, `listing()`, `paper()`,
-`run()`, `peek()`, ...); then they run on one live machine. The PC-1421 runs in the harness only
-(no app shows it).
+`run()`, `peek()`, ...); then they run on one live machine. The PC-1421, PC-1261 and PC-1460 run in
+the harness only (no app shows them).
+
+Calc-U cannot tokenize the BASIC of the PC-1261 and the PC-1460 yet: their ROM does it. Type the
+program and read what it stored with peek(): from the address in 66E1-66E2 (PC-1261) or FF01-FF02
+(PC-1460), low byte first, to the one in the two bytes behind. `listing()`, `save_basic()` and
+`load_basic()` of a listing or tape image raise MachineError there.
 
 Keys are named as the harness names them (Calc-U products/calc-u-1600/sc61860/core/Board/
 Sc61860Keyboard.cpp): letters and digits, `enter`, `spc`, `shift`, `def`, `sml`, `basic`, `cal`,
@@ -17,7 +22,9 @@ Sc61860Keyboard.cpp): letters and digits, `enter`, `spc`, `shift`, `def`, `sml`,
 `comma`, `sign`, `lpar`, `rpar`, `xm`, `rm`, `mplus`, `fse`, `stat`, `recip`, `hyp`, `sin`, `cos`,
 `tan`, `hex`, `deg`, `ln`, `log`, `exp`, `pow`, `sqrt`, `sq`; on the PC-1421 its financial keys
 in place of the function keys. The PC-1360 has `mode` (RUN and PRO) in place of `basic` and `cal`,
-and `cls`, `ins`, `del`, `colon`, `semicolon`; none of the function keys.
+and `cls`, `ins`, `del`, `colon`, `semicolon`; none of the function keys. The PC-1460 has the
+PC-1403's keys. The PC-1261 has a slide switch in place of `basic` and `cal`: `run`, `pro` and `rsv`
+leave it there; its brackets, comma, colon and semicolon are shifted (type() presses SHIFT).
 """
 
 from __future__ import annotations
@@ -30,12 +37,12 @@ from ..session import MachineError, Session, Slot
 __all__ = ["CPU", "Machine", "MachineError", "MODELS"]
 
 PRODUCT = "c1403"
-MODELS = ("PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1421")
+MODELS = ("PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1421", "PC-1261", "PC-1460")
 # The models that take a disk drive on the 11-pin port beside the printer, and those with module
 # slots for RAM cards (Calc-U docs/formats/preset.md).
-DRIVES = ("PC-1403H", "PC-1403", "PC-1360")
-RAM_CARDS = ("PC-1360",)
-DEFAULT_CARD = "RAM card 32 KB"   # in slot 1: without a card the PC-1360 shows only an asterisk
+DRIVES = ("PC-1403H", "PC-1403", "PC-1360", "PC-1460")
+RAM_CARDS = {"PC-1360": 2, "PC-1460": 1}   # and how many slots
+DEFAULT_CARD = "RAM card 32 KB"   # in slot 1: without a card they show only an asterisk
 PRINTERS = ("CE-126P",)
 DISK_DRIVES = ("CE-140F",)
 CPU = "SC61860"   # the debug target of peek, poke, registers, run_to: peek(CPU, "memory", ...)
@@ -49,10 +56,11 @@ class Machine(Session):
     def __init__(self, workdir, model: str = "PC-1403H", printer: Optional[str] = None,
                  disk_drive: Optional[str] = None, host_drive=None, slot_1: Slot = None,
                  slot_2: Slot = None, project=None, paths=None):
-        """model: PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 or PC-1421 (the harness only).
+        """model: PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, or, in the harness only, PC-1421,
+        PC-1261 or PC-1460.
         printer: CE-126P, with its cassette recorder. disk_drive: CE-140F, drives X: and Y:
-        (PC-1403H, PC-1403, PC-1360). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
-        the disk_drive (the same models). slot_1, slot_2: the PC-1360's RAM cards: a fresh one by
+        (PC-1403H, PC-1403, PC-1360, PC-1460). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
+        the disk_drive (the same models). slot_1, slot_2: the RAM cards of the PC-1360, slot_1 the PC-1460's: a fresh one by
         name (`RAM card 8 KB`; 2, 4, 8, 16 or 32 KB) or a card file: a Path, or a str ending in
         .ramcard.yaml or holding a /; without slot_1, a fresh 32 KB card is in slot 1. project, paths: see Session.path()."""
         super().__init__(workdir, PRODUCT, project, paths)
@@ -65,7 +73,9 @@ class Machine(Session):
         if (disk_drive or host_drive) and model not in DRIVES:
             raise MachineError(f"the {model} takes no disk drive; only the {_names(DRIVES)} do")
         if (slot_1 or slot_2) and model not in RAM_CARDS:
-            raise MachineError(f"the {model} takes no RAM card; only the {_names(RAM_CARDS)} does")
+            raise MachineError(f"the {model} takes no RAM card; only the {_names(tuple(RAM_CARDS))} do")
+        if slot_2 and RAM_CARDS[model] < 2:
+            raise MachineError(f"the {model} has one slot for a RAM card: slot_1")
         self.model = model
         self.printer = printer
         self.disk_drive = disk_drive
@@ -107,8 +117,9 @@ class Machine(Session):
         return self._step(f"eject {place}")
 
     def power(self, on: bool) -> "Machine":
-        """Sets the POWER switch. OFF while the machine waits for a key switches it off (the
-        display goes blank); ON starts it again with its memory kept, in CAL mode."""
+        """Sets the POWER switch (the PC-1261's slide switch, OFF and back). OFF while the machine waits for a key switches it off (the
+        display goes blank); ON starts it again with its memory kept, in CAL mode
+        (the PC-1261 and PC-1360, which have none, in RUN mode)."""
         if on:
             return self._step("switch power on")._step("wait")
         # Off, the machine never settles: a wait without seconds would last its hour.
@@ -157,7 +168,7 @@ class Machine(Session):
         return self._save("cassette", "cassette.cassette.yaml")
 
     def card_file(self, slot: int = 1) -> Path:
-        """The PC-1360's RAM card in a slot as it is now, saved as $work/slot-<n>.ramcard.yaml;
+        """The PC-1360's or PC-1460's RAM card in a slot as it is now, saved as $work/slot-<n>.ramcard.yaml;
         returns its path, for another machine's slot_1 or slot_2."""
         return self._save(f"slot-{slot}", f"slot-{slot}.ramcard.yaml")
 
@@ -177,6 +188,6 @@ class Machine(Session):
         if any("CLEAR O.K." in row for row in self._send("display-text")["result"]["rows"]):
             self._send("key y")
             self._send("wait")
-        if self.model != "PC-1360":   # it starts in RUN mode
+        if self.model not in ("PC-1360", "PC-1261"):   # they start in RUN mode
             self._send("key basic")   # from CAL mode to RUN mode
             self._send("wait")
