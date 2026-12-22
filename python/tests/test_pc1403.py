@@ -43,9 +43,9 @@ def test_save_basic_and_load_basic(tmp_path):
 
 
 def test_load_basic_takes_the_bundled_examples(tmp_path):
-    machine = Machine(tmp_path).load_basic("$c1403/examples/printer/calendar.bas")
+    machine = Machine(tmp_path).load_basic("$c1403/examples/pc1403/printer/calendar.bas")
     assert machine.listing()[0].split()[0].isdigit()
-    assert machine.path("$examples/printer/calendar.bas") == machine.path("$c1403/examples/printer/calendar.bas")
+    assert machine.path("$examples/pc1403/printer/calendar.bas") == machine.path("$c1403/examples/pc1403/printer/calendar.bas")
 
 
 def test_host_drive_is_x_alone_and_y_beside_the_ce140f(tmp_path):

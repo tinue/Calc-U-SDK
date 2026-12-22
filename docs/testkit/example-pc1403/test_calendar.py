@@ -2,7 +2,7 @@ import calendar
 
 import pytest
 
-PROGRAMS = {"PC-1403H": "$examples/printer/calendar.bas", "PC-1401": "$examples/printer/calendar-1401.bas"}
+PROGRAMS = {"PC-1403H": "$examples/pc1403/printer/calendar.bas", "PC-1401": "$examples/pc1401/printer/calendar-1401.bas"}
 DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 
 
