@@ -8,6 +8,10 @@
 ; It shows HELLO, WORLD! with the ROM's display routine until a key is
 ; pressed, then returns to BASIC.
 ;
+; For the PC-1500, which has no memory at &7C01, change two lines:
+;   .machine pc1500
+;   .org     0x40C5
+;
 ; The ROM's names come from PC1500.inc (Calc-U-SDK, machines/pc1500/include):
 ; those with the same address in the ROMs A01, A03 and A04. Take every ROM
 ; or RAM name from there rather than defining it here.

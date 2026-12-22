@@ -16,12 +16,11 @@
 //   after an edit, each main source the edited file belongs to is assembled
 //   again, nothing written. A file belongs to the main sources whose last
 //   assembly read it (an include); a source no assembly has read yet is
-//   checked as a main source of its own when it names one of the checker's
-//   CPUs or machines (and the module has it), so the sources of the other
-//   product are left alone.
+//   checked as a main source of its own when it names a CPU or machine that
+//   cuasm has, so other assemblers' sources are left alone.
 // - Includes are found beside the including file, then in the SDK's include
-//   folder of each of the product's machines (machines/<m>/include/): a
-//   project needs no copy of PC1403.inc, and a copy beside the source wins.
+//   folder of each machine (machines/<m>/include/): a project needs no copy
+//   of PC1403.inc, and a copy beside the source wins.
 //   No other folder is searched: the emulators assemble a dropped source
 //   with its own folder and their built-in includes only, so a project keeps
 //   all its files in one folder.
@@ -34,8 +33,7 @@
 //   cuasmIndex.js reads the answer. A name of the SDK's machine include
 //   (PC1403.inc) goes on to where the machine's commented ROM sources
 //   (machines/<m>/disasm/, cuasm sources) define it: they are assembled
-//   once, the first time (those that name one of the checker's CPUs or
-//   machines).
+//   once, the first time (those that name a CPU or machine cuasm has).
 // - The language `cuasm` (highlighting, breakpoints) goes to every .asm by
 //   its extension (package.json); a file of another extension gets it when
 //   an assembly reads it (an include), when it is opened or the assembly
@@ -56,23 +54,21 @@ const SELECTOR = { scheme: 'file' };
 // the module is loaded for the exact names it has.
 const CPU_OR_MACHINE = /^[ \t]*\.(cpu|machine)[ \t]/im;
 
-// `machines`: the SDK machines whose include folders are searched, and the
-// `.machine` names a source of this checker has; `cpus`: the `.cpu` names.
-// Each product has its own checker: the two never claim the same source.
-function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
+// `type`: the debug type, the prefix of the settings.
+function cuasmChecker(type) {
     let extensionPath = '';
     let collection;
     // main source → {sources: the files its last assembly read, index}; the
     // most recent assembly last.
     const answers = new Map();
     const timers = new Map(); // main source → pending check
-    let ownSource = null; // RegExp: a source that names one of this checker's CPUs or machines the module has
+    let ownSource = null; // RegExp: a source that names a CPU or machine the module has
 
     let loadedModule = null;
     const module = () => loadedModule ??= cuasm.load(cuasm.folders(extensionPath, sdk.filesRoot()));
 
     function includeDirs() {
-        return machines.map(m => sdk.machineDir(m, 'include'));
+        return sdk.machines().map(m => sdk.machineDir(m, 'include'));
     }
 
     function openText(p) {
@@ -199,15 +195,15 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
         return /\.asm$/i.test(p) && isOwnSource(doc.getText()) ? [p] : [];
     }
 
-    // Whether `text` names one of this checker's CPUs or machines (false
-    // without the module: the build reports that).
+    // Whether `text` names a CPU or machine cuasm has (false without the
+    // module: the build reports that).
     function isOwnSource(text) {
         if (!CPU_OR_MACHINE.test(text)) return false;
         if (!ownSource) {
             try {
                 const c = cuasm.capabilities(module());
-                const names = (list, own) => list.filter(n => own.includes(n)).map(n => n.replace(/[^\w]/g, '')).join('|') || '(?!)';
-                ownSource = new RegExp(`^[ \\t]*\\.(cpu[ \\t]+(${names(c.cpus, cpus)})|machine[ \\t]+(${names(c.machines, machines)}))\\b`, 'im');
+                const names = list => list.map(n => n.replace(/[^\w]/g, '')).join('|') || '(?!)';
+                ownSource = new RegExp(`^[ \\t]*\\.(cpu[ \\t]+(${names(c.cpus)})|machine[ \\t]+(${names(c.machines)}))\\b`, 'im');
             } catch { return false; }
         }
         return ownSource.test(text);
@@ -242,7 +238,7 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
 
     // The machine whose SDK include folder holds `file`, if any.
     function machineOfInclude(file) {
-        return machines.find(m => path.dirname(file) === sdk.machineDir(m, 'include'));
+        return sdk.machines().find(m => path.dirname(file) === sdk.machineDir(m, 'include'));
     }
 
     const romCache = new Map(); // machine → its ROM sources' names
@@ -352,7 +348,7 @@ function cuasmChecker(type, { machines = [], cpus = [] } = {}) {
         vscode.workspace.textDocuments.forEach(onOpen);
     }
 
-    return { activate, build, program, machines };
+    return { activate, build, program };
 }
 
 module.exports = { cuasmChecker };

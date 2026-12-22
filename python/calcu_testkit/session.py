@@ -29,7 +29,7 @@ import weakref
 from pathlib import Path
 from typing import Any, Optional, Union
 
-from .harness import APPS, Harness, HarnessNotFound, Layout, find_harness, protocol_problem
+from .harness import APP, APP_ENV, MIN_VERSIONS, Harness, HarnessNotFound, Layout, find_harness, protocol_problem
 from .serve import Calcu, Refused
 
 Slot = Union[str, os.PathLike, None]   # what a machine's slot_<n> takes: see _slot_lines()
@@ -123,8 +123,8 @@ class Session:
         for name, part in ((product, "root"), ("roms", "roms"), ("examples", "examples"),
                            ("floppies", "floppies"), ("cassettes", "cassettes")):
             self._names[name] = lambda part=part, name=name: self._bundled(name, part)
-        if product in APPS:
-            self._names["saved"] = lambda: app_save_folder(APPS[product])
+        if product in MIN_VERSIONS:
+            self._names["saved"] = lambda: app_save_folder(APP)
         self._names.update({k: self.project / v for k, v in (paths or {}).items()})
         self._queue: list[str] = []
         self._calcu: Optional[Calcu] = None
@@ -390,7 +390,7 @@ class Session:
             about = self._calcu.send("about", timeout=PROBE_SECONDS)["result"]
         except TimeoutError:
             _SILENT[str(harness)] = (f"{harness} did not answer within {PROBE_SECONDS} s: an app without "
-                                     "--serve? Install a newer one, or set CALCU or CALCU_APP_<1600|1403>")
+                                     f"--serve? Install a newer one, or set CALCU or {APP_ENV}")
             raise MachineError(_SILENT[str(harness)]) from None
         except Refused as e:
             raise MachineError(f"{harness} has no `about` ({e}): too old for the test kit") from None

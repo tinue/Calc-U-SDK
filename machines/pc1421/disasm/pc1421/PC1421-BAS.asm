@@ -10320,7 +10320,8 @@ RANDOM_SEED:
 ; 0.mantissa too.) RND n with n >= 1 gives INT(r * n) + 1, with
 ; 0 <= n < 1 gives r. A negative n first sets seed := |n| * log10(e)
 ; and then gives r. FN_INT rounds r * n to 10 digits first, so an r
-; within 5E-11 of 1 gives n + 1 for an integer n?
+; within 5E-11 of 1 gives n + 1 for an integer n: with the seed
+; 0.217391304347 RND 6 is 7 (*** seen in Calc-U, the seed poked).
 ;
 ;    Entry parameters: floatX = n, (31) b0 = its sign; seed 6098-609F
 ;  Modified registers: NC: floatX = the random number; seed; floatY,

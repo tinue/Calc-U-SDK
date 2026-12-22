@@ -7,6 +7,10 @@
 ; It shows HELLO, WORLD! with the ROM's display routine until a key is
 ; pressed on the calculator, then returns to BASIC.
 ;
+; For the PC-1403, which has the same ROM, change two lines:
+;   .machine pc1403
+;   .org     0xE030
+;
 ; The ROM's names come from PC1403.inc (Calc-U-SDK, machines/pc1403/include):
 ; the routines, the system RAM and the CPU's internal RAM. Take every ROM or
 ; RAM name from there rather than defining it here.
@@ -18,8 +22,9 @@
 ; it, then CALL &8030 runs it. sde convert writes {{name}}.ce140f.bin, the
 ; file for a disk of the CE-140F.
 ;
-; .entry names the start: a tape has no run address, so on the PC-1403 it
-; is for tools only (sde's "CALL &8030" hint). .usage is the line a tool
+; .entry names the start: Calc-U-1600 and a CE-140F disk start the program
+; there. A tape has no run address, so there it is only for sde's
+; "CALL &8030" hint. .usage is the line a tool
 ; shows after loading; {START} is the label's address in hex.
 
           .cpu     sc61860

@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 1.0.0",
+  "tool": "cuasm 1.2.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1360-B3.asm", "md5": "67d74ab1af70a7be113497c7a62fae20"}
+    {"id": 0, "path": "PC1360-B3.asm", "md5": "dc81fbc0067631b5a6ad9a4a810b112b"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1360-B3.bin", "start": 16384, "size": 16384, "md5": "ef24af2d80fb762e125b3509d98e0ef8"}

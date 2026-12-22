@@ -1826,7 +1826,7 @@ OP_NUMERIC:
 ; Case 85 of APPLY_OP: HEX_CONV, then FF13 b4 := 1. The bit marks floatX
 ; as a HEX result. It is turned back into its value (CHK_FF13B4 ->
 ; DO_DECI) as soon as it is used: pushed onto the value stack (VSTK_PUSH),
-; popped by APPLY_OP, before a ',' (5E21) or at the end of EVAL_EXPR
+; popped by APPLY_OP, after a ',' list (5E21) or at the end of EVAL_EXPR
 ; (5CB7); ROM:1AF7 stores the decimal value in ANSWER and LAST_CALC
 ; (DECI_PLAIN).
 ;------------------------------------------------------------------------------
@@ -3274,7 +3274,7 @@ STR_CHARCNT:
 ;------------------------------------------------------------------------------
 ; $4E8D - Skips (P) characters at X and returns their length in bytes
 ; A two-byte character (prefix EF or FE) is skipped as one character of two bytes.
-; Called by LEFT$ (4EC4, the tail 4EC1) and RIGHT$ (4F4A); MID$ (4F08) enters at 4E8E
+; Called by STR_CUT_17 (4EC4, the tail of LEFT$, MID$, RIGHT$) and RIGHT$ (4F4A); MID$ (4F08) enters at 4E8E
 ; with the count in A.
 ;
 ;        Entry points: STR_SKIP_A: count in A instead of (P)
@@ -3863,8 +3863,8 @@ RANDOM_SEED:
 ; guard) mantissa digit, r := the new seed as 0.mantissa. The seed is always read back as
 ; 0.mantissa (RND_SEED_GET ignores the stored exponent); a product below 0.1 is stored as
 ; MUL_CORE normalised it, so the next step reads it 10^k times larger ?. RND n with
-; n >= 1 gives INT(r * n) + 1 (INT first rounds r * n to 10 digits: an r within 1E-10 of 1
-; could give n + 1 ?), with 0 <= n < 1 gives r. A negative n first sets
+; n >= 1 gives INT(r * n) + 1 (*** INT first rounds r * n to 10 digits: an r within 5E-11 of
+; 1 gives n + 1; seed 0.217391304347, RND 6 = 7, seen in Calc-U), with 0 <= n < 1 gives r. A negative n first sets
 ; seed := |n| * log10(e) and then gives r. RANDOM_SEED falls in at 50FC.
 ;
 ;   Entry parameters: floatX = n, (31) b0 = its sign; seed 3098-309F
@@ -10100,7 +10100,7 @@ DETOK_CR:
 
 ;------------------------------------------------------------------------------
 ; $6AFA - Expands the next items of tokenized text into internal RAM
-; Reached through V08_08 (B09:FAR_DETOK_NEXT from LPRT_ITEMS, 4809) with FF6B as it is, and
+; Reached through V08_08 (B09:FAR_DETOK_NEXT from LPRT_FILL, 4809) with FF6B as it is, and
 ; from the two entries above. (33) b0 := 1: no blank before a first keyword. The
 ; interface is that of DETOK_DISPEND.
 ;------------------------------------------------------------------------------
@@ -10783,7 +10783,7 @@ TOKEN_LINE:
 
 ;------------------------------------------------------------------------------
 ; $6E1D - Tokenizes the text at X+1 into Y+1 up to CR
-; Reached through V08_27 (B0A:FAR_TOKENIZE from SIO_TXT2LINE 4BAA and DSK_TOKLINE 727E), from
+; Reached through V08_27 (B0A:FAR_TOKENIZE from SIO_FROMTXT_GO 4BAA and DSK_TOKLINE 727E), from
 ; TOKEN_LINE and from RETOKEN_ALL (69B9, unreachable). The output is never longer
 ; than the text, so Y = X works in place. Letters a-z count as A-Z. At a letter the
 ; keywords that start with it are tried in table order: the index 435C (26 pointers by

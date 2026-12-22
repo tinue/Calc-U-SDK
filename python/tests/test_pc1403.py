@@ -1,4 +1,4 @@
-"""Tests of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 and PC-1421 machine."""
+"""Tests of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261 and PC-1460 machine."""
 
 import pytest
 
@@ -17,7 +17,7 @@ def with_program(machine: Machine) -> Machine:
 @pytest.mark.parametrize("model", MODELS)
 def test_every_model_starts_in_run_mode(tmp_path, model):
     machine = Machine(tmp_path, model=model)
-    assert machine.lcd == (["RUN MODE", ">", "", ""] if model == "PC-1360" else [">"])
+    assert machine.lcd == {"PC-1360": ["RUN MODE", ">", "", ""], "PC-1261": [">", ""]}.get(model, [">"])
     assert "RUN" in machine.indicators
     assert machine.about()["model"] == model
     assert "42." in [row.strip() for row in machine.type("6*7").lcd]
@@ -97,6 +97,48 @@ def test_machine_code_is_loaded_and_called(tmp_path):
     assert "PC" in machine.registers(CPU)
 
 
+# How the ROM stores `10 CHAIN "A"` and `20 PRINT 6*7`: E5 is CHAIN, DE PRINT on both.
+STORED = bytes.fromhex("ff 00 0a 05 e5 22 41 22 0d 00 14 05 de 36 2a 37 0d ff")
+
+
+def stored_program(machine: Machine) -> bytes:
+    pointers = {"PC-1261": 0x66E1, "PC-1460": 0xFF01}[machine.model]
+    raw = machine.peek(CPU, "memory", pointers, 4)
+    start, end = int.from_bytes(raw[:2], "little"), int.from_bytes(raw[2:], "little")
+    return machine.peek(CPU, "memory", start, end - start + 1)
+
+
+@pytest.mark.parametrize("model, pro, run", [("PC-1261", "pro", "run"), ("PC-1460", "basic", "basic")])
+def test_the_rom_tokenizes_where_calc_u_cannot(tmp_path, model, pro, run):
+    machine = Machine(tmp_path, model=model, printer="CE-126P")
+    machine.key(pro).type('10 CHAIN "A"').type("20 PRINT 6*7").key(run)
+    assert stored_program(machine) == STORED
+    machine.type("LLIST").wait(5)
+    assert [row.strip() for row in machine.paper()] == ['10:CHAIN "A"', "20:PRINT 6*7"]
+    with pytest.raises(MachineError, match="cannot convert BASIC listings of the " + model):
+        machine.listing()
+    lines = tmp_path / "lines.img"
+    lines.write_bytes(STORED[1:-1])
+    loaded = Machine(tmp_path / "b", model=model).load_basic(lines)
+    assert stored_program(loaded) == STORED
+    assert "42." in [row.strip() for row in loaded.type("RUN 20").lcd]
+
+
+def test_pc1261_mode_moves_the_slide_switch(tmp_path):
+    machine = Machine(tmp_path, model="PC-1261")
+    assert "PRO" in machine.key("mode").indicators
+    assert "RUN" in machine.key("mode").indicators
+    assert "RSV" in machine.key("shift mode").indicators
+
+
+def test_ram_card_goes_from_one_pc1460_to_the_next(tmp_path):
+    first = Machine(tmp_path / "a", model="PC-1460", slot_1="RAM card 8 KB", host_drive=tmp_path / "x")
+    first.key("basic").type("10 PRINT 5").key("basic").type('SAVE "X:P.BAS"').not_expect("ERROR").run()
+    assert (tmp_path / "x" / "P.BAS").is_file()
+    second = Machine(tmp_path / "b", model="PC-1460", slot_1=first.card_file())
+    assert stored_program(second) == stored_program(first)
+
+
 def test_ram_card_goes_from_one_pc1360_to_the_next(tmp_path):
     first = Machine(tmp_path / "a", model="PC-1360", slot_1="RAM card 8 KB")
     first.key("mode").type("10 PRINT 5").key("mode")
@@ -120,6 +162,10 @@ def test_options_the_model_does_not_take(tmp_path):
         Machine(tmp_path, model="PC-1402", host_drive=tmp_path)
     with pytest.raises(MachineError, match="takes no RAM card"):
         Machine(tmp_path, model="PC-1403", slot_1="RAM card 8 KB")
+    with pytest.raises(MachineError, match="takes no disk drive"):
+        Machine(tmp_path, model="PC-1261", disk_drive="CE-140F")
+    with pytest.raises(MachineError, match="one slot"):
+        Machine(tmp_path, model="PC-1460", slot_2="RAM card 8 KB")
     with pytest.raises(MachineError, match="no file"):
         Machine(tmp_path, model="PC-1360", slot_1="none.ramcard.yaml")
     with pytest.raises(MachineError, match="none of"):

@@ -5,7 +5,7 @@ registers and memory, edits that go into the running machine, and a step into th
 
 | Machine | CPU | Emulator |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | SC61860 | Calc-U-1403 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | SC61860 | Calc-U-1600 |
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
 
@@ -17,11 +17,10 @@ the include files, the commented ROM sources and the project templates.
 
 ## Quick start
 
-1. Install Calc-U-1403 or Calc-U-1600 from [calc-u.org](https://calc-u.org), start it, open **Settings… ▸
+1. Install Calc-U-1600 from [calc-u.org](https://calc-u.org), start it, open **Settings… ▸
    Debugger** and turn **Debug server (DAP)** on.
 2. Open a folder in VS Code. If it shows *Restricted Mode*, click **Manage ▸ Trust**: the extension is off until then.
-   Run **Calc-U-1600: Create Debug Project…** (or **Calc-U-1403: …**) from the Command Palette, choose a program and
-   type a name.
+   Run **Calc-U-1600: Create Debug Project…** from the Command Palette, choose a program and type a name.
 3. With `main.asm` in the editor, press **F5**. VS Code stops at the program's first line.
 
 ## Documentation

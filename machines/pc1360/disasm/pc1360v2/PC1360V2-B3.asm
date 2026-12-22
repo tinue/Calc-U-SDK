@@ -8202,7 +8202,7 @@ CHK_RADIUS:
 ;------------------------------------------------------------------------------
 ; $62D4 - X := FB30, before plotter command buffer 1
 ;
-; Modified registers: X, A = FB, P, Q, DP
+; Modified registers: X, A = the old high byte of X, P, Q, DP
 ;------------------------------------------------------------------------------
 LDX_BUF1:
 	lia   0x31                    ; 62D4  0231
@@ -8213,7 +8213,7 @@ LDX_BUF1:
 ; $62D6 - X := FB00 + A - 1
 ;
 ;   Entry parameters: A = low byte
-; Modified registers: X, A = FB, P, Q, DP
+; Modified registers: X, A = the old high byte of X, P, Q, DP
 ;------------------------------------------------------------------------------
 LDX_FB:
 	lp    0x04                    ; 62D6  84
@@ -8249,7 +8249,7 @@ LDX_BUF3:
 ;------------------------------------------------------------------------------
 ; $62E6 - Y := FB30, before plotter command buffer 1
 ;
-; Modified registers: Y, A = FB, P, Q, DP
+; Modified registers: Y, A = the old high byte of Y, P, Q, DP
 ;------------------------------------------------------------------------------
 LDY_BUF1:
 	lia   0x31                    ; 62E6  0231
@@ -8260,7 +8260,7 @@ LDY_BUF1:
 ; $62E8 - Y := FB00 + A - 1
 ;
 ;   Entry parameters: A = low byte
-; Modified registers: Y, A = FB, P, Q, DP
+; Modified registers: Y, A = the old high byte of Y, P, Q, DP
 ;------------------------------------------------------------------------------
 LDY_FB:
 	lp    0x06                    ; 62E8  86

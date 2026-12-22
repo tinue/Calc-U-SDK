@@ -19,14 +19,15 @@ import itertools
 import pytest
 
 from . import report, session
-from .harness import APPS
+from .harness import MIN_VERSIONS
+from .pc1403 import MODELS as SC61860_MODELS
 
-PRODUCTS = tuple(APPS)
+PRODUCTS = tuple(MIN_VERSIONS)
 
 
 def pytest_addoption(parser):
     parser.addini("calcu_product", "the machine make_machine makes: c1600 (PC-1500, PC-1500A, PC-1600) "
-                  "or c1403 (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421)", default="c1600")
+                  f"or c1403 ({', '.join(SC61860_MODELS)})", default="c1600")
     parser.addini("calcu_paths", "names for folders: `name = path`, one per line, relative to the root",
                   type="linelist", default=[])
     parser.addini("calcu_report", "a folder for a report of each run, relative to the root; none: no report",
