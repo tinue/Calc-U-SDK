@@ -8346,7 +8346,8 @@ Y_TO_R0C:
 ; Walks the entries from the newest (FF07) up to the fixed variables at FB10. Each entry is
 ; two name bytes, a 16-bit length (high, low) and the data; the length steps to the next.
 ;    Entry parameters: M = first name byte, N = second name byte
-;  Modified registers: NC = found, X -> its second name byte; C = not found; A, B
+;  Modified registers: NC = found, X -> its second name byte; C = not found; A, B,
+;   P, Q, DP
 ;------------------------------------------------------------------------------
 FIND_VAR:
 	lidp  VAR_PTR                 ; 1383  10FF07     X := (FF07) - 1: newest entry

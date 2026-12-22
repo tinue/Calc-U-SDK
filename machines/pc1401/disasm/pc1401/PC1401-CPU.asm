@@ -8116,7 +8116,8 @@ TST_46D7_B6:
 ; A4E0, D1FD.
 ;
 ;   Entry parameters: M = first name byte, N = second name byte
-; Modified registers: NC = found, X -> its second name byte; C = not found; A, B, P, Q
+; Modified registers: NC = found, X -> its second name byte; C = not found; A, B, P, Q,
+;                     DP
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 FIND_VAR:
@@ -8957,7 +8958,7 @@ VAR_LOCATE:
 ; Array element: one or two indices. EV_EXPR leaves the last index in floatX and
 ; pushes a first one on the value stack at 6010 (46F5 = its pointer, 10 = empty); the
 ; last goes to 46D0, the first to 46D1 (0 when there is only one). A third index
-; is not rejected here (6010 taken, the middle one ignored ?).
+; does not get here: RP_COMMAS wants exactly one value on the stack (ERROR 1).
 .array:
 	tsim  0x08                    ; 1A97  6208       array ((33) b3)?
 	jrzp  .simple                 ; 1A99  3855       no: simple variable at .simple

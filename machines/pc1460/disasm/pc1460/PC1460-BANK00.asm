@@ -3919,8 +3919,8 @@ RANDOM_SEED:
 ; guard) mantissa digit, r := the new seed as 0.mantissa. The seed is always read back as
 ; 0.mantissa (RND_SEED_GET ignores the stored exponent); a product below 0.1 is stored as
 ; MUL_CORE normalised it, so the next step reads it 10^k times larger ?. RND n with
-; n >= 1 gives INT(r * n) + 1 (INT first rounds r * n to 10 digits: an r within 1E-10 of 1
-; could give n + 1 ?), with 0 <= n < 1 gives r. A negative n first sets
+; n >= 1 gives INT(r * n) + 1 (*** INT first rounds r * n to 10 digits: an r within 5E-11 of
+; 1 gives n + 1; seed 0.217391304347, RND 6 = 7, seen in Calc-U on the PC-1403H), with 0 <= n < 1 gives r. A negative n first sets
 ; seed := |n| * log10(e) and then gives r. RANDOM_SEED falls in at 51D9.
 ;
 ;   Entry parameters: floatX = n, (31) b0 = its sign; seed 3098-309F

@@ -1624,7 +1624,7 @@ MEM_PACK_OFF:
 	sbm                           ; 460C  45         BASIC end high - A0
 	lp    0x16                    ; 460D  96
 	sbm                           ; 460E  45         merge pointer high - A0
-	lp    0x17                    ; 460F  97         VAR_PTR := 6000 (invalid)
+	lp    0x17                    ; 460F  97         VAR_PTR := 6000: end of the card area
 	anim  0x00                    ; 4610  6000
 	lp    0x18                    ; 4612  98
 	lia   0x60                    ; 4613  0260
@@ -3833,7 +3833,7 @@ SIO_ADDLINE:
 ; Builds the setting string "baud,parity,length,stop,code,end,&hh" from
 ; FF9D-FF9F, e.g. "1200,N,8,1,A,C,&1A", in FFD0 and returns it as
 ; a string value. Also V0A_09.
-; Errors: 1 from CHK_37_22 (136D), 5 string buffer full
+; Errors: 1 from CHK_37_26 (136D), 5 string buffer full
 ;------------------------------------------------------------------------------
 SIO_OPENSTR:
 	cal   CHK_37_26               ; 4F36  F36D       (37) & 26 set: ERROR 1
