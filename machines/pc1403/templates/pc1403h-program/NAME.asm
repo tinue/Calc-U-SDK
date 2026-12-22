@@ -7,6 +7,10 @@
 ; It shows HELLO, WORLD! with the ROM's display routine until a key is
 ; pressed on the calculator, then returns to BASIC.
 ;
+; For the PC-1403, which has the same ROM, change two lines:
+;   .machine pc1403
+;   .org     0xE030
+;
 ; The ROM's names come from PC1403.inc (Calc-U-SDK, machines/pc1403/include):
 ; the routines, the system RAM and the CPU's internal RAM. Take every ROM or
 ; RAM name from there rather than defining it here.
