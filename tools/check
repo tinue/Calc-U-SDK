@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """The SDK's check: its ROM sources, templates and includes, with the toolchain of install.sh.
 
+  bundle     nothing is missing (tools/sdk_inventory.py; the packaging checks the same): every include built into
+             cuasm is there, every ROM an include covers has its listing (.asm and .dbg.json), and so has every
+             dump of the ROM repositories that are found (looked for as below)
   sources    every machines/*/disasm/**/*.asm reassembles to the image whose MD5 its header names (the MD5 the
              debugger binds it by); where the dump the header names is found, that dump has the same MD5. The
              ROM repositories (PC-1403-ROM, PC-1500-ROM, PC-1600-ROM) are looked for in the folders of --dumps,
@@ -28,7 +31,7 @@
   c          the extension's debugging of C programs, on what SDCC wrote for tools/fixtures/c-demo
              (tools/c-debugging/unit-test.js); needs neither SDCC nor an emulator; skipped without node
 
-Usage: tools/check [sources] [templates] [includes] [wasm] [c] [--dumps DIR ...]    (no part named: all five)
+Usage: tools/check [bundle] [sources] [templates] [includes] [wasm] [c] [--dumps DIR ...]    (no part named: all six)
 Exit status 1 on any failure. Needs python3 and toolchain/ (./install.sh); node for the wasm and c parts.
 """
 import hashlib
@@ -40,6 +43,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sdk_inventory  # noqa: E402
+from sdk_inventory import header_md5  # noqa: E402
 
 SDK = Path(__file__).resolve().parent.parent
 BIN = SDK / "toolchain" / "bin"
@@ -83,14 +91,9 @@ def assemble(src: Path, workdir: Path, include_dirs=()):
 
 
 def header(path: Path):
-    """A source's first 3000 characters, where its header says what it is."""
+    """A source's first characters, where its header says what it is."""
     with path.open(encoding="latin-1") as f:
-        return f.read(3000)
-
-
-def header_md5(head):
-    m = re.search(r"MD5 ([0-9a-f]{32})", head)
-    return m.group(1) if m else None
+        return f.read(sdk_inventory.HEADER_CHARS)
 
 
 def rom_sources():
@@ -101,6 +104,34 @@ def module_fixtures():
     """(source, its machine's include folder) of each tools/fixtures/modules/<machine>-*.asm."""
     return [(src, MACHINES / src.name.split("-")[0] / "include")
             for src in sorted((SDK / "tools" / "fixtures" / "modules").glob("*.asm"))]
+
+
+# ── bundle ───────────────────────────────────────────────────────────────
+
+ROM_REPOSITORIES = ("PC-1403-ROM", "PC-1500-ROM", "PC-1600-ROM")
+
+
+def check_bundle(dumps):
+    problems = sdk_inventory.missing(sdk_inventory.files_under(MACHINES), lambda f: (MACHINES / f).read_bytes())
+    for p in problems:
+        fail(p)
+    if not problems:
+        print(f"ok   machines/: {len(sdk_inventory.built_in_includes())} includes, {len(rom_sources())} ROM listings, "
+              "none missing")
+
+    listed = {header_md5(header(src)) for src in rom_sources()}
+    roots = dump_roots(dumps)
+    for repo in ROM_REPOSITORIES:
+        folder = next((r / repo / "dumps" for r in roots if (r / repo / "dumps").is_dir()), None)
+        if not folder:
+            print(f"NOTE {repo} not found: its dumps are not checked for a listing")
+            continue
+        images = [p for p in sorted(folder.rglob("*")) if p.is_file() and not p.name.startswith(".")]
+        without = [p for p in images if hashlib.md5(p.read_bytes()).hexdigest() not in listed]
+        for p in without:
+            fail(f"{repo}/dumps/{p.relative_to(folder)}: no ROM listing in the SDK")
+        if not without:
+            print(f"ok   {repo}: a listing for each of its {len(images)} dumps")
 
 
 # ── sources ──────────────────────────────────────────────────────────────
@@ -340,9 +371,9 @@ def parse_include(path: Path):
         if line.startswith(";"):
             if in_header:
                 header.append(line)
-                m = re.match(r";\s+(\S+)\s+.*\bMD5 ([0-9a-f]{32})", line)
-                if m:
-                    covered[m.group(1)] = m.group(2)
+                rom = sdk_inventory.covered_rom(line)
+                if rom:
+                    covered[rom[0]] = rom[1]
             else:
                 section = line
             continue
@@ -399,7 +430,7 @@ def check_includes():
             continue
         missing = [t for t, m in covered.items() if m not in by_md5]
         if missing:
-            print(f"skip {rel}: no source in the SDK for {', '.join(missing)}")
+            fail(f"{rel}: no source in the SDK for {', '.join(missing)}")
             continue
         srcs = {t: by_md5[m] for t, m in covered.items()}
         for s in srcs.values():
@@ -446,7 +477,7 @@ def main():
     if "--dumps" in args:
         i = args.index("--dumps")
         dumps, args = args[i + 1:], args[:i]
-    checks = {"sources": lambda: check_sources(dumps), "templates": check_templates,
+    checks = {"bundle": lambda: check_bundle(dumps), "sources": lambda: check_sources(dumps), "templates": check_templates,
               "includes": check_includes, "wasm": check_wasm, "c": check_c}
     parts = args or list(checks)
     if any(p not in checks for p in parts):

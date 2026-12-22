@@ -12,7 +12,8 @@ The SDK's machines/<machine>/{disasm,include,templates} go into the .vsix
 as extension/machines/..., so the installed extension has the ROM sources,
 includes and templates without the SDK folder. toolchain/wasm, cuasm in
 WebAssembly (install.sh), goes in as extension/cuasm/: the extension
-assembles with it, so packaging fails without it.
+assembles with it, so packaging fails without it. It also fails when an
+include or a ROM listing is missing (sdk_inventory.py).
 
 Usage: package_vscode_extension.py <output .vsix>
 """
@@ -20,7 +21,11 @@ import json
 import os
 import sys
 import zipfile
+from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
+
+sys.dont_write_bytecode = True
+import sdk_inventory  # noqa: E402  (beside this file)
 
 CONTENT_TYPES = {
     ".json": "application/json",
@@ -91,6 +96,11 @@ def main(out):
             if os.path.isdir(folder):
                 for p in files_of(folder):
                     files[os.path.join("machines", m, part, p)] = os.path.join(folder, p)
+    # What is packed, not what lies in the folders: a file the walk above leaves out is missing too.
+    packed = {p.replace(os.sep, "/")[len("machines/"):]: f for p, f in files.items() if p.startswith("machines" + os.sep)}
+    lacking = sdk_inventory.missing(packed, lambda p: Path(packed[p]).read_bytes())
+    if lacking:
+        sys.exit("The extension would be incomplete, nothing is packaged:\n  " + "\n  ".join(lacking))
     missing = [f for f in WASM_FILES if not os.path.isfile(os.path.join(WASM, f))]
     if missing:
         sys.exit(f"{WASM} lacks {', '.join(missing)}: run ./install.sh (the extension assembles with cuasm-wasm)")

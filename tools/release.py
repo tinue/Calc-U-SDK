@@ -3,7 +3,8 @@
 
 - Calc-U-SDK-<version>.zip: the committed tree at HEAD (git archive), without
   the files .gitattributes marks export-ignore. It holds no binaries: cuasm
-  is built by install.sh.
+  is built by install.sh. An include or a ROM listing missing in it stops
+  the release (sdk_inventory.py), as it stops the packaging of the .vsix.
 - calcu-debug-<version>.vsix: the VS Code extension with the machines' ROM
   sources, includes, templates and cuasm-wasm (package_vscode_extension.py).
 
@@ -21,6 +22,10 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
+
+sys.dont_write_bytecode = True
+import sdk_inventory  # noqa: E402  (beside this file)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,6 +57,13 @@ def main():
     vsix_path = os.path.join(args.out, f"calcu-debug-{version}.vsix")
     subprocess.run(["git", "-C", ROOT, "archive", "--format=zip", f"--prefix=Calc-U-SDK-{version}/",
                     "-o", zip_path, "HEAD"], check=True)
+    top = f"Calc-U-SDK-{version}/machines/"
+    with zipfile.ZipFile(zip_path) as z:
+        lacking = sdk_inventory.missing({n[len(top):] for n in z.namelist() if n.startswith(top) and not n.endswith("/")},
+                                        lambda p: z.read(top + p))
+    if lacking:
+        os.remove(zip_path)
+        sys.exit("release.py: the source zip would be incomplete:\n  " + "\n  ".join(lacking))
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "package_vscode_extension.py"), vsix_path],
                    check=True)
     for p in (zip_path, vsix_path):
