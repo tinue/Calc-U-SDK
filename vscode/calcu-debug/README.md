@@ -20,8 +20,7 @@ the include files, the commented ROM sources and the project templates.
 1. Install Calc-U-1600 from [calc-u.org](https://calc-u.org), start it, open **Settings… ▸
    Debugger** and turn **Debug server (DAP)** on.
 2. Open a folder in VS Code. If it shows *Restricted Mode*, click **Manage ▸ Trust**: the extension is off until then.
-   Run **Calc-U-1600: Create Debug Project…** (or **Calc-U-1600 (PC-14xx/1360): …**) from the Command Palette, choose a program and
-   type a name.
+   Run **Calc-U-1600: Create Debug Project…** from the Command Palette, choose a program and type a name.
 3. With `main.asm` in the editor, press **F5**. VS Code stops at the program's first line.
 
 ## Documentation

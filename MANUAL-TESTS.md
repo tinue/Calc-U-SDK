@@ -20,7 +20,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `.cpu sc61860` / `.machine pc1421`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
   the second asks PC-1500A or PC-1500; the third starts on the PC-1500 (with a CE-163F, its `.mem`) without asking; the fourth
   shows "… is for the PC-1421; Calc-U-1600 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360." and starts
-  nothing. A source without `.machine` still offers every machine.
+  nothing. A source without `.machine` offers every machine with its `.cpu`.
 - [ ] **F5 plugs in the source's `.mem`.** Setup: a copy of Calc-U's
   `products/calc-u-1600/examples/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
   the line to `.mem ce163f` and F5 again. Expected: the Debug Console says "Clean start: preset …, with the source's
@@ -87,15 +87,14 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 - [ ] **Fresh install from the `.vsix`.** Setup: a new VS Code profile, no SDK checkout. Steps: *Extensions ▸ … ▸
   Install from VSIX…* with `calcu-debug-1.1.0.vsix` from the SDK's v1.1.0-pre release; reload. Expected: Calc-U
-  Debugger 1.1.0 installed; the Command Palette has *Calc-U-1600 (PC-14xx/1360): Create Debug Project…* and
-  *Calc-U-1600: Create Debug Project…*; no question about the older Calc-U-1403/1600 Debugger extensions.
+  Debugger 1.1.0 installed; the Command Palette has *Calc-U-1600: Create Debug Project…* once; no question about the older Calc-U-1403/1600 Debugger extensions.
 - [ ] **`install.sh` in a fresh clone.** Steps: clone the SDK at v1.1.0-pre, `./install.sh`; `./install.sh --yes`;
   `tools/check`. Expected: builds (or downloads) cuasm 1.1.0 into `toolchain/bin` and nothing else, no C compiler or
   `make` needed, no question about other extensions; `--yes`: "unknown option --yes (--force, --tools-only)";
   `tools/check` names the ROM repositories it did not find once and has 0 failures.
 - [ ] **Each template, F5.** Setup: Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
   Steps: in an empty folder, *Create Debug Project…* for each target, open its `main.asm`, F5. Expected:
-  - *PC-1403H, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
+  - *PC-1403H, PC-1401, PC-1360, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
     key is pressed on the calculator, then BASIC. The source has `.entry` and `.usage "CALL &{…}"`, not red.
   - *PC-1600 ROM extension*: with a breakpoint in `MODRESET`, F5 powers on and stops there.
   - *PC-1500 ROM extension*: the machine types `RENUM 100,,10`; MODE, `LIST` shows the lines from 100 in steps of 10,
@@ -117,6 +116,9 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   it. Expected: a warning that the configuration "was made by an older Calc-U SDK and no longer works", with
   *Delete* (then *Calc-U-1600: Create Debug Project…*) and *Later*; F5 on the old source fails with cuasm's "no cpu"
   errors; the converted source runs.
+- [ ] **An old PC-14xx configuration.** Setup: a folder with `.vscode/launch.json` holding a configuration of type
+  `c1403`, with `"sdkVersion": "0.9.0"`. Steps: open the folder; *Delete*. Expected: the same warning; the entry is
+  gone, others in the file stay; then the offer to create the project again.
 - [ ] **ROM sources from `.dbg.json` (stepping into the ROM).** Steps: PC-1403H template, F11 on `call PROMPT_LCD`;
   Step Out; PC-1600 template, F11 into a ROM call. Expected: the editor opens the SDK's ROM source (e.g.
   `PC1600-P0-B0.asm`) on the line the CPU stands on; the Call Stack names the ROM routine; on the PC-1403 Step

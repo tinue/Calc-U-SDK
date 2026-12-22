@@ -2,9 +2,12 @@
 
 ## [1.2.0] - work in progress
 
-- **PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360:** Calc-U-1600 1.1.0 runs them; Calc-U-1403 is no longer used. The debug
-  type `c1403` and its settings stay, listed as *Calc-U-1600 (PC-14xx/1360)*, and its port is 32168: remove
-  `c1403.port` or a `port` of 32140 from your settings and launch configurations.
+- **PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360:** Calc-U-1600 1.1.0 runs them; Calc-U-1403 is no longer used.
+- **Debugger, one debug type:** `c1600` is for every model, with one set of commands and settings, and needs Calc-U-1600
+  1.1.0. **Breaking:** the type `c1403` is gone; VS Code offers to delete its launch configurations. The `c1403.*`
+  settings have no effect: move their values to `c1600.*`.
+- **Templates:** *PC-1401 program* (also for the PC-1402) and *PC-1360 program*.
+- **Debugger:** checks sources for the PC-1460, PC-1261, PC-1260 and PC-1262 too, and finds their ROM sources.
 - **Testkit:** `calcu_product = c1403` runs on Calc-U-1600 too. **Breaking:** `CALCU_APP_1403` is gone, set
   `CALCU_APP_1600`.
 - **PC-1460 and PC-1261 (also for the PC-1260 and PC-1262):** their commented ROMs (`machines/pc1460/disasm/`,

@@ -1,6 +1,7 @@
 # Writing machine code with Calc-U-SDK
 
-For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-1500/1500A or PC-1600.
+For agents (and people) who write programs for the PC-1403/1401/1421/1460/1360/1261,
+PC-1500/1500A or PC-1600.
 
 ## ROM and RAM names come from the include, never from your program
 
@@ -8,8 +9,9 @@ For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-15
   - PC-1403H / PC-1403 (cuasm): `PC1403.inc`, used as `.include "PC1403.inc"`. It also names the CPU's internal RAM
     (`I`, `J`, `A`, `B`, `XL` … `N`, `XREG` … `WREG`, `IA`, `IB`, `FO`, `C`): write `lp XREG`, not `lp 0x10`. The
     syntax is Calc-U-Asm's `docs/syntax.md` (github.com/tinue/Calc-U-Asm).
-  - PC-1401 / PC-1402: `PC1401.inc`; PC-1421: `PC1421.inc`; PC-1360 (both ROM versions): `PC1360.inc`. Each names
-    the internal RAM as `PC1403.inc` does.
+  - PC-1401 / PC-1402: `PC1401.inc`; PC-1421: `PC1421.inc`; PC-1460: `PC1460.inc`; PC-1360 (both ROM
+    versions): `PC1360.inc`; PC-1261 / PC-1260 / PC-1262: `PC1261.inc`. Each names the internal RAM as `PC1403.inc`
+    does.
   - PC-1500 / PC-1500A (cuasm, `.cpu lh5801`): `.include "PC1500.inc"` (names the same in A01, A03 and A04) or one of
     `PC1500-A01.inc`, `-A03.inc`, `-A04.inc`, never both kinds; `CE150.inc`, `CE158.inc` for the peripherals.
   - PC-1600 (cuasm): `.include "PC1600.inc"` (names the same in NEW and OLD) or `PC1600-NEW.inc` / `-OLD.inc` for
@@ -46,9 +48,9 @@ For agents (and people) who write programs for the PC-1403/1401/1421/1360, PC-15
 
 ## Build, run and test
 
-- `.machine` names each model the program runs on, one or a list (`pc1360`, `pc1401`, `pc1402`, `pc1403`,
-  `pc1403h`, `pc1421`, `pc1500`, `pc1500a`, `pc1600`: `.machine pc1500, pc1500a`); the emulators refuse it on any
-  other model. `.mem`, `.mem1`, `.mem2` name the memory module a slot needs (`.mem ce161`; a RAM card of the PC-1360:
+- `.machine` names each model the program runs on, one or a list (`pc1260`, `pc1261`, `pc1262`, `pc1360`,
+  `pc1401`, `pc1402`, `pc1403`, `pc1403h`, `pc1421`, `pc1460`, `pc1500`, `pc1500a`, `pc1600`:
+  `.machine pc1500, pc1500a`); the emulators refuse it on any other model. `.mem`, `.mem1`, `.mem2` name the memory module a slot needs (`.mem ce161`; a RAM card of the PC-1360:
   `.mem1 card8k`); `machine()` and `mem()` ask for both
   in a condition, so `.org` can follow from them.
 - Assembler: `toolchain/bin/cuasm` after `./install.sh`. `cuasm --debug X.asm` writes the plain bytes `X.bin` and

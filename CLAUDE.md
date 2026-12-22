@@ -22,8 +22,10 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   builder.
 - **Templates use the include's names** and define no ROM or RAM address of their own. A template change keeps its
   assembled bytes unless the change is meant to alter them.
-- **The extension keeps the debug types `c1403` and `c1600`** and their `c1403.*` / `c1600.*` settings. Both are
-  Calc-U-1600's, on its port 32168: `c1403` the SC61860 models, `c1600` the others.
+- **The extension has one debug type, `c1600`,** for every model of Calc-U-1600 (port 32168), with the settings
+  `c1600.*`. Its models and project choices are in `vscode/calcu-debug/models.json`; `tools/check` compares them with
+  the presets, includes, listings and templates. The type `c1403` is gone: `outdated.js` offers to delete its
+  configurations. The test kit's `calcu_product = c1403` stays: it picks the Python machine class.
   Pre-release, there is no backward compatibility: a launch configuration carries `"sdkVersion"` (the format's,
   `CONFIG_VERSION` in `outdated.js`, raised only when the format changes), and an older one is offered for deleting,
   never converted. Calc-U's `docs/DAP.md` is the binding specification of the protocol; a change to what the
@@ -35,7 +37,9 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
 - **`tools/check` passes before every commit** (`./install.sh --tools-only` first). It reassembles every ROM source,
   assembles every template with its includes and checks every include's names against the sources. It compares
   each source with its dump when it finds the ROM repositories (here: `../../sharp/PC-1403/PC-1403-ROM`,
-  `../../sharp/PC-1600/PC-1500-ROM`, `../../sharp/PC-1600/PC-1600-ROM`); all 47 dumps are compared.
+  `../../sharp/PC-1600/PC-1500-ROM`, `../../sharp/PC-1600/PC-1600-ROM`); all 54 dumps are compared.
+  Its part `bundle` fails when an include, or a ROM source an include names, is missing; packaging the `.vsix` and the
+  release zip checks the same (`tools/sdk_inventory.py`).
 - **cuasm is built, never committed.** `install.sh` pins it (commit and SHA-256); `toolchain/` is git-ignored. A
   new pin is checked with `tools/check`. The extension's cuasm-wasm (`toolchain/wasm`, packed into
   the `.vsix`) is only downloaded, from the same cuasm release as the binary, never built here; `CUASM_WASM_DIR`

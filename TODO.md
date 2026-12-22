@@ -14,8 +14,8 @@ Open items of the SDK. The disassemblies and includes are fixed in the ROM-Dev r
 
 ## The extension
 
-- **The `.vsix` packs `machines/*/disasm`** with its `.dbg.json` files: 47 sources, about 47 MB unpacked; the
-  package's size is to be measured. Without them the ROM sources still place their lines, by the addresses in their
+- **The `.vsix` packs `machines/*/disasm`** with its `.dbg.json` files: 54 sources, about 53 MB unpacked; the
+  package is about 12 MB. Without them the ROM sources still place their lines, by the addresses in their
   comments, but without tables and texts; whether to slim the package is open.
 
 ## Calc-U apps and the test kit
