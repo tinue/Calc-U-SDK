@@ -8,7 +8,8 @@
 - **Testkit:** `calcu_product = c1403` runs on Calc-U-1600 too. **Breaking:** `CALCU_APP_1403` is gone, set
   `CALCU_APP_1600`.
 - **PC-1460 and PC-1261 (also for the PC-1260 and PC-1262):** their commented ROMs (`machines/pc1460/disasm/`,
-  `machines/pc1261/disasm/`), to read; no emulator runs them. Their includes, `PC1460.inc` and `PC1261.inc`, come with cuasm 1.2.0.
+  `machines/pc1261/disasm/`). Their includes, `PC1460.inc` and `PC1261.inc`, come with cuasm 1.2.0.
+- **Testkit, PC-1261 and PC-1460:** both run in the harness; BASIC is typed, no listings yet. It needs Calc-U-1600 1.1.0.
 
 ## [1.1.0] - 2026-12-18
 

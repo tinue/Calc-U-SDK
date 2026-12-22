@@ -10,7 +10,8 @@ and a test makes machines with the fixture `make_machine`:
         assert "= 42" in make_machine().type('PRINT "=";6*7').lcd
 
 The machines: calcu_testkit.pc1600.Machine (PC-1500, PC-1500A, PC-1600) and
-calcu_testkit.pc1403.Machine (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421). The guide is
+calcu_testkit.pc1403.Machine (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261,
+PC-1460). The guide is
 docs/testkit/manual.md of Calc-U-SDK.
 """
 

@@ -1239,9 +1239,9 @@ machines/pc1401/            PC-1401 and PC-1402, SC61860
 machines/pc1421/            PC-1421, SC61860
   disasm/pc1421/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1421.inc
-machines/pc1460/            PC-1460, SC61860; no emulator runs it
+machines/pc1460/            PC-1460, SC61860; the test kit runs it, no app shows it
   disasm/pc1460/            the commented ROM: internal ROM and banks 00-03
-machines/pc1261/            PC-1261 (PC-1260, PC-1262), SC61860; no emulator runs it
+machines/pc1261/            PC-1261 (PC-1260, PC-1262), SC61860; the test kit runs it, no app shows it
   disasm/pc1261/            the commented ROM: internal ROM and BASIC ROM
 machines/pc1360/            PC-1360, SC61860
   disasm/pc1360/            the commented ROM, version 5: internal ROM and banks 0-7
@@ -1622,6 +1622,8 @@ them to every session:
 | PC-1403H, PC-1403 | `pc1403/disasm/pc1403h/`: internal ROM, banks 08 to 0B |
 | PC-1401, PC-1402 | `pc1401/disasm/pc1401/`: internal ROM and BASIC ROM |
 | PC-1421 | `pc1421/disasm/pc1421/`: internal ROM and BASIC ROM |
+| PC-1261 | `pc1261/disasm/pc1261/`: internal ROM and BASIC ROM |
+| PC-1460 | `pc1460/disasm/pc1460/`: internal ROM, banks 00 to 03 |
 | PC-1360 | `pc1360/disasm/`: version 5 in `pc1360`, the banks that differ in version 2 in `pc1360v2` |
 | PC-1500, PC-1500A | `pc1500/disasm/`: ROM revisions `a01`, `a03`, `a04`; the `ce150` and `ce158` |
 | PC-1600 | `pc1600/disasm/`: the `new` and `old` ROM, the `ce1600p` |
