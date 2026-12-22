@@ -35,7 +35,7 @@ MODELS = ("PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1421")
 # slots for RAM cards (Calc-U docs/formats/preset.md).
 DRIVES = ("PC-1403H", "PC-1403", "PC-1360")
 RAM_CARDS = ("PC-1360",)
-DEFAULT_CARD = "RAM card 32 KB"   # in slot 1: without a card there the PC-1360 does not start
+DEFAULT_CARD = "RAM card 32 KB"   # in slot 1: without a card the PC-1360 shows only an asterisk
 PRINTERS = ("CE-126P",)
 DISK_DRIVES = ("CE-140F",)
 CPU = "SC61860"   # the debug target of peek, poke, registers, run_to: peek(CPU, "memory", ...)
