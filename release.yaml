@@ -42,10 +42,12 @@ pins:
       toolchain/bin/cuasm include --export machines && tools/check
     files:
       - install.sh
+      - machines/pc1261/include
       - machines/pc1360/include
       - machines/pc1401/include
       - machines/pc1403/include
       - machines/pc1421/include
+      - machines/pc1460/include
       - machines/pc1500/include
       - machines/pc1600/include
     # `release train --local`: the Calc-U-Asm checkout's binary and WASM build in toolchain/ (git-ignored); the
