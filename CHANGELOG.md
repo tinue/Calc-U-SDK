@@ -2,6 +2,8 @@
 
 ## [1.2.0] - work in progress
 
+- **PC-1460:** its commented ROM (`machines/pc1460/disasm/`), to read; no emulator runs it and there is no include yet.
+
 ## [1.1.0] - 2026-12-18
 
 - **Debugger:** debugs C programs for the PC-1600 (SDCC, pc1600-sdk) in their C source, with a project template.

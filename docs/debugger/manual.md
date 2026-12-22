@@ -1239,6 +1239,8 @@ machines/pc1401/            PC-1401 and PC-1402, SC61860
 machines/pc1421/            PC-1421, SC61860
   disasm/pc1421/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1421.inc
+machines/pc1460/            PC-1460, SC61860; no emulator runs it
+  disasm/pc1460/            the commented ROM: internal ROM and banks 00-03
 machines/pc1360/            PC-1360, SC61860
   disasm/pc1360/            the commented ROM, version 5: internal ROM and banks 0-7
   disasm/pc1360v2/          version 2: the banks that differ (its internal ROM and bank 6 are version 5's)
