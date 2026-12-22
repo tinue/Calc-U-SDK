@@ -23,8 +23,8 @@ Sc61860Keyboard.cpp): letters and digits, `enter`, `spc`, `shift`, `def`, `sml`,
 `tan`, `hex`, `deg`, `ln`, `log`, `exp`, `pow`, `sqrt`, `sq`; on the PC-1421 its financial keys
 in place of the function keys. The PC-1360 has `mode` (RUN and PRO) in place of `basic` and `cal`,
 and `cls`, `ins`, `del`, `colon`, `semicolon`; none of the function keys. The PC-1460 has the
-PC-1403's keys. The PC-1261 has a slide switch in place of `basic` and `cal`: `run`, `pro` and `rsv`
-leave it there; its brackets, comma, colon and semicolon are shifted (type() presses SHIFT).
+PC-1403's keys. The PC-1261 has a slide switch in place of `basic` and `cal`: `mode` moves it between
+RUN and PRO, `shift`, `mode` to RSV; `run`, `pro` and `rsv` set it to that position; its brackets, comma, colon and semicolon are shifted (type() presses SHIFT).
 """
 
 from __future__ import annotations
