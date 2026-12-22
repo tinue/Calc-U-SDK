@@ -26,11 +26,8 @@
     "onStartupFinished",
     "onDebug",
     "workspaceContains:.vscode/launch.json",
-    "onDebugDynamicConfigurations:c1403",
-    "onDebugResolve:c1403",
     "onCommand:workbench.action.tasks.runTask",
     "onCommand:workbench.action.tasks.build",
-    "onCommand:c1403.createProject",
     "onDebugDynamicConfigurations:c1600",
     "onDebugResolve:c1600",
     "onCommand:c1600.createProject"
@@ -98,23 +95,6 @@
     ],
     "commands": [
       {
-        "command": "c1403.stepInVerbose",
-        "title": "Step Into (Verbose)",
-        "category": "Calc-U-1600 (PC-14xx/1360)",
-        "icon": "$(arrow-circle-down)",
-        "enablement": "debugType == 'c1403' && debugState == 'stopped'"
-      },
-      {
-        "command": "c1403.debugRomReset",
-        "title": "Debug ROM Reset",
-        "category": "Calc-U-1600 (PC-14xx/1360)"
-      },
-      {
-        "command": "c1403.createProject",
-        "title": "Create Debug Project…",
-        "category": "Calc-U-1600 (PC-14xx/1360)"
-      },
-      {
         "command": "c1600.stepInVerbose",
         "title": "Step Into (Verbose)",
         "category": "Calc-U-1600",
@@ -135,11 +115,6 @@
     "menus": {
       "debug/toolBar": [
         {
-          "command": "c1403.stepInVerbose",
-          "when": "debugType == 'c1403'",
-          "group": "navigation@25"
-        },
-        {
           "command": "c1600.stepInVerbose",
           "when": "debugType == 'c1600'",
           "group": "navigation@25"
@@ -148,11 +123,6 @@
     },
     "keybindings": [
       {
-        "command": "c1403.stepInVerbose",
-        "key": "shift+alt+f11",
-        "when": "debugType == 'c1403' && debugState == 'stopped'"
-      },
-      {
         "command": "c1600.stepInVerbose",
         "key": "shift+alt+f11",
         "when": "debugType == 'c1600' && debugState == 'stopped'"
@@ -160,235 +130,11 @@
     ],
     "debuggers": [
       {
-        "type": "c1403",
-        "label": "Calc-U-1600 (PC-14xx/1360)",
-        "languages": [
-          "cuasm",
-          "sc61860-asm",
-          "asm"
-        ],
-        "configurationAttributes": {
-          "attach": {
-            "properties": {
-              "port": {
-                "type": "number",
-                "description": "The app's debug server port. Default: the c1403.port setting (32168)."
-              },
-              "project": {
-                "type": "string",
-                "description": "A project preset (.pc1403h/.pc1403/.pc1401/.pc1402/.pc1360): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
-              },
-              "model": {
-                "type": "string",
-                "description": "The model to debug on, e.g. \"PC-1403H\", when no preset sets it up."
-              },
-              "boot": {
-                "enum": [
-                  "debug"
-                ],
-                "description": "Run the power-on boot under the debugger, breakpoints armed: the preset only sets the machine up (no keys, program or command)."
-              },
-              "command": {
-                "type": "string",
-                "description": "A BASIC line typed to start the code, in place of the program's CALL (or after the set-up, without a program)."
-              },
-              "preset": {
-                "type": "string",
-                "description": "A .pc1403h/.pc1403/.pc1401/.pc1402/.pc1360 preset loaded first (it rebuilds the machine)."
-              },
-              "reset": {
-                "enum": [
-                  "none",
-                  "reset",
-                  "allReset"
-                ],
-                "default": "none",
-                "description": "Reset the machine on attach, without the boot run."
-              },
-              "stopOnEntry": {
-                "type": "boolean",
-                "default": false,
-                "description": "Stop right after attaching (after a reset: before the first instruction)."
-              },
-              "program": {
-                "type": "object",
-                "description": "A program to load, with its listing.",
-                "properties": {
-                  "bin": {
-                    "type": "string"
-                  },
-                  "listing": {
-                    "type": "string",
-                    "description": "The listing: the .dbg.json cuasm --debug writes"
-                  },
-                  "symbols": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "address": {
-                    "type": [
-                      "string",
-                      "number"
-                    ],
-                    "description": "Load address (headerless files): a number, or text with &, 0x or $ for hex, e.g. \"&8030\"; default: the listing's lowest address"
-                  },
-                  "entry": {
-                    "type": [
-                      "string",
-                      "number"
-                    ],
-                    "description": "Where it starts: an address (&, 0x or $ for hex), or a symbol of the listing. Default: the load address"
-                  },
-                  "after": {
-                    "enum": [
-                      "none",
-                      "call",
-                      "stopOnEntry"
-                    ],
-                    "default": "none",
-                    "description": "After the load: none (the default) does nothing more; call types its BASIC CALL (or \"command\") and runs it; stopOnEntry does the same and stops at its entry. A cuasm program without .entry is only loaded (unless \"command\" is given): the debug console shows its .usage lines, and its .breakpoint lines stop once"
-                  },
-                  "cleanStart": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Before each load: apply 'preset' (else the model's startup preset, else Cold boot)."
-                  },
-                  "cpu": {
-                    "enum": [
-                      "sc61860"
-                    ]
-                  }
-                },
-                "required": [
-                  "bin"
-                ]
-              },
-              "listings": {
-                "type": "array",
-                "description": "Static listings (e.g. of ROM code), each with an optional ROM bank.",
-                "items": {
-                  "type": [
-                    "string",
-                    "object"
-                  ],
-                  "properties": {
-                    "path": {
-                      "type": "string"
-                    },
-                    "bank": {
-                      "type": [
-                        "number",
-                        "string"
-                      ],
-                      "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
-                    }
-                  }
-                }
-              },
-              "symbols": {
-                "type": "array",
-                "description": "Symbol tables: a path, or an object with a ROM bank.",
-                "items": {
-                  "type": [
-                    "string",
-                    "object"
-                  ],
-                  "properties": {
-                    "path": {
-                      "type": "string"
-                    },
-                    "bank": {
-                      "type": [
-                        "number",
-                        "string"
-                      ],
-                      "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
-                    }
-                  }
-                }
-              },
-              "buildTask": {
-                "type": "string",
-                "description": "A task run before the session and on Restart, when \"build\" isn't enough (e.g. a Makefile)."
-              },
-              "currentFile": {
-                "enum": [
-                  "pc1403h",
-                  "pc1403",
-                  "pc1401",
-                  "pc1402",
-                  "pc1360"
-                ],
-                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1403h / .pc1403 / .pc1401 / .pc1402 / .pc1360 next to it, else debug.* in the folder, else a plain machine with 2 KB free behind the BASIC start: PC-1403H &8030-&882F, PC-1403 &E030-&E82F, PC-1401 &3800-&3FFF, PC-1402 &2000-&27FF, PC-1360 &8030-&882F) and stop at its entry."
-              },
-              "build": {
-                "type": "object",
-                "description": "Assemble this file with cuasm before the session and on Restart.",
-                "required": [
-                  "assembler",
-                  "file"
-                ],
-                "properties": {
-                  "assembler": {
-                    "enum": [
-                      "cuasm"
-                    ]
-                  },
-                  "file": {
-                    "type": "string"
-                  }
-                }
-              },
-              "romSources": {
-                "type": [
-                  "string",
-                  "array"
-                ],
-                "items": {
-                  "type": "string"
-                },
-                "description": "More folders with ROM sources, beside the Calc-U-SDK disassemblies this extension brings: stepping into the ROM shows the annotated disassembly of the ROM the machine runs, found by its MD5."
-              },
-              "sdkVersion": {
-                "type": "string",
-                "description": "The Calc-U-SDK version whose launch configuration format this is. Written by Create Debug Project and the snippets; a configuration without it, or of an older format, was made by an older SDK, and the extension offers to delete it."
-              }
-            }
-          }
-        },
-        "configurationSnippets": [
-          {
-            "label": "Calc-U-1600 (PC-14xx/1360): debug the current file",
-            "description": "Assemble the .asm in the editor and stop at its entry.",
-            "body": {
-              "type": "c1403",
-              "request": "attach",
-              "name": "Debug current file on ${1|PC-1403H,PC-1403,PC-1401,PC-1402,PC-1360|}",
-              "sdkVersion": "0.9.0",
-              "currentFile": "${2|pc1403h,pc1403,pc1401,pc1402,pc1360|}"
-            }
-          },
-          {
-            "label": "Calc-U-1600 (PC-14xx/1360): debug the ROM's reset",
-            "description": "A cold boot, stopped at the ROM's first instruction.",
-            "body": {
-              "type": "c1403",
-              "request": "attach",
-              "name": "Debug ROM Reset",
-              "sdkVersion": "0.9.0",
-              "reset": "allReset",
-              "stopOnEntry": true
-            }
-          }
-        ]
-      },
-      {
         "type": "c1600",
         "label": "Calc-U-1600",
         "languages": [
           "cuasm",
+          "sc61860-asm",
           "lh5801-asm",
           "asm",
           "z80-asm",
@@ -404,7 +150,7 @@
               },
               "project": {
                 "type": "string",
-                "description": "A project preset (.pc1500/.pc1500a/.pc1600): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
+                "description": "A project preset (.pc1403h/.pc1403/.pc1401/.pc1402/.pc1360/.pc1600/.pc1500a/.pc1500): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
               },
               "boot": {
                 "enum": [
@@ -418,7 +164,11 @@
               },
               "preset": {
                 "type": "string",
-                "description": "A .pc1500/.pc1500a/.pc1600 preset loaded first (it rebuilds the machine)."
+                "description": "A .pc1403h/.pc1403/.pc1401/.pc1402/.pc1360/.pc1600/.pc1500a/.pc1500 preset loaded first (it rebuilds the machine)."
+              },
+              "model": {
+                "type": "string",
+                "description": "The model to debug on, e.g. \"PC-1403H\", when no preset sets it up."
               },
               "reset": {
                 "enum": [
@@ -453,6 +203,7 @@
                   },
                   "cpu": {
                     "enum": [
+                      "sc61860",
                       "lh5801",
                       "z80",
                       "lh5803"
@@ -463,7 +214,7 @@
                       "string",
                       "number"
                     ],
-                    "description": "Load address (headerless files): a number, or text with &, 0x or $ for hex, e.g. \"0x40C5\"; default: the listing's lowest address"
+                    "description": "Load address (headerless files): a number, or text with &, 0x or $ for hex, e.g. \"0x40C5\" or \"&8030\"; default: the listing's lowest address"
                   },
                   "entry": {
                     "type": [
@@ -491,27 +242,8 @@
                       "number",
                       "string"
                     ],
-                    "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused",
-                    "enum": [
-                      0,
-                      1,
-                      2,
-                      3,
-                      4,
-                      5,
-                      6,
-                      7,
-                      "0",
-                      "1",
-                      "2",
-                      "3",
-                      "3a",
-                      "3b",
-                      "4",
-                      "5",
-                      "6",
-                      "7"
-                    ]
+                    "pattern": "^([0-9]+|3[aAbB]|(0x|&|\\$)[0-9a-fA-F]+)$",
+                    "description": "The bank at the address. PC-1600 Z80: page bank 0-7; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused. Not for the PC-14xx and the PC-1360"
                   },
                   "me": {
                     "type": [
@@ -550,6 +282,7 @@
                     },
                     "cpu": {
                       "enum": [
+                        "sc61860",
                         "lh5801",
                         "z80",
                         "lh5803"
@@ -560,27 +293,8 @@
                         "number",
                         "string"
                       ],
-                      "enum": [
-                        0,
-                        1,
-                        2,
-                        3,
-                        4,
-                        5,
-                        6,
-                        7,
-                        "0",
-                        "1",
-                        "2",
-                        "3",
-                        "3a",
-                        "3b",
-                        "4",
-                        "5",
-                        "6",
-                        "7"
-                      ],
-                      "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
+                      "pattern": "^([0-9]+|3[aAbB]|(0x|&|\\$)[0-9a-fA-F]+)$",
+                      "description": "The bank at the address. PC-1600 Z80: page bank 0-7; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused. ROM bank at 4000-7FFF: \"0x08\" to \"0x0b\" on the PC-1403 and PC-1403H, 0 to 7 on the PC-1360"
                     },
                     "me": {
                       "type": [
@@ -617,6 +331,7 @@
                     },
                     "cpu": {
                       "enum": [
+                        "sc61860",
                         "lh5801",
                         "z80",
                         "lh5803"
@@ -627,27 +342,8 @@
                         "number",
                         "string"
                       ],
-                      "enum": [
-                        0,
-                        1,
-                        2,
-                        3,
-                        4,
-                        5,
-                        6,
-                        7,
-                        "0",
-                        "1",
-                        "2",
-                        "3",
-                        "3a",
-                        "3b",
-                        "4",
-                        "5",
-                        "6",
-                        "7"
-                      ],
-                      "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
+                      "pattern": "^([0-9]+|3[aAbB]|(0x|&|\\$)[0-9a-fA-F]+)$",
+                      "description": "The bank at the address. PC-1600 Z80: page bank 0-7; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused. ROM bank at 4000-7FFF: \"0x08\" to \"0x0b\" on the PC-1403 and PC-1403H, 0 to 7 on the PC-1360"
                     },
                     "me": {
                       "type": [
@@ -676,11 +372,16 @@
               },
               "currentFile": {
                 "enum": [
+                  "pc1403h",
+                  "pc1403",
+                  "pc1401",
+                  "pc1402",
+                  "pc1360",
                   "pc1600",
                   "pc1500a",
                   "pc1500"
                 ],
-                "description": "Debug the file in the editor. An .asm: assemble it, set the machine up (a <name>.pc1600 / .pc1500a / .pc1500 next to it, else debug.* in the folder, else a plain machine) and stop at its entry. A .c (pc1600 only): build its Makefile's program with SDCC and stop in main."
+                "description": "Debug the file in the editor. An .asm: assemble it, set the machine up (a preset of the model next to it, <name>.pc1403h for example, else debug.* in the project or the folder, else a plain machine; on the PC-14xx and the PC-1360 with 2 KB free before BASIC: PC-1403H &8030-&882F, PC-1403 &E030-&E82F, PC-1401 &3800-&3FFF, PC-1402 &2000-&27FF, PC-1360 &8030-&882F) and stop at its entry. A .c (pc1600 only): build its Makefile's program with SDCC and stop in main."
               },
               "build": {
                 "type": "object",
@@ -755,9 +456,9 @@
             "body": {
               "type": "c1600",
               "request": "attach",
-              "name": "Debug current file on ${1|PC-1600,PC-1500A,PC-1500|}",
+              "name": "Debug current file on ${1|PC-1403H,PC-1403,PC-1401,PC-1402,PC-1360,PC-1600,PC-1500A,PC-1500|}",
               "sdkVersion": "0.9.0",
-              "currentFile": "${2|pc1600,pc1500a,pc1500|}"
+              "currentFile": "${2|pc1403h,pc1403,pc1401,pc1402,pc1360,pc1600,pc1500a,pc1500|}"
             }
           },
           {
@@ -793,89 +494,6 @@
     "configuration": {
       "title": "Calc-U Debugger",
       "properties": {
-        "c1403.port": {
-          "type": "number",
-          "default": 32168,
-          "description": "The emulator's debug server port (Settings ▸ Debugger in the app). A configuration's own \"port\" wins."
-        },
-        "c1403.checkWhileTyping": {
-          "type": "boolean",
-          "default": true,
-          "description": "Check cuasm sources while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
-        },
-        "c1403.liveApply": {
-          "type": "string",
-          "enum": ["onSave", "onEdit"],
-          "enumDescriptions": [
-            "When a file of the program is saved",
-            "Shortly after each edit that assembles without errors"
-          ],
-          "default": "onSave",
-          "description": "Edit and continue: when an edited program goes into the machine of a running debug session (started with F5 on a cuasm source), in place, the machine keeping its RAM and registers. Stopped, the PC moves with its line; an edit that deletes or changes the PC's line is refused."
-        },
-        "c1403.movedLabels": {
-          "type": "string",
-          "enum": ["apply", "refuse"],
-          "default": "apply",
-          "description": "Edit and continue when an edit moves labels (return addresses on the stack and addresses kept in RAM may then be stale): apply it with a warning, or refuse it."
-        },
-        "c1403.romListings": {
-          "type": "array",
-          "default": [],
-          "description": "Listings added to every session, e.g. of ROM code: a path, or {path, bank}.",
-          "items": {
-            "type": [
-              "string",
-              "object"
-            ],
-            "properties": {
-              "path": {
-                "type": "string"
-              },
-              "bank": {
-                "type": [
-                  "number",
-                  "string"
-                ],
-                "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
-              }
-            }
-          }
-        },
-        "c1403.romSymbols": {
-          "type": "array",
-          "default": [],
-          "description": "Symbol tables added to every session: a path, or {path, bank}.",
-          "items": {
-            "type": [
-              "string",
-              "object"
-            ],
-            "properties": {
-              "path": {
-                "type": "string"
-              },
-              "bank": {
-                "type": [
-                  "number",
-                  "string"
-                ],
-                "description": "ROM bank at 4000-7FFF: 08-0B on the PC-1403 and PC-1403H, 00-07 on the PC-1360"
-              }
-            }
-          }
-        },
-        "c1403.romSources": {
-          "type": [
-            "string",
-            "array"
-          ],
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "markdownDescription": "More folders with ROM sources (`~` for your home folder), beside the Calc-U-SDK disassemblies this extension always adds. Stepping into the ROM shows the annotated disassembly of the ROM the machine runs (matched by the dump's MD5); elsewhere a disassembly made on the fly."
-        },
         "c1600.port": {
           "type": "number",
           "default": 32168,
@@ -884,11 +502,14 @@
         "c1600.checkWhileTyping": {
           "type": "boolean",
           "default": true,
-          "description": "Check cuasm sources (Z80, LH5801, LH5803) while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
+          "description": "Check cuasm sources while typing: shortly after an edit, the source (or the main source an include belongs to) is assembled in memory and its errors and warnings shown in the Problems view. Builds always show them."
         },
         "c1600.liveApply": {
           "type": "string",
-          "enum": ["onSave", "onEdit"],
+          "enum": [
+            "onSave",
+            "onEdit"
+          ],
           "enumDescriptions": [
             "When a file of the program is saved",
             "Shortly after each edit that assembles without errors"
@@ -898,7 +519,10 @@
         },
         "c1600.movedLabels": {
           "type": "string",
-          "enum": ["apply", "refuse"],
+          "enum": [
+            "apply",
+            "refuse"
+          ],
           "default": "apply",
           "description": "Edit and continue when an edit moves labels (return addresses on the stack and addresses kept in RAM may then be stale): apply it with a warning, or refuse it."
         },
@@ -917,6 +541,7 @@
               },
               "cpu": {
                 "enum": [
+                  "sc61860",
                   "lh5801",
                   "z80",
                   "lh5803"
@@ -927,27 +552,8 @@
                   "number",
                   "string"
                 ],
-                "enum": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  "0",
-                  "1",
-                  "2",
-                  "3",
-                  "3a",
-                  "3b",
-                  "4",
-                  "5",
-                  "6",
-                  "7"
-                ],
-                "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
+                "pattern": "^([0-9]+|3[aAbB]|(0x|&|\\$)[0-9a-fA-F]+)$",
+                "description": "The bank at the address. PC-1600 Z80: page bank 0-7; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused. ROM bank at 4000-7FFF: \"0x08\" to \"0x0b\" on the PC-1403 and PC-1403H, 0 to 7 on the PC-1360"
               },
               "me": {
                 "type": [
@@ -985,6 +591,7 @@
               },
               "cpu": {
                 "enum": [
+                  "sc61860",
                   "lh5801",
                   "z80",
                   "lh5803"
@@ -995,27 +602,8 @@
                   "number",
                   "string"
                 ],
-                "enum": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  "0",
-                  "1",
-                  "2",
-                  "3",
-                  "3a",
-                  "3b",
-                  "4",
-                  "5",
-                  "6",
-                  "7"
-                ],
-                "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
+                "pattern": "^([0-9]+|3[aAbB]|(0x|&|\\$)[0-9a-fA-F]+)$",
+                "description": "The bank at the address. PC-1600 Z80: page bank 0-7; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused. ROM bank at 4000-7FFF: \"0x08\" to \"0x0b\" on the PC-1403 and PC-1403H, 0 to 7 on the PC-1360"
               },
               "me": {
                 "type": [
@@ -1078,24 +666,6 @@
     },
     "taskDefinitions": [
       {
-        "type": "c1403",
-        "required": [
-          "assembler"
-        ],
-        "properties": {
-          "assembler": {
-            "enum": [
-              "cuasm"
-            ],
-            "description": "cuasm, inside the extension: writes what cuasm --debug writes, <name>.bin and <name>.dbg.json beside the source."
-          },
-          "file": {
-            "type": "string",
-            "description": "The source to assemble; default: the file in the editor."
-          }
-        }
-      },
-      {
         "type": "c1600",
         "required": [
           "assembler"
@@ -1105,7 +675,7 @@
             "enum": [
               "cuasm"
             ],
-            "description": "cuasm (Z80, LH5801, LH5803), inside the extension: writes what cuasm --debug writes, <name>.bin, <name>.dbg.json and (with .machine pc1600) <name>.pc1600.bin or (with .machine pc1500) <name>.ce158.bin beside the source."
+            "description": "cuasm, inside the extension: writes what cuasm --debug writes, <name>.bin and <name>.dbg.json beside the source."
           },
           "file": {
             "type": "string",

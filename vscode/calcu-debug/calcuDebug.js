@@ -1,5 +1,5 @@
-// The debugger glue for VS Code, one instance per debug type
-// (extension.js describes each and activates both). The debug adapter
+// The debugger glue for VS Code (extension.js describes the product and
+// activates it). The debug adapter
 // itself runs inside the emulator (a DAP server on 127.0.0.1); the
 // extension connects to it (appAdapter.js: a restart builds again) and adds
 // what makes it usable in any folder without copied files: ready-made
@@ -10,11 +10,11 @@
 // A product is described by:
 //   type         the debug type, also the settings' and commands' prefix
 //   title        the app's name ("Calc-U-1600")
-//   label        what the configurations and commands are listed under, as in
-//                package.json; default: the title
 //   port         the app's default debug server port
-//   machines     what "Debug current file" needs per machine: its label,
-//                the presets that fit and the bundled default preset
+//   machines     what "Debug current file" needs per machine, by its
+//                `.machine` name: its label, the CPUs a source for it names
+//                with `.cpu`, the presets that fit and the bundled default
+//                preset (`sdk`, its folder in machines/, is for tools/check)
 //   sources      the source files "Debug current file" takes (a RegExp)
 //   cuasm        the product's cuasm, running inside the extension
 //                (cuasmCheck.js): cuasm.build(file) assembles, writes the
@@ -23,8 +23,7 @@
 //                writing nothing, returning {answer, program, texts}: F5
 //                then sends the program in memory and edits go into the
 //                running machine (edit and continue, `<type>/apply`, on save
-//                by the setting <type>.liveApply); cuasm.machines: the SDK
-//                machines, whose disasm/ folders are the product's ROM sources
+//                by the setting <type>.liveApply)
 //   c            {machine}: C programs are debugged too, on this machine
 //                (cPrograms.js); left out, none
 //   commands     the product's own commands: {name: session => …}, run on
@@ -91,7 +90,7 @@ async function runTask(task) {
 }
 
 function debuggerExtension(product) {
-    const { type, title, label: group = title } = product;
+    const { type, title } = product;
     const productSetting = key => setting(type, key);
     let extensionPath = '';
 
@@ -134,11 +133,15 @@ function debuggerExtension(product) {
     }
 
     // The machines "Debug current file" offers for the source in the editor:
-    // those its `.machine` names, all of them when it names none.
+    // those its `.machine` names; when it names none, those with a CPU its
+    // `.cpu` names, else all of them.
     function editorMachineIds() {
         const ids = Object.keys(product.machines);
         const names = editorMachineNames();
-        return names.length ? ids.filter(id => names.includes(id)) : ids;
+        if (names.length) return ids.filter(id => names.includes(id));
+        const cpus = editorAsm() ? [...editorDoc().getText().matchAll(/^[ \t]*\.cpu[ \t]+(\w+)/gim)].map(m => m[1].toLowerCase()) : [];
+        const fitting = ids.filter(id => product.machines[id].cpus.some(c => cpus.includes(c)));
+        return fitting.length ? fitting : ids;
     }
 
     // Why the source in the editor has no machine here, or undefined.
@@ -262,13 +265,13 @@ function debuggerExtension(product) {
 
     // Debugs the source in the editor, on the machine `id`.
     function editorConfiguration(id) {
-        return { type, request: 'attach', name: `${group}: Debug current file on ${product.machines[id].label} (${editorC() ? 'SDCC' : ASSEMBLER})`,
+        return { type, request: 'attach', name: `${title}: Debug current file on ${product.machines[id].label} (${editorC() ? 'SDCC' : ASSEMBLER})`,
                  sdkVersion: outdated.CONFIG_VERSION, currentFile: id };
     }
 
     // A cold boot, stopped at the ROM's first instruction, on the machine the app runs.
     function romResetConfiguration() {
-        return { type, request: 'attach', name: `${group}: Debug ROM Reset`, sdkVersion: outdated.CONFIG_VERSION,
+        return { type, request: 'attach', name: `${title}: Debug ROM Reset`, sdkVersion: outdated.CONFIG_VERSION,
                  reset: 'allReset', stopOnEntry: true };
     }
 
@@ -339,7 +342,7 @@ function debuggerExtension(product) {
         const symbols = productSetting('romSymbols') || [];
         const asList = v => (v === undefined || v === null || v === '' ? [] : Array.isArray(v) ? v : [v]);
         const romSources = [...asList(config.romSources), ...asList(productSetting('romSources'))].map(expandHome);
-        for (const m of cuasm.machines) {
+        for (const m of sdk.machines()) {
             const dir = sdk.machineDir(m, 'disasm');
             if (!romSources.includes(dir) && fs.existsSync(dir)) romSources.push(dir);
         }
@@ -371,8 +374,8 @@ function debuggerExtension(product) {
             if (machine) config = editorConfiguration(machine);
             else if (bare) {
                 const pick = await vscode.window.showQuickPick(
-                    dynamicConfigurations(true).map(c => ({ label: c.name.replace(`${group}: `, ''), config: c })),
-                    { placeHolder: `${group}: what to debug` });
+                    dynamicConfigurations(true).map(c => ({ label: c.name.replace(`${title}: `, ''), config: c })),
+                    { placeHolder: `${title}: what to debug` });
                 if (!pick) return undefined;
                 config = pick.config;
             }

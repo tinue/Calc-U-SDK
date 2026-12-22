@@ -32,4 +32,10 @@ function machineDir(machine, kind) {
     return path.join(filesRoot(), 'machines', machine, kind);
 }
 
-module.exports = { init, machineDir, filesRoot, expandHome, isFile };
+// The SDK's machines: the folders of machines/.
+function machines() {
+    const root = path.join(filesRoot(), 'machines');
+    return fs.readdirSync(root).filter(m => isDir(path.join(root, m))).sort();
+}
+
+module.exports = { init, machines, machineDir, filesRoot, expandHome, isFile };

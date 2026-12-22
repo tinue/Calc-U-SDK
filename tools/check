@@ -3,7 +3,10 @@
 
   bundle     nothing is missing (tools/sdk_inventory.py; the packaging checks the same): every include built into
              cuasm is there, every ROM an include covers has its listing (.asm and .dbg.json), and so has every
-             dump of the ROM repositories that are found (looked for as below)
+             dump of the ROM repositories that are found (looked for as below);
+             every model the extension debugs (vscode/calcu-debug/models.json) has its bundled preset, an include,
+             ROM listings and a simple program among its machine's templates, and package.json offers the same
+             models; every target of "Create Debug Project…" has its template folder, and the reverse
   sources    every machines/*/disasm/**/*.asm reassembles to the image whose MD5 its header names (the MD5 the
              debugger binds it by); where the dump the header names is found, that dump has the same MD5. The
              ROM repositories (PC-1403-ROM, PC-1500-ROM, PC-1600-ROM) are looked for in the folders of --dumps,
@@ -111,6 +114,35 @@ def module_fixtures():
 ROM_REPOSITORIES = ("PC-1403-ROM", "PC-1500-ROM", "PC-1600-ROM")
 
 
+def check_models():
+    """The extension's tables (models.json) against machines/, its presets and its package.json."""
+    ext = SDK / "vscode" / "calcu-debug"
+    tables = json.loads((ext / "models.json").read_text(encoding="utf-8"))
+    models, targets = tables["machines"], tables["targets"]
+    problems = []
+    simple = {t["machine"] for t in targets if t["id"].endswith("-program") and not t.get("c")}
+    for name, m in models.items():
+        folder = MACHINES / m["sdk"]
+        problems += [f"{name}: no {what}" for what, there in {
+            f"preset presets/{m['preset']}": (ext / "presets" / m["preset"]).is_file(),
+            f"include in machines/{m['sdk']}/include/": any(folder.glob("include/*.inc")),
+            f"ROM listing in machines/{m['sdk']}/disasm/": any(folder.glob("disasm/**/*.asm")),
+            f"simple program among the targets for machines/{m['sdk']}/": m["sdk"] in simple,
+        }.items() if not there]
+    contributes = json.loads((ext / "package.json").read_text(encoding="utf-8"))["contributes"]
+    offered = contributes["debuggers"][0]["configurationAttributes"]["attach"]["properties"]["currentFile"]["enum"]
+    if offered != list(models):
+        problems.append(f"package.json's currentFile offers {', '.join(offered)}")
+    here = {f"{p.parent.parent.name}/{p.name}" for p in MACHINES.glob("*/templates/*") if p.is_dir()}
+    named = {f"{t['machine']}/{t['id']}" for t in targets}
+    problems += [f"target {t}: no such template" for t in sorted(named - here)]
+    problems += [f"template {t}: no target offers it" for t in sorted(here - named)]
+    for p in problems:
+        fail(f"vscode/calcu-debug/models.json: {p}")
+    if not problems:
+        print(f"ok   vscode/calcu-debug/models.json: {len(models)} models and {len(targets)} project targets, all there")
+
+
 def check_bundle(dumps):
     problems = sdk_inventory.missing(sdk_inventory.files_under(MACHINES), lambda f: (MACHINES / f).read_bytes())
     for p in problems:
@@ -118,6 +150,7 @@ def check_bundle(dumps):
     if not problems:
         print(f"ok   machines/: {len(sdk_inventory.built_in_includes())} includes, {len(rom_sources())} ROM listings, "
               "none missing")
+    check_models()
 
     listed = {header_md5(header(src)) for src in rom_sources()}
     roots = dump_roots(dumps)

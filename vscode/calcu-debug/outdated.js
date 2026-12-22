@@ -1,14 +1,14 @@
 // Launch configurations of an older format. Each configuration this
 // extension writes (the snippets, the dynamic ones) carries "sdkVersion":
-// the SDK version whose configuration format it is, CONFIG_VERSION. One of
-// type c1403 or c1600 without it, or of an older format, no longer works:
-// the extension offers to delete it and to create the project again. There
+// the SDK version whose configuration format it is, CONFIG_VERSION. One
+// without it, of an older format, or of the type c1403 (the PC-14xx and the
+// PC-1360 before SDK 1.2.0, now c1600 too) no longer works: the extension offers to delete it and to create the project again. There
 // is no conversion. CONFIG_VERSION is raised only by a release that changes
 // the format.
 const vscode = require('vscode');
 
 const CONFIG_VERSION = '0.9.0';
-const TYPES = { c1403: 'Calc-U-1600 (PC-14xx/1360)', c1600: 'Calc-U-1600' };
+const TYPE = 'c1600', GONE = ['c1403'];
 
 // a < b, for dotted versions.
 function older(a, b) {
@@ -18,7 +18,8 @@ function older(a, b) {
 }
 
 function isOutdated(config) {
-    return !!config && config.type in TYPES && (!config.sdkVersion || older(config.sdkVersion, CONFIG_VERSION));
+    return !!config && (GONE.includes(config.type) ||
+        config.type === TYPE && (!config.sdkVersion || older(config.sdkVersion, CONFIG_VERSION)));
 }
 
 // Where launch configurations that reach the folder are kept: its launch.json,
@@ -74,10 +75,9 @@ async function offer(folder) {
         vscode.window.showErrorMessage(`Could not delete ${names}: ${err.message}`);
         return;
     }
-    const type = stale[0].type;
     const again = await vscode.window.showInformationMessage(
-        `Deleted ${names}.`, `${TYPES[type]}: Create Debug Project…`);
-    if (again) vscode.commands.executeCommand(`${type}.createProject`);
+        `Deleted ${names}.`, 'Calc-U-1600: Create Debug Project…');
+    if (again) vscode.commands.executeCommand(`${TYPE}.createProject`);
 }
 
 // Each workspace folder once per session.

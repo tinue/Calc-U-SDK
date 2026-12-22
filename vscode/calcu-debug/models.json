@@ -1,0 +1,22 @@
+{
+  "machines": {
+    "pc1403h": { "label": "PC-1403H", "cpus": ["sc61860"], "sdk": "pc1403", "presets": [".pc1403h"], "preset": "debug-pc1403h.pc1403h" },
+    "pc1403": { "label": "PC-1403", "cpus": ["sc61860"], "sdk": "pc1403", "presets": [".pc1403"], "preset": "debug-pc1403.pc1403" },
+    "pc1401": { "label": "PC-1401", "cpus": ["sc61860"], "sdk": "pc1401", "presets": [".pc1401"], "preset": "debug-pc1401.pc1401" },
+    "pc1402": { "label": "PC-1402", "cpus": ["sc61860"], "sdk": "pc1401", "presets": [".pc1402"], "preset": "debug-pc1402.pc1402" },
+    "pc1360": { "label": "PC-1360", "cpus": ["sc61860"], "sdk": "pc1360", "presets": [".pc1360"], "preset": "debug-pc1360.pc1360" },
+    "pc1600": { "label": "PC-1600", "cpus": ["z80", "z80u", "lh5801", "lh5803"], "sdk": "pc1600", "presets": [".pc1600"], "preset": "debug-pc1600.pc1600" },
+    "pc1500a": { "label": "PC-1500A", "cpus": ["lh5801"], "sdk": "pc1500", "presets": [".pc1500a"], "preset": "debug-pc1500a.pc1500a" },
+    "pc1500": { "label": "PC-1500", "cpus": ["lh5801"], "sdk": "pc1500", "presets": [".pc1500"], "preset": "debug-pc1500.pc1500" }
+  },
+  "targets": [
+    { "id": "pc1403h-program", "machine": "pc1403", "label": "PC-1403H program", "detail": "SC61860 code loaded at &8030, BASIC moved behind it (cuasm); also for the PC-1403" },
+    { "id": "pc1401-program", "machine": "pc1401", "label": "PC-1401 program", "detail": "SC61860 code loaded at &3800, BASIC moved behind it (cuasm); also for the PC-1402" },
+    { "id": "pc1360-program", "machine": "pc1360", "label": "PC-1360 program", "detail": "SC61860 code loaded at &8030, BASIC moved behind it (cuasm)" },
+    { "id": "pc1500a-program", "machine": "pc1500", "label": "PC-1500A program", "detail": "LH5801 code loaded at &7C01 (cuasm); also for the PC-1500" },
+    { "id": "pc1600-program", "machine": "pc1600", "label": "PC-1600 program", "detail": "Z80 code loaded at C0C5H (cuasm)" },
+    { "id": "pc1600-c-program", "machine": "pc1600", "c": true, "label": "PC-1600 program in C", "detail": "Z80 code loaded at D000H (SDCC, make, pc1600-sdk)" },
+    { "id": "pc1600-bus-rom", "machine": "pc1600", "label": "PC-1600 ROM extension", "detail": "A ROM module in page 1, bank 6 of the 60-pin bus (cuasm)" },
+    { "id": "pc1500-bus-rom", "machine": "pc1500", "label": "PC-1500 ROM extension", "detail": "RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (cuasm)" }
+  ]
+}
