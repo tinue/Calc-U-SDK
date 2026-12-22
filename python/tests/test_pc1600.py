@@ -299,7 +299,7 @@ def test_path_names(tmp_path, monkeypatch):
     assert machine.path("$floppies/formatted.floppy.yaml").is_file()
     assert machine.path("$cassettes/blank.cassette.yaml").is_file()
     assert machine.path("$roms/PC-1500_A04.ROM").is_file()
-    assert machine.path("$examples/basic").is_dir()
+    assert machine.path("$examples/pc1600/basic").is_dir()
     monkeypatch.setenv("CALCU_PATH_C1600", str(tmp_path / "bundle"))
     assert machine.path("$c1600/x") == tmp_path / "bundle" / "x"
     monkeypatch.setenv("CALCU_PATH_CARDS", str(tmp_path / "elsewhere"))
