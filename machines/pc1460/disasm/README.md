@@ -1,7 +1,8 @@
 # Disassemblies of the PC-1460 ROM
 
 The dumps are in [PC-1403-ROM](https://github.com/tinue/PC-1403-ROM), `dumps/pc1460/`; each has an annotated disassembly
-here. No Calc-U emulator runs the PC-1460, and there is no include for it yet.
+here. No Calc-U emulator runs the PC-1460. The names a program needs are in the include `PC1460.inc`, built into cuasm from
+1.2.0 on (`cuasm include PC1460.inc` prints it).
 
 | Dump | Listing | Seen at |
 |---|---|---|

@@ -7,7 +7,8 @@
   `c1403.port` or a `port` of 32140 from your settings and launch configurations.
 - **Testkit:** `calcu_product = c1403` runs on Calc-U-1600 too. **Breaking:** `CALCU_APP_1403` is gone, set
   `CALCU_APP_1600`.
-- **PC-1460:** its commented ROM (`machines/pc1460/disasm/`), to read; no emulator runs it and there is no include yet.
+- **PC-1460 and PC-1261 (also for the PC-1260 and PC-1262):** their commented ROMs (`machines/pc1460/disasm/`,
+  `machines/pc1261/disasm/`), to read; no emulator runs them. Their includes, `PC1460.inc` and `PC1261.inc`, come with cuasm 1.2.0.
 
 ## [1.1.0] - 2026-12-18
 
