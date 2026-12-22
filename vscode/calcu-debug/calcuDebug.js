@@ -1,20 +1,19 @@
 // The debugger glue for VS Code (extension.js describes the product and
-// activates it). The debug adapter
-// itself runs inside the emulator (a DAP server on 127.0.0.1); the
-// extension connects to it (appAdapter.js: a restart builds again) and adds
-// what makes it usable in any folder without copied files: ready-made
-// configurations (debug the current file, debug the ROM's reset), the builds,
-// user settings for the ROM listings, the SDK's ROM disassemblies as ROM
-// sources, and "Create Debug Project…" (scaffold.js).
+// activates it). The debug adapter itself runs inside the emulator (a DAP
+// server on 127.0.0.1); the extension connects to it (appAdapter.js: a
+// restart builds again) and adds what makes it usable in any folder without
+// copied files: ready-made configurations (debug the current file, debug the
+// ROM's reset), the builds, user settings for the ROM listings, the SDK's ROM
+// disassemblies as ROM sources, and "Create Debug Project…" (scaffold.js).
 //
 // A product is described by:
 //   type         the debug type, also the settings' and commands' prefix
 //   title        the app's name ("Calc-U-1600")
-//   port         the app's default debug server port
 //   machines     what "Debug current file" needs per machine, by its
-//                `.machine` name: its label, the CPUs a source for it names
-//                with `.cpu`, the presets that fit and the bundled default
-//                preset (`sdk`, its folder in machines/, is for tools/check)
+//                `.machine` name: its label and the CPUs a source for it
+//                names with `.cpu` (`sdk`, its folder in machines/, is for
+//                tools/check). The name is also its presets' extension, and
+//                presets/debug-<name>.<name> the bundled one
 //   sources      the source files "Debug current file" takes (a RegExp)
 //   cuasm        the product's cuasm, running inside the extension
 //                (cuasmCheck.js): cuasm.build(file) assembles, writes the
@@ -25,9 +24,7 @@
 //                running machine (edit and continue, `<type>/apply`, on save
 //                by the setting <type>.liveApply)
 //   c            {machine}: C programs are debugged too, on this machine
-//                (cPrograms.js); left out, none
-//   commands     the product's own commands: {name: session => …}, run on
-//                the active session of this type
+//                (cPrograms.js)
 //   targets      what "Create Debug Project…" writes (scaffold.js)
 //   minVersion   the oldest app release this extension works with: the first
 //                that sends the <type>/hello event after `initialized`. Which
@@ -97,7 +94,7 @@ function debuggerExtension(product) {
     // ── Building ────────────────────────────────────────────────────────
 
     const { cuasm } = product;
-    const c = product.c && cPrograms(type);
+    const c = cPrograms(type);
 
     // The file in the editor, as its document, or undefined.
     function editorDoc() {
@@ -113,23 +110,25 @@ function debuggerExtension(product) {
 
     // The file in the editor if it is a C source or header, or undefined.
     function editorC() {
-        const doc = c && editorDoc();
+        const doc = editorDoc();
         return doc && c.isSource(doc.fileName) ? doc.fileName : undefined;
     }
 
     const editorSource = () => editorAsm() || editorC();
 
+    // The values the source in the editor gives a directive, in lower case,
+    // every line's list.
+    function editorDirective(name) {
+        if (!editorAsm()) return [];
+        const lines = editorDoc().getText().matchAll(new RegExp(`^[ \\t]*\\.${name}[ \\t]+([^;\\r\\n]*)`, 'gim'));
+        return [...new Set([...lines].flatMap(m => m[1].split(',')).map(v => v.trim().toLowerCase()).filter(Boolean))];
+    }
+
     // The models the source in the editor names with `.machine` ("pc1500a"),
     // every line's list: in a source that picks them by `.if`, all of them.
     // Empty: it names none.
     function editorMachineNames() {
-        if (editorC()) return [product.c.machine];
-        if (!editorAsm()) return [];
-        const names = new Set();
-        for (const m of editorDoc().getText().matchAll(/^[ \t]*\.machine[ \t]+([^;\r\n]*)/gim))
-            for (const n of m[1].split(','))
-                if (n.trim()) names.add(n.trim().toLowerCase());
-        return [...names];
+        return editorC() ? [product.c.machine] : editorDirective('machine');
     }
 
     // The machines "Debug current file" offers for the source in the editor:
@@ -139,7 +138,7 @@ function debuggerExtension(product) {
         const ids = Object.keys(product.machines);
         const names = editorMachineNames();
         if (names.length) return ids.filter(id => names.includes(id));
-        const cpus = editorAsm() ? [...editorDoc().getText().matchAll(/^[ \t]*\.cpu[ \t]+(\w+)/gim)].map(m => m[1].toLowerCase()) : [];
+        const cpus = editorDirective('cpu');
         const fitting = ids.filter(id => product.machines[id].cpus.some(c => cpus.includes(c)));
         return fitting.length ? fitting : ids;
     }
@@ -245,7 +244,7 @@ function debuggerExtension(product) {
     // `info`, what the debugger knows of a C program (its `build` is {compiler,
     // makefile, target, variant}, cPrograms.js).
     async function withBuild(config) {
-        if (c && c.isC(config)) {
+        if (c.isC(config)) {
             const { program, info, defaults } = await c.build(config.build);
             return { configuration: { ...config, program: { after: 'call', ...defaults, ...config.program, ...program } }, sent() {}, info };
         }
@@ -276,23 +275,23 @@ function debuggerExtension(product) {
     }
 
     // The project's own preset for "Debug current file", if it has one:
-    // <name> with one of the machine's preset extensions next to the file,
-    // else debug.<that extension> in the file's .calcu/ (Create Debug
-    // Project writes it there), else in the workspace folder.
-    function projectPresetFor(file, machine) {
+    // <name>.<machine id> next to the file, else debug.<machine id> in the
+    // file's .calcu/ (Create Debug Project writes it there), else in the
+    // workspace folder.
+    function projectPresetFor(file, id) {
         const stem = file.slice(0, file.length - path.extname(file).length);
         const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file));
         const candidates = [
-            ...machine.presets.map(ext => stem + ext),
-            ...machine.presets.map(ext => path.join(path.dirname(file), '.calcu', 'debug' + ext)),
-            ...(folder ? machine.presets.map(ext => path.join(folder.uri.fsPath, 'debug' + ext)) : []),
+            `${stem}.${id}`,
+            path.join(path.dirname(file), '.calcu', `debug.${id}`),
+            ...(folder ? [path.join(folder.uri.fsPath, `debug.${id}`)] : []),
         ];
         return candidates.find(isFile);
     }
 
     // The preset for "Debug current file": the project's, else the bundled one.
-    function presetFor(file, machine) {
-        return projectPresetFor(file, machine) || path.join(extensionPath, 'presets', machine.preset);
+    function presetFor(file, id) {
+        return projectPresetFor(file, id) || path.join(extensionPath, 'presets', `debug-${id}.${id}`);
     }
 
     // The machine F5 debugs the file in the editor on without asking: of
@@ -302,7 +301,7 @@ function debuggerExtension(product) {
         const file = editorSource();
         if (!file) return undefined;
         const ids = editorMachineIds();
-        const own = ids.filter(id => projectPresetFor(file, product.machines[id]));
+        const own = ids.filter(id => projectPresetFor(file, id));
         return own.length === 1 ? own[0] : ids.length === 1 ? ids[0] : undefined;
     }
 
@@ -314,8 +313,7 @@ function debuggerExtension(product) {
 
     // Fills in a "Debug current file" configuration from the file in the editor.
     function currentFileConfiguration(config) {
-        const machine = product.machines[config.currentFile];
-        if (!machine)
+        if (!product.machines[config.currentFile])
             throw new Error(`"currentFile" is ${asQuotedList(Object.keys(product.machines))}, not "${config.currentFile}"`);
         if (editorC()) {
             if (config.currentFile !== product.c.machine)
@@ -324,7 +322,7 @@ function debuggerExtension(product) {
         }
         const file = editorFile('debug');
         const stem = file.slice(0, file.length - path.extname(file).length);
-        const preset = config.preset || presetFor(file, machine);
+        const preset = config.preset || presetFor(file, config.currentFile);
         if (hasDebugBlock(preset) && !config.program)
             return { ...config, build: { assembler: ASSEMBLER, file }, preset };
         // In memory: the resolver adds debugInfo after the build.
@@ -400,12 +398,12 @@ function debuggerExtension(product) {
             if (config.port === undefined) config.port = productSetting('port');
             config = withRomListings(config);
             try {
-                if (c && c.isC(config)) {
+                if (c.isC(config)) {
                     const target = await c.target(config.build);
                     if (!target) return undefined;
                     config = { ...config, build: { ...config.build, target } };
                     // The project's preset by the program's name, or debug.pc1600.
-                    if (!config.preset) config.preset = presetFor(path.join(path.dirname(config.build.makefile), `${target}.c`), product.machines[product.c.machine]);
+                    if (!config.preset) config.preset = presetFor(path.join(path.dirname(config.build.makefile), `${target}.c`), product.c.machine);
                 }
                 const built = await withBuild(config);
                 config = built.configuration;
@@ -432,7 +430,7 @@ function debuggerExtension(product) {
             const speaks = hello.dapVersion ? `speaks debug protocol ${hello.dapVersion}` : 'names no debug protocol version';
             vscode.window.showErrorMessage(`${title} ${hello.version} ${speaks}; this extension needs ${DAP_VERSION}. Update ${update === 'app' ? 'the app (https://calc-u.org)' : 'the Calc-U SDK'}.`);
             vscode.debug.stopDebugging(session);
-        } else if (product.presetFormat && hello.presetFormat !== product.presetFormat)
+        } else if (hello.presetFormat !== product.presetFormat)
             vscode.window.showWarningMessage(`${title} ${hello.version} reads presets of format ${hello.presetFormat}; the extension's presets and templates are format ${product.presetFormat}.`);
     }
     function watchHello(context) {
@@ -542,6 +540,18 @@ function debuggerExtension(product) {
             { dispose: () => timers.forEach(t => clearTimeout(t)) });
     }
 
+    // Step Into stops only outside the ROM's bank switching; this one stops in
+    // it too (the DAP's stepIn with verbose). Where a machine has no such code
+    // it is the same as Step Into.
+    function stepInVerbose() {
+        const session = activeCalcuSession();
+        if (!session) return;
+        const item = vscode.debug.activeStackItem;
+        const threadId = item && item.session === session && item.threadId ? item.threadId : 1;
+        session.customRequest('stepIn', { threadId, verbose: true })
+            .then(undefined, err => vscode.window.showErrorMessage(`Step Into (Verbose): ${err.message || err}`));
+    }
+
     // In a session: the cold boot there. Else one is started for it.
     async function debugRomReset() {
         const session = activeCalcuSession();
@@ -557,14 +567,14 @@ function debuggerExtension(product) {
         extensionPath = context.extensionPath;
         sdk.init(extensionPath);
         cuasm.activate(context);
-        if (c) c.activate(context);
-        if (product.minVersion) watchHello(context);
+        c.activate(context);
+        watchHello(context);
         watchEdits(context);
         context.subscriptions.push(
             vscode.debug.registerDebugAdapterDescriptorFactory(type, {
                 createDebugAdapterDescriptor(session) {
                     // resolveDebugConfigurationWithSubstitutedVariables filled in the port.
-                    return appAdapter.connect(session.configuration.port || product.port, withBuild, c && c.started(session.configuration.build));
+                    return appAdapter.connect(session.configuration.port, withBuild, c.started(session.configuration.build));
                 }
             }),
             vscode.debug.registerDebugConfigurationProvider(type, resolver),
@@ -579,11 +589,7 @@ function debuggerExtension(product) {
                     return new vscode.Task(task.definition, task.scope, task.name, type, t.execution, t.problemMatchers);
                 },
             }),
-            ...Object.entries(product.commands || {}).map(([name, run]) =>
-                vscode.commands.registerCommand(`${type}.${name}`, () => {
-                    const session = activeCalcuSession();
-                    if (session) run(session);
-                })),
+            vscode.commands.registerCommand(`${type}.stepInVerbose`, stepInVerbose),
             vscode.commands.registerCommand(`${type}.debugRomReset`, debugRomReset),
             vscode.commands.registerCommand(`${type}.createProject`, () => scaffold.createProject(product))
         );

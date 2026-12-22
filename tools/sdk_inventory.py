@@ -9,11 +9,20 @@ the finished source zip. Stdlib only.
 """
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parent.parent
-CUASM = SDK / "toolchain" / "bin" / "cuasm"
+BIN = SDK / "toolchain" / "bin"
 HEADER_CHARS = 3000    # where a listing's header says what it is
+
+
+def tool(name):
+    """The path of a program of install.sh's toolchain; ends the script when it is not there."""
+    p = BIN / name
+    if not p.exists():
+        sys.exit(f"{p} missing: run ./install.sh first")
+    return str(p)
 
 
 def header_md5(head):
@@ -22,15 +31,21 @@ def header_md5(head):
     return m.group(1) if m else None
 
 
-def covered_rom(line):
-    """(tag, MD5) when an include's header line names a ROM it covers, else None."""
-    m = re.match(r";\s+(\S+)\s+.*\bMD5 ([0-9a-f]{32})", line)
-    return (m.group(1), m.group(2)) if m else None
+def covered_roms(text):
+    """{tag: MD5} of the ROMs an include covers, as its header (its first comment lines) names them."""
+    roms = {}
+    for line in text.splitlines():
+        if not line.startswith(";"):
+            break
+        m = re.match(r";\s+(\S+)\s+.*\bMD5 ([0-9a-f]{32})", line)
+        if m:
+            roms[m.group(1)] = m.group(2)
+    return roms
 
 
 def built_in_includes():
     """The includes built into cuasm, as paths under machines/: pc1403/include/PC1403.inc."""
-    r = subprocess.run([str(CUASM), "include"], capture_output=True, text=True)
+    r = subprocess.run([tool("cuasm"), "include"], capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"cuasm include: {r.stderr.strip()}")
     found = re.findall(r"^(\S+)\s+(\S+\.inc)\b", r.stdout, re.M)
@@ -41,7 +56,6 @@ def built_in_includes():
 
 def missing(files, read):
     """What a set of files lacks, one message each. files: paths under machines/, with `/`; read(path): its bytes."""
-    files = set(files)
     listings = {}
     for f in sorted(files):
         if re.fullmatch(r"[^/]+/disasm/.*\.asm", f):
@@ -52,20 +66,13 @@ def missing(files, read):
         if inc not in files:
             problems.append(f"machines/{inc}: missing, cuasm has it built in")
             continue
-        roms = []
-        for line in read(inc).decode("latin-1").splitlines():
-            if not line.startswith(";"):
-                break
-            rom = covered_rom(line)
-            if rom:
-                roms.append(rom)
+        roms = covered_roms(read(inc).decode("latin-1"))
         if not roms:
             problems.append(f"machines/{inc}: its header names no ROM (no MD5 lines)")
-        problems += [f"machines/{inc}: no ROM listing for its {tag} (MD5 {md5})" for tag, md5 in roms if md5 not in listings]
+        problems += [f"machines/{inc}: no ROM listing for its {tag} (MD5 {md5})" for tag, md5 in roms.items() if md5 not in listings]
     return problems
 
 
 def files_under(machines):
     """The files under a machines/ folder, as missing() takes them."""
-    machines = Path(machines)
     return {p.relative_to(machines).as_posix() for p in machines.rglob("*") if p.is_file()}

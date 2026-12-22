@@ -4,26 +4,14 @@
 // and the starting points of "Create Debug Project…" (tools/check compares it
 // with the SDK's files); calcuDebug.js does the work; outdated.js offers to
 // delete the launch configurations of an older format.
-const vscode = require('vscode');
 const { debuggerExtension } = require('./calcuDebug');
 const outdated = require('./outdated');
 const { cuasmChecker } = require('./cuasmCheck');
 const { machines, targets } = require('./models.json');
 
-// Step Into stops only outside the ROM's bank switching; this one stops in
-// it too (the DAP's stepIn with verbose). Where a machine has no such code
-// it is the same as Step Into.
-function stepInVerbose(session) {
-    const item = vscode.debug.activeStackItem;
-    const threadId = item && item.session === session && item.threadId ? item.threadId : 1;
-    session.customRequest('stepIn', { threadId, verbose: true })
-        .then(undefined, err => vscode.window.showErrorMessage(`Step Into (Verbose): ${err.message || err}`));
-}
-
 const calcu1600 = debuggerExtension({
     type: 'c1600',
     title: 'Calc-U-1600',
-    port: 32168,
     minVersion: '1.1.0',
     presetFormat: 2,
     machines,
@@ -40,7 +28,6 @@ const calcu1600 = debuggerExtension({
     cuasm: cuasmChecker('c1600'),
     // C programs: SDCC and a Makefile on pc1600-sdk (cPrograms.js).
     c: { machine: 'pc1600' },
-    commands: { stepInVerbose },
     targets,
 });
 

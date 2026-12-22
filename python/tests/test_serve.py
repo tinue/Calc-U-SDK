@@ -57,7 +57,7 @@ def test_a_line_break_is_refused(harness):
 
 @pytest.fixture
 def nothing_installed(monkeypatch, tmp_path):
-    for name in ("CALCU", *APP_ENV.values()):
+    for name in ("CALCU", APP_ENV):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     monkeypatch.setattr("calcu_testkit.harness.installed_apps", lambda app: [tmp_path / "none" / app])

@@ -19,8 +19,8 @@
 //   checked as a main source of its own when it names a CPU or machine that
 //   cuasm has, so other assemblers' sources are left alone.
 // - Includes are found beside the including file, then in the SDK's include
-//   folder of each machine (machines/<m>/include/): a
-//   project needs no copy of PC1403.inc, and a copy beside the source wins.
+//   folder of each machine (machines/<m>/include/): a project needs no copy
+//   of PC1403.inc, and a copy beside the source wins.
 //   No other folder is searched: the emulators assemble a dropped source
 //   with its own folder and their built-in includes only, so a project keeps
 //   all its files in one folder.
@@ -195,8 +195,8 @@ function cuasmChecker(type) {
         return /\.asm$/i.test(p) && isOwnSource(doc.getText()) ? [p] : [];
     }
 
-    // Whether `text` names a CPU or machine cuasm has (false
-    // without the module: the build reports that).
+    // Whether `text` names a CPU or machine cuasm has (false without the
+    // module: the build reports that).
     function isOwnSource(text) {
         if (!CPU_OR_MACHINE.test(text)) return false;
         if (!ownSource) {

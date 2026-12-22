@@ -29,6 +29,7 @@ RUN and PRO, `shift`, `mode` to RSV; `run`, `pro` and `rsv` set it to that posit
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
@@ -37,18 +38,35 @@ from ..session import MachineError, Session, Slot
 __all__ = ["CPU", "Machine", "MachineError", "MODELS"]
 
 PRODUCT = "c1403"
-MODELS = ("PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1421", "PC-1261", "PC-1460")
-# The models that take a disk drive on the 11-pin port beside the printer, and those with module
-# slots for RAM cards (Calc-U docs/formats/preset.md).
-DRIVES = ("PC-1403H", "PC-1403", "PC-1360", "PC-1460")
-RAM_CARDS = {"PC-1360": 2, "PC-1460": 1}   # and how many slots
+
+
+@dataclass(frozen=True)
+class _Model:
+    """What differs between the models (Calc-U docs/formats/preset.md)."""
+    drive: bool = False      # takes a disk drive on the 11-pin port beside the printer
+    card_slots: int = 0      # module slots for RAM cards
+    cal_mode: bool = True    # starts in CAL mode, else in RUN mode
+
+
+_MODELS = {
+    "PC-1403H": _Model(drive=True),
+    "PC-1403": _Model(drive=True),
+    "PC-1401": _Model(),
+    "PC-1402": _Model(),
+    "PC-1360": _Model(drive=True, card_slots=2, cal_mode=False),
+    "PC-1421": _Model(),
+    "PC-1261": _Model(cal_mode=False),
+    "PC-1460": _Model(drive=True, card_slots=1),
+}
+MODELS = tuple(_MODELS)
 DEFAULT_CARD = "RAM card 32 KB"   # in slot 1: without a card they show only an asterisk
 PRINTERS = ("CE-126P",)
 DISK_DRIVES = ("CE-140F",)
 CPU = "SC61860"   # the debug target of peek, poke, registers, run_to: peek(CPU, "memory", ...)
 
 
-def _names(models: tuple[str, ...]) -> str:
+def _models_with(feature: str) -> str:
+    models = [name for name, model in _MODELS.items() if getattr(model, feature)]
     return " and ".join(filter(None, [", ".join(models[:-1]), models[-1]]))
 
 
@@ -70,17 +88,18 @@ class Machine(Session):
             raise MachineError(f"printer {printer}: none of {', '.join(PRINTERS)}")
         if disk_drive not in (None, *DISK_DRIVES):
             raise MachineError(f"disk_drive {disk_drive}: none of {', '.join(DISK_DRIVES)}")
-        if (disk_drive or host_drive) and model not in DRIVES:
-            raise MachineError(f"the {model} takes no disk drive; only the {_names(DRIVES)} do")
-        if (slot_1 or slot_2) and model not in RAM_CARDS:
-            raise MachineError(f"the {model} takes no RAM card; only the {_names(tuple(RAM_CARDS))} do")
-        if slot_2 and RAM_CARDS[model] < 2:
+        has = _MODELS[model]
+        if (disk_drive or host_drive) and not has.drive:
+            raise MachineError(f"the {model} takes no disk drive; only the {_models_with('drive')} do")
+        if (slot_1 or slot_2) and not has.card_slots:
+            raise MachineError(f"the {model} takes no RAM card; only the {_models_with('card_slots')} do")
+        if slot_2 and has.card_slots < 2:
             raise MachineError(f"the {model} has one slot for a RAM card: slot_1")
         self.model = model
         self.printer = printer
         self.disk_drive = disk_drive
         self.host_drive = host_drive
-        if model in RAM_CARDS and not slot_1:
+        if has.card_slots and not slot_1:
             slot_1 = DEFAULT_CARD
         self._slots = self._slot_lines({1: slot_1, 2: slot_2}, ".ramcard.yaml")
 
@@ -188,6 +207,6 @@ class Machine(Session):
         if any("CLEAR O.K." in row for row in self._send("display-text")["result"]["rows"]):
             self._send("key y")
             self._send("wait")
-        if self.model not in ("PC-1360", "PC-1261"):   # they start in RUN mode
-            self._send("key basic")   # from CAL mode to RUN mode
+        if _MODELS[self.model].cal_mode:
+            self._send("key basic")   # to RUN mode
             self._send("wait")

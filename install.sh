@@ -1,9 +1,9 @@
 #!/bin/sh
 # Sets up Calc-U-SDK on this computer. Re-run after pulling the SDK.
 #
-# 1. Reports the Calc-U app (Calc-U-1600) it finds, with its
-#    versions; it never downloads or installs one (https://calc-u.org). They
-#    are needed to debug, not to assemble. An installed app older than the
+# 1. Reports the Calc-U app (Calc-U-1600) it finds, with its version;
+#    it never downloads or installs it (https://calc-u.org). It is needed to
+#    debug, not to assemble. An installed app older than the
 #    extension's minVersion (extension.js) gets a warning, never more: the app
 #    debugged with may be a newer build started from elsewhere.
 # 2. Builds the assembler into toolchain/bin (git-ignored), from its pinned
@@ -70,11 +70,10 @@ trap 'rm -rf "$work"' EXIT
 need() { command -v "$1" >/dev/null 2>&1 || { echo "install.sh: $1 is needed" >&2; exit 1; }; }
 need curl; need git; need python3
 
-# ── The Calc-U apps (reported, never installed) ───────────────────────────
-# Where calcu_testkit's harness.py looks: $CALCU_APP_<n>, then the installed app.
-app_report() {
-    app=$1 var=$2
-    eval "given=\${$var:-}"
+# ── The Calc-U app (reported, never installed) ────────────────────────────
+# Where calcu_testkit's harness.py looks: $CALCU_APP_1600, then the installed app.
+if [ "$tools_only" = no ]; then
+    app=Calc-U-1600 given=${CALCU_APP_1600:-}
     found=""
     if [ -n "$given" ]; then
         [ -e "$given" ] && found=$given
@@ -94,13 +93,12 @@ app_report() {
     fi
     if [ -z "$found" ]; then
         echo "$app: not found; get it from https://calc-u.org (needed to debug, not to assemble)."
-        echo "  Installed elsewhere? $var names it, e.g. $var=~/Apps/$app.AppImage (the Testkit reads it too)."
+        echo "  Installed elsewhere? CALCU_APP_1600 names it, e.g. CALCU_APP_1600=~/Apps/$app.AppImage (the Testkit reads it too)."
     elif [ -f "$found/Contents/Info.plist" ]; then
         version=$(defaults read "$found/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?')
         echo "$app: $version, $found"
         # The oldest app the extension works with: its minVersion (extension.js).
-        min=$(awk -v t="title: '$app'" 'index($0, t) { on = 1 } on && /minVersion:/ { gsub(/[^0-9.]/, ""); print; exit }' \
-            "$here/vscode/calcu-debug/extension.js")
+        min=$(sed -n "s/^ *minVersion: '\([0-9.]*\)'.*/\1/p" "$here/vscode/calcu-debug/extension.js")
         if [ -n "$min" ] && [ "$version" != '?' ] && [ "$version" != "$min" ] &&
             [ "$(printf '%s\n%s\n' "$version" "$min" | sort -V | head -1)" = "$version" ]; then
             echo "  Warning: this installed copy is older than $min, the oldest the debugger extension works with."
@@ -110,9 +108,6 @@ app_report() {
     else
         echo "$app: $found"
     fi
-}
-if [ "$tools_only" = no ]; then
-    app_report Calc-U-1600 CALCU_APP_1600
 fi
 
 sha256() {

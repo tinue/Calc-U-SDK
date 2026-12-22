@@ -210,7 +210,7 @@ read and search, the Testkit and `install.sh`. You don't need it to debug.
    ./install.sh
    ```
 
-   `install.sh` reports the Calc-U apps it finds, puts `cuasm` into `toolchain/bin/`, packages the extension and
+   `install.sh` reports the Calc-U app it finds, puts `cuasm` into `toolchain/bin/`, packages the extension and
    installs it into VS Code ([install.sh](#39-installsh) has the details).
 4. Run **Developer: Reload Window** in VS Code.
 5. To have `cuasm` in every terminal, add this line to `~/.zshrc` or `~/.bashrc`:
@@ -1222,7 +1222,7 @@ To uninstall:
 ### 24 What the SDK contains
 
 ```text
-install.sh                  setup: reports the apps, builds cuasm, installs the extension
+install.sh                  setup: reports the app, builds cuasm, installs the extension
 toolchain/                  made by install.sh, not in git: bin/cuasm, wasm/, licenses/
 machines/pc1403/            PC-1403H and PC-1403, SC61860
   disasm/pc1403h/           the commented ROM: internal ROM and banks 08-0B

@@ -2,9 +2,10 @@
 // extension writes (the snippets, the dynamic ones) carries "sdkVersion":
 // the SDK version whose configuration format it is, CONFIG_VERSION. One
 // without it, of an older format, or of the type c1403 (the PC-14xx and the
-// PC-1360 before SDK 1.2.0, now c1600 too) no longer works: the extension offers to delete it and to create the project again. There
-// is no conversion. CONFIG_VERSION is raised only by a release that changes
-// the format.
+// PC-1360 before SDK 1.2.0, now c1600 too) no longer works: the extension
+// offers to delete it and to create the project again. There is no
+// conversion. CONFIG_VERSION is raised only by a release that changes the
+// format.
 const vscode = require('vscode');
 
 const CONFIG_VERSION = '0.9.0';

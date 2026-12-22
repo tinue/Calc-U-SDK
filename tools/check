@@ -48,13 +48,12 @@ import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import sdk_inventory  # noqa: E402
-from sdk_inventory import header_md5  # noqa: E402
+import sdk_inventory  # noqa: E402  (beside this file)
+from sdk_inventory import header_md5, tool  # noqa: E402
 
 SDK = Path(__file__).resolve().parent.parent
-BIN = SDK / "toolchain" / "bin"
 MACHINES = SDK / "machines"
+EXTENSION = SDK / "vscode" / "calcu-debug"
 
 failures = []
 
@@ -62,13 +61,6 @@ failures = []
 def fail(msg):
     failures.append(msg)
     print("FAIL", msg)
-
-
-def tool(name):
-    p = BIN / name
-    if not p.exists():
-        sys.exit(f"{p} missing: run ./install.sh first")
-    return str(p)
 
 
 # ── Assembling ───────────────────────────────────────────────────────────
@@ -103,6 +95,16 @@ def rom_sources():
     return sorted(MACHINES.glob("*/disasm/**/*.asm"))
 
 
+def listings_by_md5():
+    """{the MD5 its header names: the ROM source}; of several with one MD5 the first."""
+    found = {}
+    for src in rom_sources():
+        md5 = header_md5(header(src))
+        if md5:
+            found.setdefault(md5, src)
+    return found
+
+
 def module_fixtures():
     """(source, its machine's include folder) of each tools/fixtures/modules/<machine>-*.asm."""
     return [(src, MACHINES / src.name.split("-")[0] / "include")
@@ -116,23 +118,27 @@ ROM_REPOSITORIES = ("PC-1403-ROM", "PC-1500-ROM", "PC-1600-ROM")
 
 def check_models():
     """The extension's tables (models.json) against machines/, its presets and its package.json."""
-    ext = SDK / "vscode" / "calcu-debug"
-    tables = json.loads((ext / "models.json").read_text(encoding="utf-8"))
+    tables = json.loads((EXTENSION / "models.json").read_text(encoding="utf-8"))
     models, targets = tables["machines"], tables["targets"]
     problems = []
     simple = {t["machine"] for t in targets if t["id"].endswith("-program") and not t.get("c")}
     for name, m in models.items():
         folder = MACHINES / m["sdk"]
         problems += [f"{name}: no {what}" for what, there in {
-            f"preset presets/{m['preset']}": (ext / "presets" / m["preset"]).is_file(),
+            f"preset presets/debug-{name}.{name}": (EXTENSION / "presets" / f"debug-{name}.{name}").is_file(),
             f"include in machines/{m['sdk']}/include/": any(folder.glob("include/*.inc")),
             f"ROM listing in machines/{m['sdk']}/disasm/": any(folder.glob("disasm/**/*.asm")),
             f"simple program among the targets for machines/{m['sdk']}/": m["sdk"] in simple,
         }.items() if not there]
-    contributes = json.loads((ext / "package.json").read_text(encoding="utf-8"))["contributes"]
-    offered = contributes["debuggers"][0]["configurationAttributes"]["attach"]["properties"]["currentFile"]["enum"]
+    contributes = json.loads((EXTENSION / "package.json").read_text(encoding="utf-8"))["contributes"]
+    debugger = contributes["debuggers"][0]
+    offered = debugger["configurationAttributes"]["attach"]["properties"]["currentFile"]["enum"]
     if offered != list(models):
         problems.append(f"package.json's currentFile offers {', '.join(offered)}")
+    labels, ids = ",".join(m["label"] for m in models.values()), ",".join(models)
+    for body in (s["body"] for s in debugger["configurationSnippets"] if "currentFile" in s["body"]):
+        if f"${{1|{labels}|}}" not in body["name"] or body["currentFile"] != f"${{2|{ids}|}}":
+            problems.append(f"package.json's snippet offers {body['name']}, {body['currentFile']}")
     here = {f"{p.parent.parent.name}/{p.name}" for p in MACHINES.glob("*/templates/*") if p.is_dir()}
     named = {f"{t['machine']}/{t['id']}" for t in targets}
     problems += [f"target {t}: no such template" for t in sorted(named - here)]
@@ -152,7 +158,7 @@ def check_bundle(dumps):
               "none missing")
     check_models()
 
-    listed = {header_md5(header(src)) for src in rom_sources()}
+    listed = listings_by_md5()
     roots = dump_roots(dumps)
     for repo in ROM_REPOSITORIES:
         folder = next((r / repo / "dumps" for r in roots if (r / repo / "dumps").is_dir()), None)
@@ -267,8 +273,7 @@ def check_templates():
 
 
 def check_snippet_versions():
-    ext = SDK / "vscode" / "calcu-debug"
-    version = re.search(r"CONFIG_VERSION = '([^']+)'", (ext / "outdated.js").read_text()).group(1)
+    version = re.search(r"CONFIG_VERSION = '([^']+)'", (EXTENSION / "outdated.js").read_text()).group(1)
 
     def found(v):
         if isinstance(v, dict):
@@ -277,7 +282,7 @@ def check_snippet_versions():
         elif isinstance(v, list):
             yield from (y for x in v for y in found(x))
 
-    versions = list(found(json.loads((ext / "package.json").read_text())))
+    versions = list(found(json.loads((EXTENSION / "package.json").read_text())))
     wrong = sorted({v for v in versions if v != version})
     if wrong:
         fail(f"vscode/calcu-debug/package.json: sdkVersion {', '.join(wrong)} in its snippets, CONFIG_VERSION is {version}")
@@ -312,7 +317,7 @@ def check_wasm():
         fail(grammar.stderr.strip())
     else:
         print(grammar.stdout.strip())
-    core = SDK / "vscode" / "calcu-debug" / "cuasm.js"
+    core = EXTENSION / "cuasm.js"
     cases = []
     for tdir in sorted(MACHINES.glob("*/templates/*")):
         machine = tdir.parent.parent.name
@@ -398,15 +403,13 @@ def source_symbols(path: Path):
 
 def parse_include(path: Path):
     """(names [(name, value, tag, section, alias)], covered {tag: md5}, all_mode); alias (slot, bank address)."""
-    names, covered, header, section = [], {}, [], ""
+    text = path.read_text(encoding="latin-1")
+    names, covered, header, section = [], sdk_inventory.covered_roms(text), [], ""
     in_header = True
-    for line in path.read_text(encoding="latin-1").splitlines():
+    for line in text.splitlines():
         if line.startswith(";"):
             if in_header:
                 header.append(line)
-                rom = sdk_inventory.covered_rom(line)
-                if rom:
-                    covered[rom[0]] = rom[1]
             else:
                 section = line
             continue
@@ -449,11 +452,7 @@ def check_builtin_includes():
 
 def check_includes():
     check_builtin_includes()
-    by_md5 = {}
-    for src in rom_sources():
-        md5 = header_md5(header(src))
-        if md5:
-            by_md5.setdefault(md5, src)
+    by_md5 = listings_by_md5()
     sym_cache = {}
     for inc in sorted(MACHINES.glob("*/include/*.inc")):
         rel = inc.relative_to(SDK)
