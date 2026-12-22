@@ -734,7 +734,8 @@ calcu_testkit.pc1403.Machine(workdir, model="PC-1403H", printer=None, disk_drive
 An option the model doesn't take raises `MachineError` when the machine is made. A fresh machine is built cold, with
 the question whether to clear the memory (PC-1403H, PC-1403, PC-1460) or the RAM card (PC-1360) answered with `Y`, then
 switched to RUN mode, `>` on the screen. BASIC lines go in in PRO mode: `key("basic")`, on the PC-1360 `key("mode")`,
-switches between RUN and PRO; on the PC-1261 `key("pro")` and `key("run")` set the slide switch. To calculate, type the expression:
+switches between RUN and PRO; on the PC-1261 it is `key("mode")` too, or `key("pro")` and
+`key("run")` for one of them. To calculate, type the expression:
 `type("6*7").lcd[0].strip()` is `"42."`.
 
 | Step or read | Does |
@@ -766,8 +767,8 @@ The PC-1421 has its financial keys in place of the function keys: `pct`, `pmt`, 
 `cfi`, `acc`, `p1p2`, `amrt`, `comp`, `mar`, `sel`, `cst`. The PC-1360 has letters, digits, `enter`, `spc`, `shift`,
 `def`, `sml`, `mode`, `cls`, `brk`, `ins`, `del`, the cursor keys, `plus`, `minus`, `mul`, `div`, `eq`, `dot`, `comma`,
 `colon`, `semicolon`, `lpar` and `rpar`. The PC-1460 has the PC-1403's keys. The PC-1261 has letters, digits, `enter`,
-`spc`, `shift`, `def`, `cce`, `brk`, the cursor keys, `plus`, `minus`, `mul`, `div`, `eq`, `dot`, and the positions of its
-slide switch, `run`, `pro` and `rsv`; `type()` presses SHIFT for its other signs.
+`spc`, `shift`, `def`, `cce`, `brk`, the cursor keys, `plus`, `minus`, `mul`, `div`, `eq`, `dot`, and for its slide
+switch `mode` (RUN and PRO in turn; `key("shift mode")`: RSV) or a position, `run`, `pro` and `rsv`; `type()` presses SHIFT for its other signs.
 
 **BASIC on the PC-1261 and the PC-1460.** Calc-U cannot tokenize it yet, so `listing()`, `save_basic()`, and
 `load_basic()` of a listing or a tape image raise `MachineError`. The machine's own ROM does the work: type the program,

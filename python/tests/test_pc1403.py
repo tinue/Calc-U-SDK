@@ -124,6 +124,13 @@ def test_the_rom_tokenizes_where_calc_u_cannot(tmp_path, model, pro, run):
     assert "42." in [row.strip() for row in loaded.type("RUN 20").lcd]
 
 
+def test_pc1261_mode_moves_the_slide_switch(tmp_path):
+    machine = Machine(tmp_path, model="PC-1261")
+    assert "PRO" in machine.key("mode").indicators
+    assert "RUN" in machine.key("mode").indicators
+    assert "RSV" in machine.key("shift mode").indicators
+
+
 def test_ram_card_goes_from_one_pc1460_to_the_next(tmp_path):
     first = Machine(tmp_path / "a", model="PC-1460", slot_1="RAM card 8 KB", host_drive=tmp_path / "x")
     first.key("basic").type("10 PRINT 5").key("basic").type('SAVE "X:P.BAS"').not_expect("ERROR").run()
