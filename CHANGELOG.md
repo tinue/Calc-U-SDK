@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.3.0] - work in progress
+
 ## [1.2.0] - 2026-12-22
 
 - **PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360:** Calc-U-1600 1.1.0 runs them; Calc-U-1403 is no longer used.
