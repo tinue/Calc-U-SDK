@@ -1,4 +1,4 @@
-"""The PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261 and PC-1460 as a pytest test machine,
+"""The PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460 and PC-1350 as a pytest test machine,
 on Calc-U-1600's harness (calcu_testkit.session). The user guide is docs/testkit/manual.md of Calc-U-SDK.
 
     machine = Machine(tmp_path, model="PC-1403H", printer="CE-126P")
@@ -8,7 +8,7 @@ on Calc-U-1600's harness (calcu_testkit.session). The user guide is docs/testkit
 Every machine starts the same way: built cold from a preset of its model and peripherals,
 the question whether to clear the memory (PC-1403H, PC-1403, PC-1460) or the RAM card (PC-1360) answered
 with Y, then BASIC: RUN mode, `>` on the display. Steps collect until a result is read (`lcd`, `listing()`, `paper()`,
-`run()`, `peek()`, ...); then they run on one live machine. The PC-1421, PC-1261 and PC-1460 run in
+`run()`, `peek()`, ...); then they run on one live machine. The PC-1421, PC-1261, PC-1460 and PC-1350 run in
 the harness only (no app shows them).
 
 Calc-U cannot tokenize the BASIC of the PC-1261 and the PC-1460 yet: their ROM does it. Type the
@@ -21,7 +21,7 @@ Sc61860Keyboard.cpp): letters and digits, `enter`, `spc`, `shift`, `def`, `sml`,
 `cce`, `brk` (ON/BRK), `up`, `down`, `left`, `right`, `plus`, `minus`, `mul`, `div`, `eq`, `dot`,
 `comma`, `sign`, `lpar`, `rpar`, `xm`, `rm`, `mplus`, `fse`, `stat`, `recip`, `hyp`, `sin`, `cos`,
 `tan`, `hex`, `deg`, `ln`, `log`, `exp`, `pow`, `sqrt`, `sq`; on the PC-1421 its financial keys
-in place of the function keys. The PC-1360 has `mode` (RUN and PRO) in place of `basic` and `cal`,
+in place of the function keys. The PC-1360 and PC-1350 have `mode` (RUN and PRO) in place of `basic` and `cal`,
 and `cls`, `ins`, `del`, `colon`, `semicolon`; none of the function keys. The PC-1460 has the
 PC-1403's keys. The PC-1261 has a slide switch in place of `basic` and `cal`: `mode` moves it between
 RUN and PRO, `shift`, `mode` to RSV; `run`, `pro` and `rsv` set it to that position; its brackets, comma, colon and semicolon are shifted (type() presses SHIFT).
@@ -45,6 +45,7 @@ class _Model:
     """What differs between the models (Calc-U docs/formats/preset.md)."""
     drive: bool = False      # takes a disk drive on the 11-pin port beside the printer
     card_slots: int = 0      # module slots for RAM cards
+    needs_card: bool = True  # shows only an asterisk without one (where it has slots)
     cal_mode: bool = True    # starts in CAL mode, else in RUN mode
 
 
@@ -57,9 +58,10 @@ _MODELS = {
     "PC-1421": _Model(),
     "PC-1261": _Model(cal_mode=False),
     "PC-1460": _Model(drive=True, card_slots=1),
+    "PC-1350": _Model(card_slots=1, needs_card=False, cal_mode=False),
 }
 MODELS = tuple(_MODELS)
-DEFAULT_CARD = "RAM card 32 KB"   # in slot 1: without a card they show only an asterisk
+DEFAULT_CARD = "RAM card 32 KB"   # in slot 1 of a model that needs a card
 PRINTERS = ("CE-126P",)
 DISK_DRIVES = ("CE-140F",)
 CPU = "SC61860"   # the debug target of peek, poke, registers, run_to: peek(CPU, "memory", ...)
@@ -75,12 +77,13 @@ class Machine(Session):
                  disk_drive: Optional[str] = None, host_drive=None, slot_1: Slot = None,
                  slot_2: Slot = None, project=None, paths=None):
         """model: PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, or, in the harness only, PC-1421,
-        PC-1261 or PC-1460.
+        PC-1261, PC-1460 or PC-1350.
         printer: CE-126P, with its cassette recorder. disk_drive: CE-140F, drives X: and Y:
         (PC-1403H, PC-1403, PC-1360, PC-1460). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
-        the disk_drive (the same models). slot_1, slot_2: the RAM cards of the PC-1360, slot_1 the PC-1460's: a fresh one by
-        name (`RAM card 8 KB`; 2, 4, 8, 16 or 32 KB) or a card file: a Path, or a str ending in
-        .ramcard.yaml or holding a /; without slot_1, a fresh 32 KB card is in slot 1. project, paths: see Session.path()."""
+        the disk_drive (the same models). slot_1, slot_2: the RAM cards of the PC-1360, slot_1 the PC-1460's and PC-1350's: a fresh one by
+        name (`RAM card 8 KB`; 2, 4, 8, 16 or 32 KB; the PC-1350 takes 8 and 16 KB) or a card file: a Path, or a str ending in
+        .ramcard.yaml or holding a /; without slot_1, a fresh 32 KB card is in slot 1,
+        on the PC-1350 none. project, paths: see Session.path()."""
         super().__init__(workdir, PRODUCT, project, paths)
         if model not in MODELS:
             raise MachineError(f"model {model}: none of {', '.join(MODELS)}")
@@ -99,7 +102,7 @@ class Machine(Session):
         self.printer = printer
         self.disk_drive = disk_drive
         self.host_drive = host_drive
-        if has.card_slots and not slot_1:
+        if has.card_slots and has.needs_card and not slot_1:
             slot_1 = DEFAULT_CARD
         self._slots = self._slot_lines({1: slot_1, 2: slot_2}, ".ramcard.yaml")
 
@@ -187,7 +190,7 @@ class Machine(Session):
         return self._save("cassette", "cassette.cassette.yaml")
 
     def card_file(self, slot: int = 1) -> Path:
-        """The PC-1360's or PC-1460's RAM card in a slot as it is now, saved as $work/slot-<n>.ramcard.yaml;
+        """The PC-1360's, PC-1460's or PC-1350's RAM card in a slot as it is now, saved as $work/slot-<n>.ramcard.yaml;
         returns its path, for another machine's slot_1 or slot_2."""
         return self._save(f"slot-{slot}", f"slot-{slot}.ramcard.yaml")
 

@@ -1241,6 +1241,10 @@ machines/pc1460/            PC-1460, SC61860; only the test kit runs it
 machines/pc1261/            PC-1261 (PC-1260, PC-1262), SC61860; only the test kit runs it
   disasm/pc1261/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1261.inc
+machines/pc1350/            PC-1350, SC61860; only the test kit runs it
+  disasm/pc1350/            the commented ROM, version 1: internal ROM and BASIC ROM
+  disasm/pc1350v0/          the BASIC ROM of version 0
+  include/                  PC1350.inc
 machines/pc1360/            PC-1360, SC61860
   disasm/pc1360/            the commented ROM, version 5: internal ROM and banks 0-7
   disasm/pc1360v2/          version 2: the banks that differ (its internal ROM and bank 6 are version 5's)
@@ -1289,7 +1293,7 @@ own:
 - **PC-1600:** no CE-1600P and no memory modules, `NEW0`, RUN mode. The modules `.mem1` and `.mem2` name are plugged
   in.
 
-The PC-1421, PC-1460, PC-1261, PC-1260 and PC-1262 have `.machine` names (`pc1421`, `pc1460`, …), and the editor checks
+The PC-1421, PC-1460, PC-1350, PC-1261, PC-1260 and PC-1262 have `.machine` names (`pc1421`, `pc1460`, …), and the editor checks
 their sources, but they have no debug target: the app doesn't show them. F5 on such a source says that Calc-U-1600
 debugs it on the models of the table.
 
@@ -1594,7 +1598,7 @@ All of them are in the SDK's `machines/<machine>/include/` and built into cuasm.
 | `PC1403.inc` | the PC-1403H: ROM routines (banked ones through their far-call slots), system RAM, the CPU's internal RAM |
 | `PC1401.inc`, `PC1421.inc` | the PC-1401/1402 and the PC-1421: ROM routines of the internal and the BASIC ROM, system RAM, display RAM, the CPU's internal RAM |
 | `PC1360.inc` | the PC-1360, both ROM versions: ROM routines (banked ones through their slots and stubs), display RAM, gate array, system RAM, the CPU's internal RAM |
-| `PC1460.inc`, `PC1261.inc` | the PC-1460, and the PC-1261 with the PC-1260 and PC-1262: ROM routines, system RAM, display RAM, the CPU's internal RAM |
+| `PC1460.inc`, `PC1350.inc`, `PC1261.inc` | the PC-1460, the PC-1350 with ROM version 1, and the PC-1261 with the PC-1260 and PC-1262: ROM routines, system RAM, display RAM, the CPU's internal RAM |
 | `PC1500.inc` | the PC-1500 and PC-1500A names that are the same in the ROM revisions A01, A03 and A04 |
 | `PC1500-A01.inc`, `-A03.inc`, `-A04.inc` | all names of one ROM revision |
 | `CE150.inc`, `CE158.inc` | the printer/plotter, and the RS-232C and parallel interface |
@@ -1622,6 +1626,7 @@ them to every session:
 | PC-1421 | `pc1421/disasm/pc1421/`: internal ROM and BASIC ROM |
 | PC-1261 | `pc1261/disasm/pc1261/`: internal ROM and BASIC ROM |
 | PC-1460 | `pc1460/disasm/pc1460/`: internal ROM, banks 00 to 03 |
+| PC-1350 | `pc1350/disasm/`: version 1 in `pc1350`, the BASIC ROM of version 0 in `pc1350v0` |
 | PC-1360 | `pc1360/disasm/`: version 5 in `pc1360`, the banks that differ in version 2 in `pc1360v2` |
 | PC-1500, PC-1500A | `pc1500/disasm/`: ROM revisions `a01`, `a03`, `a04`; the `ce150` and `ce158` |
 | PC-1600 | `pc1600/disasm/`: the `new` and `old` ROM, the `ce1600p` |
