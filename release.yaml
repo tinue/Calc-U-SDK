@@ -43,6 +43,7 @@ pins:
     files:
       - install.sh
       - machines/pc1261/include
+      - machines/pc1350/include
       - machines/pc1360/include
       - machines/pc1401/include
       - machines/pc1403/include

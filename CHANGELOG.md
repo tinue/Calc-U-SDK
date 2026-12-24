@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.0] - 2026-12-24
+
+- **PC-1350:** its commented ROMs, versions 1 and 0 (`machines/pc1350/disasm/`); its include `PC1350.inc` comes with cuasm 1.3.0.
+- **Testkit, PC-1350:** runs in the harness, listings included. It needs Calc-U-1600 1.2.0.
+
 ## [1.2.0] - 2026-12-22
 
 - **PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360:** Calc-U-1600 1.1.0 runs them; Calc-U-1403 is no longer used.

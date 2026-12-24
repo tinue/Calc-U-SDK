@@ -2,20 +2,20 @@
 ; Image: PC-1403-ROM/dumps/pc1360v2/b7-1360.rom  (16384 bytes at 4000), MD5 31c9dd3b5f2bebd75aab95659f2f329f
 ; Assembler: cuasm (Calc-U-Asm): cuasm <file>
         .cpu     sc61860
-X0139            = 0x0139
-X0281            = 0x0281
-X034C            = 0x034C
-X1108            = 0x1108
-X1118            = 0x1118
-X111E            = 0x111E
-X1124            = 0x1124
-X112A            = 0x112A
-X112F            = 0x112F
-X1283            = 0x1283
-X13CA            = 0x13CA
-X17CD            = 0x17CD
-X18F6            = 0x18F6
-X19FD            = 0x19FD
+OFF_KEY_TEST     = 0x0139   ; in PC1360V2-CPU
+JIS_TO_SJIS      = 0x0281   ; in PC1360V2-CPU
+BCD2_TO_BIN      = 0x034C   ; in PC1360V2-CPU
+LD_Y_BA          = 0x1108   ; in PC1360V2-CPU
+LDY_BA_INC       = 0x1118   ; in PC1360V2-CPU
+LD_X_BA1         = 0x111E   ; in PC1360V2-CPU
+LD_Y_BA1         = 0x1124   ; in PC1360V2-CPU
+LD_Y_X           = 0x112A   ; in PC1360V2-CPU
+LD_X_Y           = 0x112F   ; in PC1360V2-CPU
+BANKCALL         = 0x1283   ; in PC1360V2-CPU
+SET_CTRL         = 0x13CA   ; in PC1360V2-CPU
+IS_SJIS_LEAD     = 0x17CD   ; in PC1360V2-CPU
+PORTS_RESET      = 0x18F6   ; in PC1360V2-CPU
+MARK_SLEEP       = 0x19FD   ; in PC1360V2-CPU
 KEY_FLAGS        = 0x287C
 WAIT_TIME        = 0x287E
 KEY_REPEAT       = 0x2A3C
@@ -137,7 +137,7 @@ FAR_LINE_SET_CHAR:
 ;------------------------------------------------------------------------------
 FAR_B7_B0:
 	liq   0x70                    ; 4028  1370       return bank 7, target bank 0
-	jp    X1283                   ; 402A  791283
+	jp    BANKCALL                ; 402A  791283
 
 
 
@@ -220,7 +220,7 @@ FAR_TEXT_DRAW:
 ;------------------------------------------------------------------------------
 FAR_B7_B1:
 	liq   0x71                    ; 404B  1371       return bank 7, target bank 1
-	jp    X1283                   ; 404D  791283
+	jp    BANKCALL                ; 404D  791283
 
 
 
@@ -249,7 +249,7 @@ FAR_JIS_TO_ANK:
 ;------------------------------------------------------------------------------
 FAR_B7_B5:
 	liq   0x75                    ; 4056  1375       return bank 7, target bank 5
-	jp    X1283                   ; 4058  791283
+	jp    BANKCALL                ; 4058  791283
 
 
 
@@ -259,7 +259,7 @@ FAR_B7_B5:
 FAR_KD_ENTRY:
 	lij   0x01                    ; 405B  0101
 	liq   0x76                    ; 405D  1376       return bank 7, target bank 6
-	jp    X1283                   ; 405F  791283
+	jp    BANKCALL                ; 405F  791283
 
 
 
@@ -372,7 +372,7 @@ KANA_INPUT:
 	lib   0xFD                    ; 40F5  03FD
 	lidp  0xFF0A                  ; 40F7  10FF0A
 	ldd                           ; 40FA  57
-	cal   X1118                   ; 40FB  F118       Y := (FF0A) + 1
+	cal   LDY_BA_INC              ; 40FB  F118       Y := (FF0A) + 1
 	jrm   .store_char             ; 40FD  2D2B
 
 ; A kana for the letters before: N for M or N, small TSU for a doubled consonant. It takes the place of the
@@ -387,7 +387,7 @@ KANA_INPUT:
 	std                           ; 4109  52
 	deca                          ; 410A  43
 	lib   0xFD                    ; 410B  03FD
-	cal   X1124                   ; 410D  F124       Y := old (FF0A) - 1
+	cal   LD_Y_BA1                ; 410D  F124       Y := old (FF0A) - 1
 	lp    0x08                    ; 410F  88         store the kana
 	ldm                           ; 4110  59
 	iys                           ; 4111  26
@@ -414,7 +414,7 @@ KANA_INPUT:
 	jrnzm .put_char               ; 412E  2957       no, a second byte: just the mark
 .test_before:
 	lib   0xFD                    ; 4130  03FD
-	cal   X111E                   ; 4132  F11E       X := place before the cursor - 1
+	cal   LD_X_BA1                ; 4132  F11E       X := place before the cursor - 1
 	ixl                           ; 4134  24
 	cpia  0xDE                    ; 4135  67DE       voice mark (DE) there?
 	jrzp  .to_half_voiced         ; 4137  3810       yes: DF
@@ -468,7 +468,7 @@ KANA_INPUT:
 	lidp  0xFF0A                  ; 4177  10FF0A
 	ldd                           ; 417A  57
 	lib   0xFD                    ; 417B  03FD
-	cal   X1124                   ; 417D  F124       Y := (FF0A) - 1
+	cal   LD_Y_BA1                ; 417D  F124       Y := (FF0A) - 1
 	pop                           ; 417F  5B
 	exab                          ; 4180  DA         B := number of kana
 	lp    0x0B                    ; 4181  8B
@@ -569,8 +569,8 @@ SET_START_ROW_B7:
 LINE_INS_PLACE:
 	lib   0xFD                    ; 41D8  03FD
 	lia   0x6F                    ; 41DA  026F
-	cal   X1108                   ; 41DC  F108       Y := FD6F
-	cal   X112F                   ; 41DE  F12F
+	cal   LD_Y_BA                 ; 41DC  F108       Y := FD6F
+	cal   LD_X_Y                  ; 41DE  F12F
 	dx                            ; 41E0  05         X := FD6E
 	lidp  0xFD16                  ; 41E1  10FD16
 	ldd                           ; 41E4  57
@@ -607,8 +607,8 @@ LINE_DEL_BEFORE:
 	deca                          ; 41FF  43
 	std                           ; 4200  52
 	inca                          ; 4201  42
-	cal   X111E                   ; 4202  F11E       X := cursor - 1
-	cal   X112A                   ; 4204  F12A       Y := cursor - 2
+	cal   LD_X_BA1                ; 4202  F11E       X := cursor - 1
+	cal   LD_Y_X                  ; 4204  F12A       Y := cursor - 2
 	dy                            ; 4206  07
 	lp    0x03                    ; 4207  83
 	lib   0x6F                    ; 4208  036F
@@ -2180,7 +2180,7 @@ JIS_TO_LINE:
 	lp    0x04                    ; 4F75  84
 	liq   0x02                    ; 4F76  1302
 	mvb                           ; 4F78  0A         X := the code
-	cal   X0281                   ; 4F79  E281       CPU:JIS_TO_SJIS: (05) first, (04) second
+	cal   JIS_TO_SJIS             ; 4F79  E281       CPU:JIS_TO_SJIS: (05) first, (04) second
 	lp    0x07                    ; 4F7B  87
 	lia   0xFD                    ; 4F7C  02FD
 	exam                          ; 4F7E  DB
@@ -4147,7 +4147,7 @@ KUTEN_BCD_TO_JIS:
 	jrncp .wrong                  ; 570F  2A0E
 	incp                          ; 5711  50
 	loop  .next_byte              ; 5712  2F11
-	cal   X034C                   ; 5714  E34C       BCD2_TO_BIN: both bytes binary
+	cal   BCD2_TO_BIN             ; 5714  E34C       BCD2_TO_BIN: both bytes binary
 	lp    0x04                    ; 5716  84
 	adim  0x20                    ; 5717  7020       cell + 20
 	incp                          ; 5719  50
@@ -4774,7 +4774,7 @@ LINE_CUT_HALF:
 	lidp  0xFF04                  ; 59DD  10FF04     DP := FF04 (v5: patch with an end test)
 	tsid  0x40                    ; 59E0  D640       b6: second byte of a character?
 	jrnzp .char_done              ; 59E2  280C       yes
-	cal   X17CD                   ; 59E4  F7CD       IS_SJIS_LEAD: first byte of a character?
+	cal   IS_SJIS_LEAD            ; 59E4  F7CD       IS_SJIS_LEAD: first byte of a character?
 	jrncp .char_done              ; 59E6  2A08       no
 	lidp  0xFF04                  ; 59E8  10FF04
 	orid  0x40                    ; 59EB  D540       b6 := 1: the second byte follows
@@ -7429,22 +7429,22 @@ SELFTEST:
 	jpz   ST_KROM_RAM             ; 66B7  7E7585
 	cpia  0x02                    ; 66BA  6702       key 6: 15-pin connector test
 	jpz   ST_15PIN                ; 66BC  7E7DA0
-	cal   X0139                   ; 66BF  E139       CPU:OFF_KEY_TEST, Z: OFF key not pressed
+	cal   OFF_KEY_TEST            ; 66BF  E139       CPU:OFF_KEY_TEST, Z: OFF key not pressed
 	jpz   .menu_keys              ; 66C1  7E6686
 
 ; OFF key: switch off; the loop runs on as long as the CPU has power.
 .power_off:
-	cal   X19FD                   ; 66C4  F9FD       sleep mark A5 in floatZ
+	cal   MARK_SLEEP              ; 66C4  F9FD       sleep mark A5 in floatZ
 	lia   0x00                    ; 66C6  0200
 	lidp  PORT_U                  ; 66C8  103800
 	std                           ; 66CB  52
 	lidp  PORT_L                  ; 66CC  103A00
 	std                           ; 66CF  52
-	cal   X18F6                   ; 66D0  F8F6       PORTS_RESET: tone, pins and strobes off
+	cal   PORTS_RESET             ; 66D0  F8F6       PORTS_RESET: tone, pins and strobes off
 	lia   0x08                    ; 66D2  0208       control port 08: power off
-	cal   X13CA                   ; 66D4  F3CA
+	cal   SET_CTRL                ; 66D4  F3CA
 	lia   0x08                    ; 66D6  0208
-	cal   X13CA                   ; 66D8  F3CA
+	cal   SET_CTRL                ; 66D8  F3CA
 	jp    .power_off              ; 66DA  7966C4
 
 

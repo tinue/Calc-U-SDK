@@ -1,4 +1,4 @@
-"""Tests of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261 and PC-1460 machine."""
+"""Tests of the SC61860 machines (calcu_testkit.pc1403)."""
 
 import pytest
 
@@ -17,7 +17,8 @@ def with_program(machine: Machine) -> Machine:
 @pytest.mark.parametrize("model", MODELS)
 def test_every_model_starts_in_run_mode(tmp_path, model):
     machine = Machine(tmp_path, model=model)
-    assert machine.lcd == {"PC-1360": ["RUN MODE", ">", "", ""], "PC-1261": [">", ""]}.get(model, [">"])
+    four_lines = ["RUN MODE", ">", "", ""]
+    assert machine.lcd == {"PC-1360": four_lines, "PC-1350": four_lines, "PC-1261": [">", ""]}.get(model, [">"])
     assert "RUN" in machine.indicators
     assert machine.about()["model"] == model
     assert "42." in [row.strip() for row in machine.type("6*7").lcd]
@@ -43,9 +44,9 @@ def test_save_basic_and_load_basic(tmp_path):
 
 
 def test_load_basic_takes_the_bundled_examples(tmp_path):
-    machine = Machine(tmp_path).load_basic("$c1403/examples/printer/calendar.bas")
+    machine = Machine(tmp_path).load_basic("$c1403/examples/pc1403/printer/calendar.bas")
     assert machine.listing()[0].split()[0].isdigit()
-    assert machine.path("$examples/printer/calendar.bas") == machine.path("$c1403/examples/printer/calendar.bas")
+    assert machine.path("$examples/pc1403/printer/calendar.bas") == machine.path("$c1403/examples/pc1403/printer/calendar.bas")
 
 
 def test_host_drive_is_x_alone_and_y_beside_the_ce140f(tmp_path):
@@ -139,11 +140,17 @@ def test_ram_card_goes_from_one_pc1460_to_the_next(tmp_path):
     assert stored_program(second) == stored_program(first)
 
 
-def test_ram_card_goes_from_one_pc1360_to_the_next(tmp_path):
-    first = Machine(tmp_path / "a", model="PC-1360", slot_1="RAM card 8 KB")
+def test_pc1350_runs_without_a_card(tmp_path):
+    machine = Machine(tmp_path, model="PC-1350")
+    assert "3070." in [row.strip() for row in machine.type("MEM").lcd]
+
+
+@pytest.mark.parametrize("model", ["PC-1360", "PC-1350"])
+def test_ram_card_goes_from_one_machine_to_the_next(tmp_path, model):
+    first = Machine(tmp_path / "a", model=model, slot_1="RAM card 8 KB")
     first.key("mode").type("10 PRINT 5").key("mode")
     assert first.listing() == ["10 PRINT 5"]
-    second = Machine(tmp_path / "b", model="PC-1360", slot_1=first.card_file())
+    second = Machine(tmp_path / "b", model=model, slot_1=first.card_file())
     assert second.listing() == ["10 PRINT 5"]
     assert "RUN" in second.indicators
 

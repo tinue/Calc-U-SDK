@@ -4792,6 +4792,8 @@ FN_POWER:
 	rtn                           ; 5485  37
 
 ; Negative base, exponent not an integer: 1/x must be an odd integer.
+; *** 1/7 in 10 digits, as a variable holds it, does not pass: A=1/7, (-128)^A is ERROR 2, while
+; (-128)^(1/7) gives -2 (seen in Calc-U).
 .try_reciprocal:
 	cal   MV_Z_TO_X               ; 5486  E1F2       X := exponent
 	cal   RECIP_CORE              ; 5488  F07E       X := 1 / exponent
@@ -5009,6 +5011,8 @@ HYP_SMALL:
 ; $5573 - HSN, HCS and HTN from e^x and e^-x
 ; HSN = (e^x - e^-x) / 2, HCS = (e^x + e^-x) / 2, HTN = the difference
 ; over the sum, with the EXP routine (5715). Called from FN_HYP (5542).
+; *** ROM bug: for x below about -227.9 e^x is 0 and 1 / e^x fails: HCS -229 and HSN -229 give ERROR 2,
+; though HCS 229 is right, 1.420385925E 99 (seen in Calc-U).
 ;
 ;   Entry parameters: floatX = x, sign in (31) b0; (307F) = token 8A-8C
 ; Modified registers: floatX = the result; floatY, floatZ, floatW; as EXP
@@ -5107,6 +5111,8 @@ AHYP_LOG:
 ; and their fraction from the third decimal on. FF57 b0 makes the next
 ; rounding of the result (ROUND_X) a cut, so that 59.99999 seconds do not
 ; become 60. Called from KW_DMS (4B02) and through V08_1C (B0B:FAR_DEG_TO_DMS, CAL mode).
+; *** ROM bug: FF57 b0 stays set until the end of the expression and cuts its result, not the DMS value:
+; DMS 0+2/3 gives 6.666666666E-01 instead of ...667E-01 (seen in Calc-U).
 ;
 ;   Entry parameters: floatX = x, its sign in (31) b0 (ARITH_PRE1 done)
 ; Modified registers: NC, J = 01: floatX = d.mmss, sign in (31) b0;
@@ -6222,23 +6228,21 @@ TOKNAME_NONE:
 
 ;------------------------------------------------------------------------------
 ; $5A32 - Key P<->NP (SHIFT+ENTER, code 06): toggles the PRINT mark
-; Probes the CE-126P (B09:PRT_INIT; its C is not tested) and a serial
-; device (B09:SIO_PROBE). When SIO_PROBE returns C (a device answered
-; wrongly: ERROR 8 code in (34), FF57 b5) the mark stays as it is and
-; the key loop (610F) drops the C. Otherwise a PRINT mark that is on
-; goes off, and one that is off comes on only when a device answered
-; (FF57 b2 printer ready, b3 serial device). Reached from the key
-; dispatch at 60F0 (code 06).
+; Probes the CE-126P (B09:PRT_INIT) and a serial device (B09:SIO_PROBE); the carry of both is
+; dropped (5A38), what they found is in FF57 (b2 printer ready, b3 serial device). A PRINT mark
+; that is on goes off; one that is off comes on only when a device answered. After a wrong answer
+; (SIO_PROBE: FF57 b5, (34) = 8) no error is shown. Reached from the key dispatch at 60F0
+; (code 06).
 ;
 ;   Entry parameters: None
-; Modified registers: 307C b6 (PRINT mark), FF52, FF57, (34) and what
+; Modified registers: NC; 307C b6 (PRINT mark), FF52, FF57, (34) and what
 ;                     the probes change; A, B, P, DP
-;   Error conditions: C from SIO_PROBE passed out, not raised
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 KEY_PNP:
 	call  FAR_PRT_INIT            ; 5A32  784165     B09:PRT_INIT (V09_21): CE-126P there?
 	call  FAR_SIO_PROBE           ; 5A35  784169     B09:SIO_PROBE (V09_22): serial device?
-	rc                            ; 5A38  D1         SIO_PROBE C (ERROR 8 code): mark kept
+	rc                            ; 5A38  D1         a wrong answer (C, ERROR 8) is ignored
 	cal   TST_PRINT               ; 5A39  E8B7       PRINT mark (307C b6) on?
 	jrzp  .mark_on                ; 5A3B  3807
 	lidp  LCD_STAT_7C             ; 5A3D  10307C     yes: PRINT mark off
@@ -7290,7 +7294,7 @@ EV_RPAREN:
 ; ')' on an array letter: one subscript. *** A HEX-form subscript (FF13
 ; b4, e.g. B(HEX 10)) is converted here through 4AB6, which returns A =
 ; 00 or 08 (the floatX sign byte): the letter read at 5E11 is lost, M :=
-; 00, and 5ED2 returns C with a stale (34) and X still swapped. The
+; 00. That takes the array branch (5ED2) and ARRAY_ELEM finds no array 00: ERROR 3. The
 ; comma path (5E1D) keeps Y and rereads the stack instead.
 .one_subscript:
 	cal   CHK_FF13B4              ; 5EB4  ED4F       *** HEX subscript: A := 00/08, letter lost
@@ -7313,7 +7317,7 @@ EV_RPAREN:
 	cal   EX_X_R38                ; 5ECF  ED4A       X back
 	rtn                           ; 5ED1  37
 .array:
-	rc                            ; 5ED2  D1         M below 40 (only via 5EB4): C, X swapped
+	rc                            ; 5ED2  D1         C (M below 40, only via 5EB4) := 0
 	cal   BCD_TO_BYTE             ; 5ED3  F74F       ROM:BCD_TO_BYTE: subscript -> (18)
 	jrcm  .x_back                 ; 5ED5  3B07       C: error
 	lidp  0xFF4F                  ; 5ED7  10FF4F
@@ -8178,9 +8182,9 @@ KEY_EXEC_ERR:
 	cal   DP_FF3F                 ; 629D  E870
 	mvdm                          ; 629F  53
 	cal   EDIT_RESET              ; 62A0  EF59       edit state cleared
-	lidp  0xFF6B                  ; 62A2  10FF6B     FF6B b4: the key starts a new syllable?
+	lidp  0xFF6B                  ; 62A2  10FF6B     FF6B b4? No code sets it: always 0 here
 	tsid  0x10                    ; 62A5  D610
-	jrnzm .romaji                 ; 62A7  29BF       yes: handle the key again
+	jrnzm .romaji                 ; 62A7  29BF       (never taken) handle the key again
 	pop                           ; 62A9  5B         drop the key
 
 
@@ -9873,8 +9877,9 @@ RETOKEN_DONE:
 ; the program is moved up by the growth and the text copied back. When the program
 ; would run into the variables they are dropped (MAKE_ROOM); when it would reach FB10,
 ; 6ADE tokenizes everything again and ERROR 6. Ends in TEXT mode (FF16 b6) through the
-; tail of RETOKEN_ALL. *** A line that gets shorter (80 bytes of plain text, cut to 79)
-; gives a negative growth that 6A7D adds with B = 00, i.e. as +256 - n (?).
+; tail of RETOKEN_ALL. *** A line that gets shorter by n would
+; move the rest up by 256 - n (6A7D adds the growth with B = 00). A typed line never does: at most 79
+; bytes with the CR are stored, and those fit; only a longer one from elsewhere (tape, POKE) would.
 ;
 ;   Entry parameters: X on the byte after the keyword - 1
 ; Modified registers: NC: program area, FF03, FF16 b6, FD80-FDCE; all
@@ -10288,7 +10293,7 @@ DETOK_NEXT:
 ; with that number (deletes it when only the number was typed) or is inserted before
 ; the next higher one, and B09:SHOW_PRGLINE shows it. When the program would run into
 ; the variables, MAKE_ROOM drops them all; ERROR 6 only when it would reach FB10. Any
-; other PRO-mode line is executed (EXEC_BUF). RUN mode with a halted program ((35) b4,
+; other PRO-mode line is executed (EXEC_BUF). RUN mode with a waiting program ((35) b4,
 ; b0 clear): a PRINT waiting for ENTER ((35) b3) goes on at FF65 (STMT_NEXT) unless a
 ; line was typed; a numeric INPUT ((35) b1) takes the answer (65CD). Otherwise a typed
 ; line is executed. An empty line, a shown result (FF55 b0), a program line with the
@@ -10329,7 +10334,7 @@ KEY_ENTER:
 	cal   BUF_TERM                ; 6BF3  E922       FEFF := CR
 	lp    0x35                    ; 6BF5  B5
 	anim  0xBF                    ; 6BF6  60BF       (35) b6 := 0
-	tsim  0x10                    ; 6BF8  6210       (35) b4: program halted?
+	tsim  0x10                    ; 6BF8  6210       (35) b4: program active?
 	jrzp  .find_text              ; 6BFA  3809
 	tsim  0x04                    ; 6BFC  6204       (35) b2: INPUT waits?
 	jrzp  .find_text              ; 6BFE  3805
@@ -10423,15 +10428,15 @@ KEY_ENTER:
 	cal   ERR_4                   ; 6C85  ED7F       ERROR 4 (line number)
 	jp    SHOW_ERR                ; 6C87  795B14     show the error
 
-; Not PRO mode: ENTER continues a halted program, answers an INPUT or executes.
+; Not PRO mode: ENTER continues a program that waits, answers an INPUT or executes.
 .run_mode:
 	cal   TST_RUN                 ; 6C8A  E8A1       RUN mode?
 	cal   DP_FF55                 ; 6C8C  E844       DP := FF55
 	jrzp  .exec_or_prompt         ; 6C8E  382B       no: execute or prompt (6CBA)
 	lp    0x35                    ; 6C90  B5
-	tsim  0x10                    ; 6C91  6210       (35) b4: program halted?
+	tsim  0x10                    ; 6C91  6210       (35) b4: program active?
 	jrzp  .exec_or_prompt         ; 6C93  3826
-	tsim  0x01                    ; 6C95  6201       (35) b0 set: not a halt
+	tsim  0x01                    ; 6C95  6201       (35) b0: halted by BREAK, a step?
 	jrnzp .exec_or_prompt         ; 6C97  2822
 	tsim  0x08                    ; 6C99  6208       (35) b3: waits for ENTER?
 	jrzp  .test_input             ; 6C9B  3815
@@ -10572,10 +10577,11 @@ KEY_ENTER:
 	exab                          ; 6D4C  DA         B := length
 	cal   COPY_XY_B               ; 6D4D  EE0F       copy the text with its CR
 
-; Y is swapped with the LCD RAM 3040-3041 (the LCD is off; SHOW_PRGLINE redraws it).
-; Nothing reads 3040-3041 back and Y is set again before use; the PC-1425 has the same
-; bytes (B0 6B13). Purpose open (?).
-	lidp  LCD_RIGHT               ; 6D4F  103040     Y <-> 3040-3041 (LCD RAM): no use?
+; Left over from the PC-1260/61/62 (there BAS B7AE): 2880-2881 keeps the address of the line's
+; CR for the next program line in display line 2. Here the cell became 3040-3041 (operator
+; stack and LCD RAM), and with one display line nothing reads it: no effect. The LCD is off,
+; SHOW_PRGLINE redraws it, and Y is set again before use.
+	lidp  LCD_RIGHT               ; 6D4F  103040     3040 := the line's CR; not used here
 	lp    0x06                    ; 6D52  86
 	exbd                          ; 6D53  1B
 	cal   CLR_FLAGS               ; 6D54  E98D       interpreter flags, DATA pointer
@@ -10829,7 +10835,7 @@ TOKENIZE:
 	lp    0x0E                    ; 6E3D  8E         (0E-0F) := X: the letter
 	liq   0x04                    ; 6E3E  1304
 	mvb                           ; 6E40  0A
-	lp    0x0A                    ; 6E41  8A         K := letter
+	lp    0x0A                    ; 6E41  8A         M := letter
 	exam                          ; 6E42  DB
 	ldm                           ; 6E43  59
 	cal   EX_X_R0C                ; 6E44  F59E       (0C-0D) := text position

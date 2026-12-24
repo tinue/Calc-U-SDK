@@ -6720,6 +6720,8 @@ MX_DISPATCH:
 ; the result is returned in variable X (FB20, BASIC) or set up for the
 ; display (CAL mode).
 ;
+; *** ROM bug: E is set (5D32) before the determinant is rounded. When only this rounding
+; reaches 1E100 (5D74), CALL &1F74 leaves E = 0 and X unchanged instead of E = 4 (seen in Calc-U).
 ;   Entry parameters: C = error, A = matrix error code
 ; Modified registers: A = error code, C = error; internal RAM restored
 ;                     (06-3F, CAL mode 10-47)
@@ -6793,7 +6795,7 @@ MX_EXIT:
 	orim  0x10                    ; 5D91  6110
 	jrm   .ret_nc                 ; 5D93  2D16
 .overflow:
-	lia   0x04                    ; 5D95  0204       error 4: overflow (C from the rounding)
+	lia   0x04                    ; 5D95  0204       *** error 4, but E stays 0
 	rtn                           ; 5D97  37
 
 

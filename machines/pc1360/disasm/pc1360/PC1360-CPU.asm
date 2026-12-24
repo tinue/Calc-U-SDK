@@ -1740,6 +1740,8 @@ FN_POWER:
 	rtn                           ; 05E6  37
 
 ; Negative base, exponent not an integer: 1/x must be an odd integer.
+; *** 1/7 in 10 digits, as a variable holds it, does not pass: A=1/7, (-128)^A is ERROR 2, while
+; (-128)^(1/7) gives -2 (seen in Calc-U).
 .try_reciprocal:
 	cal   MV_Z_TO_X               ; 05E7  EA82       X := exponent
 	cal   RECIP_CORE              ; 05E9  E4A9       X := 1 / exponent
@@ -1791,6 +1793,8 @@ INT_ODD_TEST:
 ; 0.01 times 0.6 gives the seconds and their fraction from the third decimal on. FE72 b0 makes the
 ; next rounding of the result (ROUND_X) a cut, so that 59.99999 seconds do not become 60. Falls
 ; into ADD_W_RET. Called from B0:6970.
+; *** ROM bug: FE72 b0 stays set until the end of the expression and cuts its result, not the DMS value:
+; DMS 0+2/3 gives 6.666666666E-01 instead of ...667E-01 (seen in Calc-U).
 ;
 ;   Entry parameters: floatX = x, its sign in (31) b0 (ARITH_PRE1 done)
 ; Modified registers: NC, J = 01: floatX = d.mmss, sign in (31) b0; floatY, floatW, (20-27);

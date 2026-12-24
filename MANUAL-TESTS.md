@@ -22,7 +22,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   shows "… is for the PC-1421; Calc-U-1600 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360." and starts
   nothing. A source without `.machine` offers every machine with its `.cpu`.
 - [ ] **F5 plugs in the source's `.mem`.** Setup: a copy of Calc-U's
-  `products/calc-u-1600/examples/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
+  `products/calc-u-1600/examples/pc1500/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
   the line to `.mem ce163f` and F5 again. Expected: the Debug Console says "Clean start: preset …, with the source's
   .mem ce155" and the app's slot 1 holds a CE-155; the test stops at `.breakpoint ENTRY` and, continued, passes. The
   second run has a CE-163F in slot 1. `.mem ce1600m` (a PC-1600 module) refuses the start with the reason.
@@ -45,7 +45,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 ## sde
 
 - [ ] **`sde convert X.asm` for each machine.** Setup: copies of `romcopy.asm`,
-  `Calc-U/products/calc-u-1600/examples/machine-code/memtest.asm` and
+  `Calc-U/products/calc-u-1600/examples/pc1500/machine-code/memtest.asm` and
   `PC-1600-ROM-Dev/disasm/programs/CALCULAT/CALCULAT.asm`. Steps: `sde convert` each. Expected:
   `romcopy.ce140f.bin` (92 bytes), `memtest.ce158.bin`, `CALCULAT.pc1600.bin`, each a header and then the bytes of the `.bin`
   that `cuasm` writes for the source.
@@ -55,7 +55,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **CALL hint from `.entry` (PC-1403).** Steps: `sde put romcopy.asm --dry-run`. Expected: "romcopy.asm:
   assembled by cuasm 1.1.0 → romcopy.tap (98 bytes, not written)", the hints (Connect: the audio output to the
   CE-126P's tape input; Type: `CLOAD M`), then "To start it, type CALL &8406"; nothing played.
-- [ ] **`.usage` lines.** Setup: a copy of `Calc-U/products/calc-u-1600/examples/machine-code/memtest.asm` with
+- [ ] **`.usage` lines.** Setup: a copy of `Calc-U/products/calc-u-1600/examples/pc1500/machine-code/memtest.asm` with
   `.usage  "X=[number of passes]: CALL &{ENTRY},X"` after `.machine pc1500`. Steps: `sde put memtest.asm -d pc1500emul
   --dry-run`; `cuasm memtest.asm`; `cuasm --list memtest.asm` (the listing); in romcopy.asm add a `.usage` line and
   `sde put romcopy.asm --dry-run`; repeat the first with `--no-hints`. Expected: "… loaded at &40C5", then "To start
@@ -67,7 +67,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   Expected: the first ends with "To start it, type CALL &8406"; the second has no CALL line.
 - [ ] **A tape to a real PC-1403.** Setup: PC-1403H with CE-126P, audio cable. Steps: `sde put romcopy.asm`, press
   Enter when `CLOAD M` waits on the PC-1403, then `CALL &8406`. Expected: the tape loads; the program runs.
-- [ ] **Put hints (PC-1600, PC-1500).** Steps: `sde put Calc-U/products/calc-u-1600/examples/basic/hanoi.bas -d pc1600
+- [ ] **Put hints (PC-1600, PC-1500).** Steps: `sde put Calc-U/products/calc-u-1600/examples/pc1600/basic/hanoi.bas -d pc1600
   --dry-run`; the same with `-d pc1500emul`. Expected: PC-1600: Connect (USB/UART cable), Set up (`SETCOM`, `INIT`,
   `OUTSTAT`, `RCVSTAT`), Type: `LOAD "COM1:"`; PC-1500: Calc-U-1600 with the CE-158, `SETDEV CI,CO`, Type: `CLOAD`.
   Without `--dry-run` a `put` waits for Enter ("Press Enter here when it is waiting").
@@ -167,13 +167,13 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 ## Calc-U-1600: the PC-14xx and the PC-1360
 
-- [ ] **Load Program… of each kind.** Setup: PC-1403H; copies of `Calc-U/products/calc-u-1600/examples/printer/calendar.bas`,
+- [ ] **Load Program… of each kind.** Setup: PC-1403H; copies of `Calc-U/products/calc-u-1600/examples/pc1403/printer/calendar.bas`,
   `romcopy.tap` (from `sde convert romcopy.asm`, then `sde convert -f tap romcopy.ce140f.bin romcopy.tap`), `romcopy.bin`, `romcopy.tap` renamed `romhdr.bin`, `romcopy.asm`. Steps:
   File ▸ Load Program… each. Expected: the `.bas` loads (`LIST` in PRO mode shows it);
   `.tap` and `romhdr.bin` load at &8400 without asking; `romcopy.bin` asks the address ("hex, e.g. &E030"); `8400`
   loads it; `romcopy.asm` is assembled and loads as its `.ce140f.bin`. Machine Code Loaded names the range (&8400–&844B), the
   advice to keep BASIC off the code and `CALL &8400` ("assumes the entry point is its first byte").
-- [ ] **A preset is refused.** Steps: Load Program… `examples/printer/calendar.pc1403h`. Expected: "calendar.pc1403h
+- [ ] **A preset is refused.** Steps: Load Program… `examples/pc1403/printer/calendar.pc1403`. Expected: "calendar.pc1403
   is a preset; use Load Preset… to load it."
 - [ ] **An `.asm` that does not assemble, or takes a built-in include.** Steps: Load Program… a source with an unknown
   instruction; then the PC-1403H template's `main.asm` alone (it includes `PC1403.inc`). Expected: "… does not
@@ -190,16 +190,16 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 ## Calc-U-1600: the PC-1500 and the PC-1600
 
-- [ ] **Load Program… on the PC-1500.** Setup: File ▸ Load Preset… `Calc-U/products/calc-u-1600/examples/machine-code/memtest_stock.pc1500`
+- [ ] **Load Program… on the PC-1500.** Setup: File ▸ Load Preset… `Calc-U/products/calc-u-1600/examples/pc1500/machine-code/memtest_stock.pc1500`
   (a PC-1500 without module). Steps: Load Program…
-  `examples/machine-code/memtest.asm`; `memtest.ce158.bin` (from `sde convert memtest.asm`); `memtest_stock.bin`
+  `examples/pc1500/machine-code/memtest.asm`; `memtest.ce158.bin` (from `sde convert memtest.asm`); `memtest_stock.bin`
   (headerless). Expected: the `.asm` is assembled and loads at &40C5–&417C, the advice `NEW &417D`
   and `CALL &40C5`, typed for you; the `.ce158.bin` the same without asking; the headerless file asks its address.
 - [ ] **BASIC on the PC-1600.** Setup: a PC-1600; MODE to PRO, `NEW0`. Steps: Load Program…
-  `examples/basic/hanoi.bas`; `LIST`; MODE, `RUN`. Expected: the listing loads and runs (the Towers of Hanoi).
-- [ ] **Load Program… on the PC-1600.** Setup: File ▸ Load Preset… `examples/machine-code/Calculat.pc1600` (makes
+  `examples/pc1600/basic/hanoi.bas`; `LIST`; MODE, `RUN`. Expected: the listing loads and runs (the Towers of Hanoi).
+- [ ] **Load Program… on the PC-1600.** Setup: PC-1600; File ▸ Load Preset… `examples/pc1600/machine-code/Calculat.pc1600` (makes
   S2:CC.CFG). Steps: Load Program… `PC-1600-ROM-Dev/disasm/programs/CALCULAT/CALCULAT.asm`; ENTER; `5 ENTER 7
-  ENTER +`; MODE. Then Load Program… `examples/machine-code/CALCULAT.BIN` (PC-1600 header) and `cuasm --raw
+  ENTER +`; MODE. Then Load Program… `examples/pc1600/machine-code/CALCULAT.BIN` (PC-1600 header) and `cuasm --raw
   CALCULAT.asm -o calc-raw.bin` (headerless). Expected: the `.asm` loads at &D000 with `CALL &D003` typed; CalCula
   shows 12; MODE goes back to BASIC; the `.BIN` loads the same without asking; the headerless file asks for a Z-80
   address in MODE 0 (an LH5803 address in MODE 1).

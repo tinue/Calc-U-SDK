@@ -749,7 +749,7 @@ BOOT_DONE:
 
 ;------------------------------------------------------------------------------
 ; $4221 - Looks for a packed RAM image (signature 10-15)
-; The 20-25 signature is missing. MEM_PACK_OFF may have left an image
+; The 20-25 signature is missing. K_CONVERT may have left an image
 ; instead: signature 10-15 at base+00 (at E000 on a 16 KB machine) and
 ; size flags in the copy at base+06: FF00 b2 = 8 KB, FF00 b1 = 16 KB,
 ; FF1F = 04 for 2 KB, 02 for 4 KB. A matching image is unpacked by
@@ -771,7 +771,7 @@ BOOT_IMAGE:
 
 
 ;------------------------------------------------------------------------------
-; $4236 - Unpacks a RAM image made by MEM_PACK_OFF
+; $4236 - Unpacks a RAM image made by K_CONVERT
 ; Needs the copy of FF00 b0 clear (else fault display, BOOT_RAMFAIL),
 ; the A5 marker in (20-27) and an image whose BASIC end, moved up by
 ; A0 pages, lies below FB10; otherwise ASK_ALLCLEAR. On a 16 KB
@@ -5016,6 +5016,10 @@ SIO_PRT_ITEM:
 
 ; Take the bytes held at FFA7-FFAA (00 = taken, FF = end) as the
 ; start of the next line; line end by (0F): b2 CR, b0 LF, b1 CR LF.
+; *** ROM bug: DX steps the data pointer back too, so the 00 that marks a byte as taken goes one byte too low
+; and the last character before a held line end is read again: lines 1, 3, 5 sent without a pause, INPUT #1
+;   A,B,C gives
+; 1, 3, 3 (seen in MAME on the PC-1450; the held bytes alone also in Calc-U with the PC-1460's ROM).
 .take_held:
 	lia   0xA7                    ; 553E  02A7       X := FFA6
 	lib   0xFF                    ; 5540  03FF
@@ -5033,8 +5037,8 @@ SIO_PRT_ITEM:
 	jrzm  .clear_held             ; 5553  39F1
 .copy_held:
 	iys                           ; 5555  26         copy it into FD00
-	dx                            ; 5556  05
-	lia   0x00                    ; 5557  0200       mark it taken (00)
+	dx                            ; 5556  05         *** DP goes back too
+	lia   0x00                    ; 5557  0200       00 to the byte before the taken one
 	std                           ; 5559  52
 	ix                            ; 555A  04
 	ixl                           ; 555B  24
@@ -6950,6 +6954,8 @@ TAPE_DONE:
 ; the variable (fixed variables: FE 00 00 00 00). (30) b2 is set once
 ; the file is found, (30) b3 marks a PC-1211 file (one block only).
 ; Errors: 1 syntax, 3 array not found, 6 memory, 8 checksum or label.
+; *** The name waits in floatW while an index is evaluated, and ^, LOG, SIN ... use floatW:
+; INPUT #"AB";A(2^1) looks for a wrong name (seen in Calc-U on the PC-1401, same code).
 ;------------------------------------------------------------------------------
 INPUT_TAPE:
 	ixl                           ; 5E7F  24         "1": serial port?
@@ -7385,10 +7391,11 @@ TAPE_ERR_3:
 ;------------------------------------------------------------------------------
 ; $60ED - Searches the tape for the named data file and reads its first label
 ; Remote on (device code 10), then reads ID bytes until a data file with
-; the name in 20-27 comes: 74 (this series), 24 (old series: 30 b1) or 8F
+; the name in 28-2F comes: 74 (this series), 24 (old series: 30 b1) or 8F
 ; (PC-1211: 30 b1 and b3). With 30 b2 set (second block of the same
 ; PRINT#) the search is skipped and only the next label is read.
-;   Entry parameters: (20-27) = file name, (30) b2 = continue file
+;   Entry parameters: (28-2F) = file name (copied to 18-1F for TAPE_CHKNAME), (30) b2 =
+;                     continue file
 ; Modified registers: NC: A = label checksum byte from tape, (0B) = sum
 ;                     C: PC-1211 file (no label)
 ;   Error conditions: BRK: BREAK exit from the tape reader
@@ -7506,6 +7513,8 @@ TAPE_WRFIXHDR:
 ; cassette remote is switched on by device code 10 and off by code 00
 ; (via 130C)?
 ; Errors: 1 syntax, 3 index beyond A() or array not found; ON/BRK: BREAK.
+; *** The name waits in floatZ while an index is evaluated, and ^, LOG, SIN ... use floatZ:
+; PRINT #"AB";A(2^1) writes a name block without the F5 (seen in Calc-U on the PC-1401, same code).
 ;------------------------------------------------------------------------------
 K_PRINTN:
 	ixl                           ; 6171  24         character after PRINT#
@@ -12871,7 +12880,7 @@ FDD_CLOSEN:
 ;------------------------------------------------------------------------------
 ; $7BD8 - Closes the serial port and sends the 11-pin device code 45
 ; Called directly by ENTER_BASIC (43C4, end of the cold start) and
-; MEM_PACK_OFF (45EE), and through vector V02_2F by the internal ROM's
+; K_CONVERT (45EE), and through vector V02_2F by the internal ROM's
 ; power-off path (04CC, 04E9 via 1D6A, J = 8D). FDD_SELECT with A = 1:
 ; only the select byte 45 goes out, no command, no checksum, no status.
 ; What 45 makes the drive do is not in the ROM (power-off notice?). All
