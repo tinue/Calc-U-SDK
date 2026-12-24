@@ -40,18 +40,18 @@
 set -eu
 
 CUASM_REPO=https://github.com/tinue/Calc-U-Asm
-CUASM_COMMIT=b6c796861ff0a3fbec78bbaa8e566bdb97049857
-CUASM_RELEASE=v1.2.0                                              # its version; a label, nothing is fetched by it
+CUASM_COMMIT=917890fbd6c15ba87f354328644b53038cb74553
+CUASM_RELEASE=v1.3.0                                              # its version; a label, nothing is fetched by it
 # Its binaries, built from CUASM_COMMIT: each asset's ID on GitHub, which stays when a pre-release is released, and
 # its SHA-256. tools/pin-cuasm.sh writes all of these.
-CUASM_ASSET_macos_arm64=921422654
-CUASM_ASSET_linux_x86_64=921422656
-CUASM_ASSET_linux_aarch64=921422658
-CUASM_WASM_ASSET=921422749
-CUASM_SHA256_macos_arm64=494648a902d325cfc5e83db4f5be259e9eb23d6b79c314f78e1ba43c2acb196e
-CUASM_SHA256_linux_x86_64=c677e269f9c27e43d88b5356917ac64ab64c0a99ffbc247a167635f7f6570f8f
-CUASM_SHA256_linux_aarch64=b4143e22a43a098bcba5fe800ee595280099016f86072b5c38038633bff0f290
-CUASM_WASM_SHA256=61e3601b8199d420f4e960f2ebadecd1053654af0b30ad48ec0d036a96d69980   # cuasm-wasm.tar.gz
+CUASM_ASSET_macos_arm64=935199396
+CUASM_ASSET_linux_x86_64=935199397
+CUASM_ASSET_linux_aarch64=935199401
+CUASM_WASM_ASSET=935199517
+CUASM_SHA256_macos_arm64=2c06599c267f0dca054ad7bdb73d5fbbce9269a614293182ad72d1191b1b7c3a
+CUASM_SHA256_linux_x86_64=5d82c41b7b6691b087de5db0b90ca6ed117c8fa8fd03051abbb42af30d039039
+CUASM_SHA256_linux_aarch64=c9d76013252450941809a21adf6b2892f2cda67a20daf9240dde9dc428f15dd1
+CUASM_WASM_SHA256=38e1458a819330085420760cbb7b1d893f3bbe635d43d25831f9be68c3e878da   # cuasm-wasm.tar.gz
 
 here=$(cd "$(dirname "$0")" && pwd)
 tc="$here/toolchain"
