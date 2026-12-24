@@ -1,4 +1,4 @@
-"""Tests of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460 and PC-1350 machine."""
+"""Tests of the SC61860 machines (calcu_testkit.pc1403)."""
 
 import pytest
 
@@ -140,21 +140,17 @@ def test_ram_card_goes_from_one_pc1460_to_the_next(tmp_path):
     assert stored_program(second) == stored_program(first)
 
 
-def test_pc1350_runs_without_a_card_and_takes_one(tmp_path):
-    first = Machine(tmp_path / "a", model="PC-1350")
-    assert "3070." in [row.strip() for row in first.type("MEM").lcd]
-    first = Machine(tmp_path / "b", model="PC-1350", slot_1="RAM card 8 KB")
-    first.key("mode").type("10 PRINT 5").key("mode")
-    assert first.listing() == ["10 PRINT 5"]
-    second = Machine(tmp_path / "c", model="PC-1350", slot_1=first.card_file())
-    assert second.listing() == ["10 PRINT 5"]
+def test_pc1350_runs_without_a_card(tmp_path):
+    machine = Machine(tmp_path, model="PC-1350")
+    assert "3070." in [row.strip() for row in machine.type("MEM").lcd]
 
 
-def test_ram_card_goes_from_one_pc1360_to_the_next(tmp_path):
-    first = Machine(tmp_path / "a", model="PC-1360", slot_1="RAM card 8 KB")
+@pytest.mark.parametrize("model", ["PC-1360", "PC-1350"])
+def test_ram_card_goes_from_one_machine_to_the_next(tmp_path, model):
+    first = Machine(tmp_path / "a", model=model, slot_1="RAM card 8 KB")
     first.key("mode").type("10 PRINT 5").key("mode")
     assert first.listing() == ["10 PRINT 5"]
-    second = Machine(tmp_path / "b", model="PC-1360", slot_1=first.card_file())
+    second = Machine(tmp_path / "b", model=model, slot_1=first.card_file())
     assert second.listing() == ["10 PRINT 5"]
     assert "RUN" in second.indicators
 

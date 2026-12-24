@@ -42,7 +42,7 @@ step through a program by hand instead, use the
   [19 Steps](#19-steps) ·
   [20 Reads](#20-reads) ·
   [21 PC-1500, PC-1500A and PC-1600](#21-pc-1500-pc-1500a-and-pc-1600) ·
-  [22 PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460 and PC-1350](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421-pc-1261-pc-1460-and-pc-1350) ·
+  [22 PC-1403 family (SC61860)](#22-pc-1403-family-sc61860) ·
   [23 Paths](#23-paths) ·
   [24 Serial port commands](#24-serial-port-commands) ·
   [25 The run's report](#25-the-runs-report) ·
@@ -623,8 +623,8 @@ The installed app is looked for in:
 `make_machine`.
 
 The options of `make_machine` are the arguments of the machine class: [PC-1500, PC-1500A and
-PC-1600](#21-pc-1500-pc-1500a-and-pc-1600), [PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1360, PC-1421, PC-1261, PC-1460 and PC-1350](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421-pc-1261-pc-1460-and-pc-1350).
+PC-1600](#21-pc-1500-pc-1500a-and-pc-1600), [PC-1403
+family](#22-pc-1403-family-sc61860).
 
 ### 19 Steps
 
@@ -640,7 +640,7 @@ returns the machine, so steps chain.
 | `expect(text)` | the next read fails unless a screen line holds the text, or matches `/regex/` |
 | `not_expect(text)` | the next read fails if a screen line holds the text |
 | `command(line)` | any harness command, without a wait after it |
-| `load(path, …)` | machine code straight into memory ([21](#21-pc-1500-pc-1500a-and-pc-1600), [22](#22-pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421-pc-1261-pc-1460-and-pc-1350)) |
+| `load(path, …)` | machine code straight into memory ([21](#21-pc-1500-pc-1500a-and-pc-1600), [22](#22-pc-1403-family-sc61860)) |
 | `load_basic(path)` | a BASIC program straight into the program area |
 
 *Settled* means that the machine waits for the user (the prompt, `INPUT`, a `PRINT` stop, a program reading
@@ -716,7 +716,7 @@ Key names: a letter, digit or `+ - * / = ( ) .`; `enter`, `space`, `cl`, `mode`,
 `rsv`, `off`, `up`, `down`, `left`, `right`, `f1` to `f6`, `on` (or `break`); on the PC-1600 also `ctrl`, `kbii`,
 `bs`.
 
-### 22 PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460 and PC-1350
+### 22 PC-1403 family (SC61860)
 
 ```python
 calcu_testkit.pc1403.Machine(workdir, model="PC-1403H", printer=None, disk_drive=None,

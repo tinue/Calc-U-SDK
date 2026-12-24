@@ -1,4 +1,4 @@
-"""The PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460 and PC-1350 as a pytest test machine,
+"""The SC61860 machines (MODELS: the PC-1403 family) as a pytest test machine,
 on Calc-U-1600's harness (calcu_testkit.session). The user guide is docs/testkit/manual.md of Calc-U-SDK.
 
     machine = Machine(tmp_path, model="PC-1403H", printer="CE-126P")
@@ -38,6 +38,7 @@ from ..session import MachineError, Session, Slot
 __all__ = ["CPU", "Machine", "MachineError", "MODELS"]
 
 PRODUCT = "c1403"
+DEFAULT_CARD = "RAM card 32 KB"   # for a model that shows only an asterisk without one
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,7 @@ class _Model:
     """What differs between the models (Calc-U docs/formats/preset.md)."""
     drive: bool = False      # takes a disk drive on the 11-pin port beside the printer
     card_slots: int = 0      # module slots for RAM cards
-    needs_card: bool = True  # shows only an asterisk without one (where it has slots)
+    default_card: Optional[str] = None   # in slot 1 when none is given
     cal_mode: bool = True    # starts in CAL mode, else in RUN mode
 
 
@@ -54,14 +55,13 @@ _MODELS = {
     "PC-1403": _Model(drive=True),
     "PC-1401": _Model(),
     "PC-1402": _Model(),
-    "PC-1360": _Model(drive=True, card_slots=2, cal_mode=False),
+    "PC-1360": _Model(drive=True, card_slots=2, default_card=DEFAULT_CARD, cal_mode=False),
     "PC-1421": _Model(),
     "PC-1261": _Model(cal_mode=False),
-    "PC-1460": _Model(drive=True, card_slots=1),
-    "PC-1350": _Model(card_slots=1, needs_card=False, cal_mode=False),
+    "PC-1460": _Model(drive=True, card_slots=1, default_card=DEFAULT_CARD),
+    "PC-1350": _Model(card_slots=1, cal_mode=False),
 }
 MODELS = tuple(_MODELS)
-DEFAULT_CARD = "RAM card 32 KB"   # in slot 1 of a model that needs a card
 PRINTERS = ("CE-126P",)
 DISK_DRIVES = ("CE-140F",)
 CPU = "SC61860"   # the debug target of peek, poke, registers, run_to: peek(CPU, "memory", ...)
@@ -76,8 +76,7 @@ class Machine(Session):
     def __init__(self, workdir, model: str = "PC-1403H", printer: Optional[str] = None,
                  disk_drive: Optional[str] = None, host_drive=None, slot_1: Slot = None,
                  slot_2: Slot = None, project=None, paths=None):
-        """model: PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, or, in the harness only, PC-1421,
-        PC-1261, PC-1460 or PC-1350.
+        """model: one of MODELS.
         printer: CE-126P, with its cassette recorder. disk_drive: CE-140F, drives X: and Y:
         (PC-1403H, PC-1403, PC-1360, PC-1460). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
         the disk_drive (the same models). slot_1, slot_2: the RAM cards of the PC-1360, slot_1 the PC-1460's and PC-1350's: a fresh one by
@@ -102,9 +101,7 @@ class Machine(Session):
         self.printer = printer
         self.disk_drive = disk_drive
         self.host_drive = host_drive
-        if has.card_slots and has.needs_card and not slot_1:
-            slot_1 = DEFAULT_CARD
-        self._slots = self._slot_lines({1: slot_1, 2: slot_2}, ".ramcard.yaml")
+        self._slots = self._slot_lines({1: slot_1 or has.default_card, 2: slot_2}, ".ramcard.yaml")
 
     # ── steps ──────────────────────────────────────────────────────────
 
@@ -140,8 +137,8 @@ class Machine(Session):
 
     def power(self, on: bool) -> "Machine":
         """Sets the POWER switch (the PC-1261's slide switch, OFF and back). OFF while the machine waits for a key switches it off (the
-        display goes blank); ON starts it again with its memory kept, in CAL mode
-        (the PC-1261 and PC-1360, which have none, in RUN mode)."""
+        display goes blank); ON starts it again with its memory kept, in CAL mode,
+        or in RUN mode on a model without one."""
         if on:
             return self._step("switch power on")._step("wait")
         # Off, the machine never settles: a wait without seconds would last its hour.
