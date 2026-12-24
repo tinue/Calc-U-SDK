@@ -11209,6 +11209,8 @@ FN_POWER:
 	rtn                           ; AD4D  37
 
 ; Negative base, exponent not an integer: 1/x must be an odd integer.
+; *** 1/7 in 10 digits, as a variable holds it, does not pass: A=1/7, (-128)^A is ERROR 2, while
+; (-128)^(1/7) gives -2 (seen in Calc-U).
 .try_root:
 	cal   MV_Z_TO_X               ; AD4E  E1B9       X := exponent
 	call  V25                     ; AD50  78806F     X := 1 / exponent
@@ -11433,6 +11435,8 @@ HYP_SMALL:
 ; HSN = (e^x - e^-x) / 2, HCS = (e^x + e^-x) / 2, HTN = the difference
 ; over the sum, with FN_EXP. Called from FN_HYP (AE0A). HTN overflows
 ; with e^x too, although its value is 1 there.
+; *** ROM bug: for x below about -227.9 e^x is 0 and 1 / e^x fails: HCS -229 and HSN -229 give ERROR 2,
+; though HCS 229 is right, 1.420385925E 99 (seen in Calc-U).
 ;
 ;   Entry parameters: floatX = x, sign in (31) b0; (607F) = token 8A-8C
 ; Modified registers: floatX = the result; floatY, floatZ, floatW; DP =
@@ -11534,6 +11538,9 @@ AHYP_LOG:
 ; and their fraction from the third decimal on. 46BD b0 makes the next
 ; rounding of the result (ROUND_X) a cut, so that 59.99999 seconds do not
 ; become 60. Called from KW_DMS (8562).
+; *** ROM bug: 46BD b0 stays set until the end of the expression and cuts its result, not the DMS value:
+; DMS 0+2/3 gives 6.666666666E-01 instead of ...667E-01 (seen in Calc-U).
+; It also survives an error: DMS 1+1/0 (ERROR 2), then 2/3 gives ...666E-01, once (seen in Calc-U).
 ;
 ;   Entry parameters: floatX = x, its sign in (31) b0 (ARITH_PRE1 done)
 ; Modified registers: NC, J = 01: floatX = d.mmss, sign in (31) b0;
@@ -14100,6 +14107,8 @@ OLD_CHRCONV:
 ; Errors: 1 syntax; 3 index not a number from 1 up (see DATA_FIXIDX) or beyond
 ; A(), array or simple variable not found, "(*)" missing; those of the index
 ; expression; ON/BRK: BREAK.
+; *** The name waits in floatZ while an index is evaluated, and ^, LOG, SIN ... use floatZ:
+; PRINT #"AB";A(2^1) writes a name block without the F5 (seen in Calc-U).
 ;------------------------------------------------------------------------------
 K_PRINTN:
 	cal   SAVE_ABORT              ; B94F  EB9B       save X and R for TAPE_BREAK
@@ -14469,6 +14478,8 @@ DATA_ARRAY:
 ; Errors: 1 syntax, or more fixed variables on tape than asked for; 3 array or
 ; simple variable not found, "(*)" missing, bad index, A() above 255; 6 memory;
 ; 8 checksum or label; those of the index expression; ON/BRK: BREAK.
+; *** The name waits in floatW while an index is evaluated, and ^, LOG, SIN ... use floatW:
+; INPUT #"AB";A(2^1) looks for a wrong name (seen in Calc-U on the PC-1401, same code).
 ;------------------------------------------------------------------------------
 INPUT_TAPE:
 	cal   SAVE_ABORT              ; BAE1  EB9B       save X and R for TAPE_BREAK
@@ -22313,6 +22324,8 @@ BRK_NEXT_LINE:
 ; Errors: 1 syntax (',' twice or after ';', ';' after ',', ';' or ',' at
 ; the end, no ';' after the USING format), 9 USING format not a string,
 ; those of the expressions.
+; *** ROM bug: a USING format that is computed with STR$ spoils the column: 10 PRINT "ABC";USING LEFT$ ("###"+STR$ 5,3);1
+; shows "  1" instead of "ABC  1" (seen in Calc-U; right on the PC-1403H and PC-1450).
 ;
 ;   Entry parameters: X -> byte before the items, J = 01
 ; Modified registers: NC: X = 47AF, K = 10, 46E7 = text length, (38-39) =
@@ -23197,8 +23210,9 @@ FMT_VALUE:
 ; USING mask or padded with blanks to that width.
 ; *** With 46D7 b6 too only strings of 13 or more are cut: E2A9 compares
 ; with the same value for both widths. 9-12 characters stay whole and
-; reach into the second item, which starts at column 8 (DF68): it
-; overwrites them, except where a right-aligned number leaves columns free.
+; reach into the second item, which starts at column 8 (DF68): a
+; string there overwrites them, in front of a right-aligned number they
+; stay: PRINT "ABCDEFGHIJKL",5 shows ABCDEFGHIJKL  5. on the PC-1401.
 .string:
 	lp    0x17                    ; E29B  97         B := length (17)
 	ldm                           ; E29C  59

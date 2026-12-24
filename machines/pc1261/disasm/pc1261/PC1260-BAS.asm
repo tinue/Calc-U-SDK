@@ -3972,6 +3972,8 @@ FN_POWER:
 	rtn                           ; 9076  37
 
 ; Negative base, exponent not an integer: 1/x must be an odd integer.
+; *** 1/7 in 10 digits, as a variable holds it, does not pass: A=1/7, (-128)^A is ERROR 2, while
+; (-128)^(1/7) gives -2 (seen in MAME).
 .try_root:
 	cal   MV_Z_TO_X               ; 9077  E17A       X := exponent
 	call  V10                     ; 9079  788030     X := 1 / exponent
@@ -4068,6 +4070,9 @@ INT_ODD_TEST:
 ; the rest below 0.01 times 0.6 gives the seconds and their fraction from the third decimal
 ; on. 663D b0 makes the next rounding of the result (ROUND_X) a cut, so that 59.99999
 ; seconds do not become 60. Called from DO_DMS (8940).
+; *** ROM bug: 663D b0 stays set until the end of the expression and cuts its result, not the DMS value:
+; DMS 0+2/3 gives 6.666666666E-01 instead of ...667E-01 (seen in MAME).
+; It also survives an error: DMS 1+1/0 (ERROR 2), then 2/3 gives ...666E-01, once (seen in MAME).
 ;
 ;   Entry parameters: floatX = x, its sign in (31) b0 (ARITH_PRE1 done)
 ; Modified registers: NC, J = 01: floatX = d.mmss, sign in (31) b0; floatY, floatW, (21-27),
@@ -7125,6 +7130,8 @@ OLD_CHRCONV:
 ; Errors: 1 syntax; 3 index not a number from 1 up (see DATA_FIXIDX) or beyond
 ; A(), array or simple variable not found, "(*)" missing; those of the index
 ; expression; ON/BRK: BREAK.
+; *** The name waits in floatZ while an index is evaluated, and ^, LOG, SIN ... use floatZ:
+; PRINT #"AB";A(2^1) writes a name block without the F5 (seen in Calc-U on the PC-1401, same code).
 ;------------------------------------------------------------------------------
 K_PRINTN:
 	cal   SAVE_ABORT              ; 9DED  E8E3       save X and R for TAPE_BREAK
@@ -7468,6 +7475,8 @@ DATA_ARRAY:
 ; Errors: 1 syntax, or more fixed variables on tape than asked for; 3 array or
 ; simple variable not found, "(*)" missing, bad index, A() above 255; 6 memory;
 ; 8 checksum or label; those of the index expression; ON/BRK: BREAK.
+; *** The name waits in floatW while an index is evaluated, and ^, LOG, SIN ... use floatW:
+; INPUT #"AB";A(2^1) looks for a wrong name (seen in Calc-U on the PC-1401, same code).
 ;------------------------------------------------------------------------------
 INPUT_TAPE:
 	cal   SAVE_ABORT              ; 9F74  E8E3       save X and R for TAPE_BREAK
@@ -16600,6 +16609,8 @@ BRK_NEXT_LINE:
 ; PC-1401: two items at most with ',', ERROR 1 for ';' at the end.
 ; Errors: 1 syntax (',' after ';', ';' after ',', a fourth ',', ',' at the end, no ';' after
 ; the USING format), 9 USING format not a string, those of the expressions.
+; *** ROM bug: a USING format that is computed with STR$ spoils the column: 10 PRINT "ABC";USING LEFT$ ("###"+STR$ 5,3);1
+; shows "  1" instead of "ABC  1" (seen in MAME; right on the PC-1403H and PC-1450).
 ;
 ;   Entry parameters: X -> byte before the items; 66D7 b2 = 1: for the printer; J = 01
 ; Modified registers: NC: X = 67AF; 66E7 = text length in bytes; (38-39) = text pointer,

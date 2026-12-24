@@ -2,91 +2,91 @@
 ; Image: PC-1403-ROM/dumps/pc1360/b1-1360.rom  (16384 bytes at 4000), MD5 8b6a1ec56520dda67fede66e00356540
 ; Assembler: cuasm (Calc-U-Asm): cuasm <file>
         .cpu     sc61860
-X012F            = 0x012F
-X0131            = 0x0131
-X02A5            = 0x02A5
-X08D4            = 0x08D4
-X0ADE            = 0x0ADE
-X0BF1            = 0x0BF1
-X0BFB            = 0x0BFB
-X10BF            = 0x10BF
-X10C0            = 0x10C0
-X10D7            = 0x10D7
-X10DC            = 0x10DC
-X10E6            = 0x10E6
-X10EA            = 0x10EA
-X1108            = 0x1108
-X110D            = 0x110D
-X1112            = 0x1112
-X1118            = 0x1118
-X111E            = 0x111E
-X1124            = 0x1124
-X112A            = 0x112A
-X112F            = 0x112F
-X1134            = 0x1134
-X1143            = 0x1143
-X1148            = 0x1148
-X114D            = 0x114D
-X1153            = 0x1153
-X115E            = 0x115E
-X116C            = 0x116C
-X1179            = 0x1179
-X1188            = 0x1188
-X118D            = 0x118D
-X1192            = 0x1192
-X1197            = 0x1197
-X11A5            = 0x11A5
-X11B7            = 0x11B7
-X11BB            = 0x11BB
-X11CE            = 0x11CE
-X11D5            = 0x11D5
-X11D9            = 0x11D9
-X11E5            = 0x11E5
-X11EB            = 0x11EB
-X11FC            = 0x11FC
-X1212            = 0x1212
-X1217            = 0x1217
-X1225            = 0x1225
-X1233            = 0x1233
-X1252            = 0x1252
-X1283            = 0x1283
-X12DB            = 0x12DB
-X12FC            = 0x12FC
-X131B            = 0x131B
-X135B            = 0x135B
-X1380            = 0x1380
-X13C8            = 0x13C8
-X13CA            = 0x13CA
-X13E3            = 0x13E3
-X1424            = 0x1424
-X144D            = 0x144D
-X146C            = 0x146C
-X14AF            = 0x14AF
-X14C8            = 0x14C8
-X16A5            = 0x16A5
-X16B5            = 0x16B5
-X16D4            = 0x16D4
-X16DE            = 0x16DE
-X1710            = 0x1710
-X1714            = 0x1714
-X17CD            = 0x17CD
-X17E8            = 0x17E8
-X182E            = 0x182E
-X1834            = 0x1834
-X183A            = 0x183A
-X18A3            = 0x18A3
-X18A7            = 0x18A7
-X18AD            = 0x18AD
-X1912            = 0x1912
-X191D            = 0x191D
-X192A            = 0x192A
-X1931            = 0x1931
-X1938            = 0x1938
-X1945            = 0x1945
-X194F            = 0x194F
-X1957            = 0x1957
-X1986            = 0x1986
-X19B4            = 0x19B4
+KEY_REPEAT_INIT  = 0x012F   ; in PC1360-CPU
+KEY_REPEAT_SET   = 0x0131   ; in PC1360-CPU
+SJIS_TO_JIS      = 0x02A5   ; in PC1360-CPU
+BIN8_TO_BCD      = 0x08D4   ; in PC1360-CPU
+MV_Y_TO_Z        = 0x0ADE   ; in PC1360-CPU
+CLRMANT_X        = 0x0BF1   ; in PC1360-CPU
+CLRMANT_Y        = 0x0BFB   ; in PC1360-CPU
+ERR_1_DX         = 0x10BF   ; in PC1360-CPU
+ERR_1            = 0x10C0   ; in PC1360-CPU
+ERR_6            = 0x10D7   ; in PC1360-CPU
+ERR_7            = 0x10DC   ; in PC1360-CPU
+ERR_9            = 0x10E6   ; in PC1360-CPU
+SYSRAM_SAVE      = 0x10EA   ; in PC1360-CPU
+LD_Y_BA          = 0x1108   ; in PC1360-CPU
+LD_X_BA          = 0x110D   ; in PC1360-CPU
+LDX_BA_INC       = 0x1112   ; in PC1360-CPU
+LDY_BA_INC       = 0x1118   ; in PC1360-CPU
+LD_X_BA1         = 0x111E   ; in PC1360-CPU
+LD_Y_BA1         = 0x1124   ; in PC1360-CPU
+LD_Y_X           = 0x112A   ; in PC1360-CPU
+LD_X_Y           = 0x112F   ; in PC1360-CPU
+X_TO_R0C         = 0x1134   ; in PC1360-CPU
+EX_X_R0C         = 0x1143   ; in PC1360-CPU
+SET_M_YLOW       = 0x1148   ; in PC1360-CPU
+SET_N_YLOW       = 0x114D   ; in PC1360-CPU
+PUSH_X           = 0x1153   ; in PC1360-CPU
+POP_X            = 0x115E   ; in PC1360-CPU
+SAVE_X           = 0x116C   ; in PC1360-CPU
+REST_X           = 0x1179   ; in PC1360-CPU
+ST_X_R38         = 0x1188   ; in PC1360-CPU
+LDX_CONT         = 0x118D   ; in PC1360-CPU
+LD_X_R38         = 0x1192   ; in PC1360-CPU
+EX_X_R38         = 0x1197   ; in PC1360-CPU
+LDX_STRX         = 0x11A5   ; in PC1360-CPU
+LDX_IOBUF        = 0x11B7   ; in PC1360-CPU
+LDX_BA_DEC       = 0x11BB   ; in PC1360-CPU
+LDY_DISPTEXT     = 0x11CE   ; in PC1360-CPU
+LDY_IOBUF        = 0x11D5   ; in PC1360-CPU
+LDY_BA_DEC       = 0x11D9   ; in PC1360-CPU
+LDX_PROGSTART    = 0x11E5   ; in PC1360-CPU
+LDX_BASSTART     = 0x11EB   ; in PC1360-CPU
+SET_CUR_MERGE    = 0x11FC   ; in PC1360-CPU
+ST_X_2AB4        = 0x1212   ; in PC1360-CPU
+LD_X_2AB4        = 0x1217   ; in PC1360-CPU
+COPY_FROM_CARD   = 0x1225   ; in PC1360-CPU
+COPY_XY_B        = 0x1233   ; in PC1360-CPU
+STORE_ANSWER     = 0x1252   ; in PC1360-CPU
+BANKCALL         = 0x1283   ; in PC1360-CPU
+IXL_CARD         = 0x12DB   ; in PC1360-CPU
+DXL_CARD         = 0x12FC   ; in PC1360-CPU
+IYS_CARD         = 0x131B   ; in PC1360-CPU
+STACK_PARK       = 0x135B   ; in PC1360-CPU
+STACK_UNPARK     = 0x1380   ; in PC1360-CPU
+DISP_ON          = 0x13C8   ; in PC1360-CPU
+SET_CTRL         = 0x13CA   ; in PC1360-CPU
+TEXT_ROW0        = 0x13E3   ; in PC1360-CPU
+TEXT_INIT_ROW1   = 0x1424   ; in PC1360-CPU
+CLR_ROW1         = 0x144D   ; in PC1360-CPU
+EX_LINE_ROW      = 0x146C   ; in PC1360-CPU
+CLR_DISPTEXT     = 0x14AF   ; in PC1360-CPU
+CLR_IOBUF        = 0x14C8   ; in PC1360-CPU
+GCURSOR_RESET    = 0x16A5   ; in PC1360-CPU
+LCD_ROW_ADDR     = 0x16B5   ; in PC1360-CPU
+LCD_CHAR_ADDR    = 0x16D4   ; in PC1360-CPU
+LCD_COL_ADDR     = 0x16DE   ; in PC1360-CPU
+ROW_TEXT_ADDR    = 0x1710   ; in PC1360-CPU
+ROW_A_ADDR       = 0x1714   ; in PC1360-CPU
+IS_SJIS_LEAD     = 0x17CD   ; in PC1360-CPU
+IS_2BYTE_CODE    = 0x17E8   ; in PC1360-CPU
+SET_IOBUF_PTR    = 0x182E   ; in PC1360-CPU
+SUB_A_M          = 0x1834   ; in PC1360-CPU
+KW_REM           = 0x183A   ; in PC1360-CPU
+IS_STRING        = 0x18A3   ; in PC1360-CPU
+CLR_307C_B5      = 0x18A7   ; in PC1360-CPU
+GET_PROMPT       = 0x18AD   ; in PC1360-CPU
+DIGITS_TO_DOT    = 0x1912   ; in PC1360-CPU
+LDX_NUMTEXT      = 0x191D   ; in PC1360-CPU
+TAKE_DIGIT       = 0x192A   ; in PC1360-CPU
+LDX_FDF5         = 0x1931   ; in PC1360-CPU
+LDX_FDF5_OFS     = 0x1938   ; in PC1360-CPU
+DIGIT_TO_TEXT    = 0x1945   ; in PC1360-CPU
+DIGITS_TO_TEXT   = 0x194F   ; in PC1360-CPU
+FMT_SPLIT_EXP    = 0x1957   ; in PC1360-CPU
+FMT_SIGN_POS     = 0x1986   ; in PC1360-CPU
+SCR_STATE_INIT   = 0x19B4   ; in PC1360-CPU
 KEY_FLAGS        = 0x287C
 WAIT_TIME        = 0x287E
 KEY_REPEAT       = 0x2A3C
@@ -459,7 +459,7 @@ FAR_CURSOR_ALIGN:
 ;------------------------------------------------------------------------------
 FAR_B1_B0:
 	liq   0x10                    ; 4120  1310       return bank 1, target bank 0
-	jp    X1283                   ; 4122  791283
+	jp    BANKCALL                ; 4122  791283
 
 
 
@@ -524,7 +524,7 @@ FAR_WAIT_TICKS:
 ;------------------------------------------------------------------------------
 FAR_B1_B2:
 	liq   0x12                    ; 413B  1312       return bank 1, target bank 2
-	jp    X1283                   ; 413D  791283
+	jp    BANKCALL                ; 413D  791283
 
 
 
@@ -553,7 +553,7 @@ FAR_OFF_BY_KEY:
 ;------------------------------------------------------------------------------
 FAR_B1_B3:
 	liq   0x13                    ; 4146  1313       return bank 1, target bank 3
-	jp    X1283                   ; 4148  791283
+	jp    BANKCALL                ; 4148  791283
 
 
 
@@ -690,7 +690,7 @@ FAR_LPRT_TEXT:
 ;------------------------------------------------------------------------------
 FAR_B1_B4:
 	liq   0x14                    ; 4181  1314       return bank 1, target bank 4
-	jp    X1283                   ; 4183  791283
+	jp    BANKCALL                ; 4183  791283
 
 
 
@@ -703,7 +703,7 @@ FAR_B1_B4:
 ;------------------------------------------------------------------------------
 FAR_B1_B7:
 	liq   0x17                    ; 4186  1317       return bank 1, target bank 7
-	jp    X1283                   ; 4188  791283
+	jp    BANKCALL                ; 4188  791283
 
 
 
@@ -2370,26 +2370,26 @@ CHAR_DRAW:
 ;   Error conditions: C and (34) = error code
 ;------------------------------------------------------------------------------
 KW_INPUT:
-	cal   X12DB                   ; 5558  F2DB
+	cal   IXL_CARD                ; 5558  F2DB
 	cpia  0x23                    ; 555A  6723       '#': INPUT #
 	jrzp  .tape                   ; 555C  3828       yes: tape
 	lp    0x36                    ; 555E  B6
 	tsim  0x02                    ; 555F  6202       a direct command ((36) b1)?
 	jrnzp .err_1                  ; 5561  281D       yes: ERROR 1
 	cpia  0x22                    ; 5563  6722       a prompt string?
-	cal   X14C8                   ; 5565  F4C8       IO_BUF := CR (flags of the CPIA kept)
+	cal   CLR_IOBUF               ; 5565  F4C8       IO_BUF := CR (flags of the CPIA kept)
 	dx                            ; 5567  05         X back before that character
 	jrnzp .no_prompt              ; 5568  282A       no prompt: "?"
 	ix                            ; 556A  04
-	cal   X12DB                   ; 556B  F2DB
+	cal   IXL_CARD                ; 556B  F2DB
 	cpia  0x22                    ; 556D  6722       empty prompt ""?
 	jrzp  .empty_prompt           ; 556F  3819       yes: separator check
-	cal   X11D5                   ; 5571  F1D5       Y := FD1F: copy the prompt to FD20
+	cal   LDY_IOBUF               ; 5571  F1D5       Y := FD1F: copy the prompt to FD20
 	dx                            ; 5573  05         X back before the first prompt character
 
 ; Copy the prompt to the input buffer up to the closing '"'.
 .copy_prompt:
-	cal   X12DB                   ; 5574  F2DB
+	cal   IXL_CARD                ; 5574  F2DB
 	cpia  0x22                    ; 5576  6722       end of the prompt
 	jrzp  .prompt_closed          ; 5578  3832
 	cpia  0x0D                    ; 557A  670D       CR: prompt not closed, ERROR 1
@@ -2400,7 +2400,7 @@ KW_INPUT:
 .err_1:
 	lp    0x35                    ; 557F  B5
 	anim  0xF9                    ; 5580  60F9       (35) b1, b2 := 0
-	cal   X10C0                   ; 5582  F0C0       C, (34) = 1
+	cal   ERR_1                   ; 5582  F0C0       C, (34) = 1
 	rtn                           ; 5584  37
 .tape:
 	call  FAR_INPUT_TAPE          ; 5585  78415B     B4: INPUT #
@@ -2408,7 +2408,7 @@ KW_INPUT:
 
 ; Empty prompt "": ';' and ',' both lead to the "?".
 .empty_prompt:
-	cal   X12DB                   ; 5589  F2DB
+	cal   IXL_CARD                ; 5589  F2DB
 	cpia  0x2C                    ; 558B  672C       ','?
 	jrzp  .no_prompt              ; 558D  3805       yes: as without a prompt
 	cpia  0x3B                    ; 558F  673B
@@ -2416,7 +2416,7 @@ KW_INPUT:
 
 ; No prompt: the buffer shows "?".
 .no_prompt:
-	cal   X11D5                   ; 5593  F1D5
+	cal   LDY_IOBUF               ; 5593  F1D5
 	lia   0x3F                    ; 5595  023F       "?" CR into IO_BUF
 	iys                           ; 5597  26
 	lia   0x0D                    ; 5598  020D
@@ -2432,7 +2432,7 @@ KW_INPUT:
 .overwrite:
 	lidp  0xFD03                  ; 55A1  10FD03
 	anid  0xDF                    ; 55A4  D4DF       FD03 b5 := 0: the prompt goes away
-	cal   X11D5                   ; 55A6  F1D5
+	cal   LDY_IOBUF               ; 55A6  F1D5
 	iy                            ; 55A8  06         Y := FD20
 	jrp   .set_pos                ; 55A9  2C0F
 
@@ -2440,13 +2440,13 @@ KW_INPUT:
 .prompt_closed:
 	lia   0x0D                    ; 55AB  020D       CR after the prompt
 	iys                           ; 55AD  26
-	cal   X12DB                   ; 55AE  F2DB       ';'?
+	cal   IXL_CARD                ; 55AE  F2DB       ';'?
 	cpia  0x3B                    ; 55B0  673B
 	jrnzm .need_comma             ; 55B2  2916       not ';': it must be ','
 	lidp  0xFD03                  ; 55B4  10FD03
 	orid  0x20                    ; 55B7  D520       FD03 b5 := 1: typing goes on in the line
 .set_pos:
-	cal   X182E                   ; 55B9  F82E       FD04 := YL: the CR after it, or FD20
+	cal   SET_IOBUF_PTR           ; 55B9  F82E       FD04 := YL: the CR after it, or FD20
 	lidp  0xFD16                  ; 55BB  10FD16
 	mvdm                          ; 55BE  53         FD16 (input cursor) := YL, too
 
@@ -2476,13 +2476,13 @@ KW_INPUT:
 	std                           ; 55E5  52         FD17 := 20, start of IO_BUF
 
 ; Show the prompt.
-	cal   X1197                   ; 55E6  F197       text pointer aside in (38-39)
+	cal   EX_X_R38                ; 55E6  F197       text pointer aside in (38-39)
 	lidp  0xFD03                  ; 55E8  10FD03
 	tsid  0x20                    ; 55EB  D620       does the prompt stay (';')?
 	jrnzp .choose_row             ; 55ED  2808       yes: the cursor flag stays, too
 	lidp  KEY_FLAGS               ; 55EF  10287C
 	anid  0xFB                    ; 55F2  D4FB       KEY_FLAGS b2 := 0: no cursor block
-	cal   X11B7                   ; 55F4  F1B7       X := FD1F
+	cal   LDX_IOBUF               ; 55F4  F1B7       X := FD1F
 .choose_row:
 	lidp  0xFD00                  ; 55F6  10FD00
 	tsid  0x04                    ; 55F9  D604       print position given (FD00 b2)?
@@ -2493,7 +2493,7 @@ KW_INPUT:
 	lidp  0xFD15                  ; 5603  10FD15
 	orid  0x04                    ; 5606  D504       FD15 b2 := 1: draw from its first row
 	call  DRAW_INPUT              ; 5608  787570     draw IO_BUF
-	cal   X1197                   ; 560B  F197       X := text pointer
+	cal   EX_X_R38                ; 560B  F197       X := text pointer
 	lp    0x35                    ; 560D  B5
 	orim  0x40                    ; 560E  6140       (35) b6 := 1: INPUT waits (again)
 .ret:
@@ -2518,7 +2518,7 @@ KW_INPUT:
 ;   Error conditions: C and (34) from the formatter 5959
 ;------------------------------------------------------------------------------
 KW_PAUSE:
-	cal   X12DB                   ; 5616  F2DB
+	cal   IXL_CARD                ; 5616  F2DB
 	dx                            ; 5618  05
 	cpia  0x0D                    ; 5619  670D       no items?
 	jrzp  .no_items               ; 561B  382E
@@ -2534,7 +2534,7 @@ KW_PAUSE:
 	call  PRBUF_END               ; 5630  78575A     FF38 := end of the text
 	call  PRBUF_SHOW              ; 5633  7857AF     show it
 .wait:
-	cal   X1197                   ; 5636  F197       X := text pointer
+	cal   EX_X_R38                ; 5636  F197       X := text pointer
 	lia   0xCA                    ; 5638  02CA       K,L := FFCA = -54 ticks: 0.92 s
 	lib   0xFF                    ; 563A  03FF
 	lp    0x08                    ; 563C  88
@@ -2564,8 +2564,8 @@ KW_PAUSE:
 ;                     the formatter, or as K_PRINTN, KW_LPRINT
 ;------------------------------------------------------------------------------
 KW_PRINT:
-	cal   X13C8                   ; 564F  F3C8       LCD on
-	cal   X12DB                   ; 5651  F2DB
+	cal   DISP_ON                 ; 564F  F3C8       LCD on
+	cal   IXL_CARD                ; 5651  F2DB
 	cpia  0x23                    ; 5653  6723       PRINT #?
 	jrzp  PRINT_OUT.printn        ; 5655  3849
 	cpia  0x3D                    ; 5657  673D       PRINT = ?
@@ -2573,7 +2573,7 @@ KW_PRINT:
 	dx                            ; 565B  05
 	lp    0x36                    ; 565C  B6         a direct command ((36) b1)?
 	tsim  0x02                    ; 565D  6202
-	jpnz  X10BF                   ; 565F  7C10BF     yes: ERROR 1
+	jpnz  ERR_1_DX                ; 565F  7C10BF     yes: ERROR 1
 	cpia  0x0D                    ; 5662  670D       no items?
 	jrzp  PRINT_EMPTY             ; 5664  3871
 	cpia  0x3A                    ; 5666  673A
@@ -2608,7 +2608,7 @@ PRINT_OUT:
 	tsid  0x04                    ; 5686  D604
 	jrzp  PRINT_DISPLAY           ; 5688  385D       no: display
 	call  FAR_LPRT_TEXT           ; 568A  78417F     print the text
-	cal   X1197                   ; 568D  F197       X := text pointer, C of the printer kept
+	cal   EX_X_R38                ; 568D  F197       X := text pointer, C of the printer kept
 	lidp  PRT_EQ_LPRT             ; 568F  10FFE8     FFE8 b5 := 0
 	anid  0xDF                    ; 5692  D4DF
 .ret_flags:
@@ -2643,20 +2643,20 @@ PRINT_CONT_POS:
 	jrcp  .set_flag               ; 56B0  3A1F       C: on the screen
 	lia   0x01                    ; 56B2  0201
 	std                           ; 56B4  52         FD0A := 1, the last row
-	cal   X1153                   ; 56B5  F153
+	cal   PUSH_X                  ; 56B5  F153
 	lia   0x02                    ; 56B7  0202
 	call  TEXT_SCROLL             ; 56B9  786723     scroll up, draw the last row
-	cal   X115E                   ; 56BC  F15E
+	cal   POP_X                   ; 56BC  F15E
 	jrp   .set_flag               ; 56BE  2C11
 .rows_4:
 	cpia  0x04                    ; 56C0  6704
 	jrcp  .set_flag               ; 56C2  3A0D       C: on the screen
 	lia   0x03                    ; 56C4  0203
 	std                           ; 56C6  52         FD0A := 3, the last row
-	cal   X1153                   ; 56C7  F153
+	cal   PUSH_X                  ; 56C7  F153
 	lia   0x04                    ; 56C9  0204
 	call  TEXT_SCROLL             ; 56CB  786723     scroll up, draw the last row
-	cal   X115E                   ; 56CE  F15E
+	cal   POP_X                   ; 56CE  F15E
 .set_flag:
 	lidp  0xFD00                  ; 56D0  10FD00
 	orid  0x04                    ; 56D3  D504       FD00 b2 := 1: print position given
@@ -2701,7 +2701,7 @@ PRINT_DISPLAY:
 	anid  0xFD                    ; 56F1  D4FD       FD01 b1 := 0: the row is not empty
 	lidp  0xFD02                  ; 56F3  10FD02
 	orid  0x08                    ; 56F6  D508       FD02 b3 := 1: next input on a new row
-	cal   X1197                   ; 56F8  F197       X := text pointer
+	cal   EX_X_R38                ; 56F8  F197       X := text pointer
 
 
 
@@ -2766,15 +2766,15 @@ SHOW_RESULT_FLAG:
 PRINT_EQ:
 	lidp  0xFD02                  ; 571F  10FD02
 	orid  0x08                    ; 5722  D508       FD02 b3 := 1: next input on a new row
-	cal   X12DB                   ; 5724  F2DB
+	cal   IXL_CARD                ; 5724  F2DB
 	cpia  0xFE                    ; 5726  67FE       a token?
-	jpnz  X10C0                   ; 5728  7C10C0     no: ERROR 1
-	cal   X12DB                   ; 572B  F2DB
+	jpnz  ERR_1                   ; 5728  7C10C0     no: ERROR 1
+	cal   IXL_CARD                ; 572B  F2DB
 	lidp  PRT_EQ_LPRT             ; 572D  10FFE8
 	cpia  0x60                    ; 5730  6760       PRINT (FE60)?
 	jrzp  .to_display             ; 5732  381E
 	cpia  0x64                    ; 5734  6764       LPRINT (FE64)?
-	jpnz  X10BF                   ; 5736  7C10BF     no: ERROR 1
+	jpnz  ERR_1_DX                ; 5736  7C10BF     no: ERROR 1
 	call  FAR_SIO_PROBE           ; 5739  78416F     look for a serial printer
 	rc                            ; 573C  D1         its error is not reported
 	lidp  SIO_OPEN                ; 573D  10FF30
@@ -2830,7 +2830,7 @@ PRINT_REDRAW:
 	anid  0x00                    ; 576A  D400       FD0B := 0: PRINT buffer empty
 	lidp  0xFD00                  ; 576C  10FD00
 	anid  0xF9                    ; 576F  D4F9       FD00 b1, b2 := 0: next PRINT on a new row
-	cal   X1197                   ; 5771  F197       text pointer -> (38-39)
+	cal   EX_X_R38                ; 5771  F197       text pointer -> (38-39)
 	lidp  0xFD08                  ; 5773  10FD08
 	ldd                           ; 5776  57         A := number of rows: draw all of them
 	jp    TEXT_DRAW               ; 5777  796594
@@ -2978,7 +2978,7 @@ PRBUF_SHOW:
 ; Copy the text to the text screen.
 	lidp  0xFD0A                  ; 580D  10FD0A
 	ldd                           ; 5810  57
-	cal   X1714                   ; 5811  F714       Y := start of row FD0A
+	cal   ROW_A_ADDR              ; 5811  F714       Y := start of row FD0A
 	lidp  0xFD09                  ; 5813  10FD09
 	ldd                           ; 5816  57
 	lib   0x00                    ; 5817  0300
@@ -2988,7 +2988,7 @@ PRBUF_SHOW:
 	call  CLR_HALF_BEFORE         ; 581C  785785     do not leave half a character before it
 	lia   0xA0                    ; 581F  02A0
 	lib   0xFA                    ; 5821  03FA
-	cal   X111E                   ; 5823  F11E       X := FA9F
+	cal   LD_X_BA1                ; 5823  F11E       X := FA9F
 	lidp  0xFD0E                  ; 5825  10FD0E
 	anid  0x7F                    ; 5828  D47F       FD0E b7 := 0: no first byte pending
 .next_char:
@@ -2999,7 +2999,7 @@ PRBUF_SHOW:
 	anid  0x7F                    ; 5832  D47F       yes: pair complete
 	jrp   .store                  ; 5834  2C0A
 .test_lead:
-	cal   X17CD                   ; 5836  F7CD
+	cal   IS_SJIS_LEAD            ; 5836  F7CD
 	jrncp .store                  ; 5838  2A06
 	lidp  0xFD0E                  ; 583A  10FD0E
 	orid  0x80                    ; 583D  D580       FD0E b7 := 1: its second byte follows
@@ -3067,7 +3067,7 @@ PRBUF_SHOW:
 	lia   0xC8                    ; 58A2  02C8       Y := FDC7, before row 3
 	lib   0xFD                    ; 58A4  03FD
 .set_y:
-	cal   X1124                   ; 58A6  F124
+	cal   LD_Y_BA1                ; 58A6  F124
 	jrm   .next_char              ; 58A8  2D7F
 .last_row_2:
 	lia   0x92                    ; 58AA  0292       Y := FD91, before row 1
@@ -3208,9 +3208,9 @@ PRINT_NEXT_ROW:
 	lidp  0xFD01                  ; 593D  10FD01
 	tsid  0x12                    ; 5940  D612       in a fresh row already?
 	jrnzp .ret                    ; 5942  2810
-	cal   X135B                   ; 5944  F35B       whole stack to the bank stack
+	cal   STACK_PARK              ; 5944  F35B       whole stack to the bank stack
 	call  NEW_ROW                 ; 5946  78687D     FD11 := FD12 + 1, or scroll
-	cal   X1380                   ; 5949  F380
+	cal   STACK_UNPARK            ; 5949  F380
 	lidp  0xFD11                  ; 594B  10FD11
 	ldd                           ; 594E  57
 	lidp  0xFD14                  ; 594F  10FD14
@@ -3231,6 +3231,8 @@ PRINT_NEXT_ROW:
 ;   b0-b2 number of ',' so far, b3 ';' seen, b4 first item, b5 ';' at the end
 ; Called from KW_PRINT and KW_PAUSE, from B4:KW_LPRINT through V01_3E, and by the serial LPRINT (B4:5115, 51B0) through
 ; the second entry.
+; *** ROM bug: a USING format that is computed with STR$ spoils the column: 10 PRINT "ABC";USING LEFT$ ("###"+STR$ 5,3);1
+; shows "  1" instead of "ABC  1" (seen in Calc-U; right on the PC-1403H and PC-1450).
 ;
 ;       Entry points: PRINT_FMT_FILL (595B, V01_40) = buffer filled with A instead of 00
 ;   Entry parameters: X -> before the first item; FFE8 b2 = for the printer; J = 01
@@ -3255,13 +3257,13 @@ PRINT_FMT_FILL:
 	lia   0x10                    ; 596C  0210
 	exam                          ; 596E  DB         (33) := 10: first item
 .next_using:
-	cal   X12DB                   ; 596F  F2DB
+	cal   IXL_CARD                ; 596F  F2DB
 	cpia  0xFE                    ; 5971  67FE       a token?
 	jrnzp .no_using               ; 5973  283B
-	cal   X12DB                   ; 5975  F2DB
+	cal   IXL_CARD                ; 5975  F2DB
 	cpia  0x2F                    ; 5977  672F       USING (FE2F)?
 	jrnzp .not_using              ; 5979  2834
-	cal   X12DB                   ; 597B  F2DB
+	cal   IXL_CARD                ; 597B  F2DB
 	cpia  0x3B                    ; 597D  673B       USING; ?
 	jrzp  .using_reset            ; 597F  3825       yes: format off
 	dx                            ; 5981  05
@@ -3271,17 +3273,17 @@ PRINT_FMT_FILL:
 	call  FAR_EVAL_EXPR           ; 5985  7840DA     format -> floatX
 	pop                           ; 5988  5B
 	jrcp  .ret                    ; 5989  3AAD       C: error in the mask expression
-	cal   X18A3                   ; 598B  F8A3       a number: ERROR 9
+	cal   IS_STRING               ; 598B  F8A3       a number: ERROR 9
 	jrcp  .err_9                  ; 598D  3A1C
 	push                          ; 598F  34
-	cal   X1197                   ; 5990  F197       text pointer aside
+	cal   EX_X_R38                ; 5990  F197       text pointer aside
 	call  FAR_USING_PARSE         ; 5992  784129     set the format
 	pop                           ; 5995  5B
 	lp    0x33                    ; 5996  B3
 	exam                          ; 5997  DB         (33) back
-	cal   X1197                   ; 5998  F197       X := text pointer
+	cal   EX_X_R38                ; 5998  F197       X := text pointer
 	jrcp  .ret                    ; 599A  3A9C       C: bad mask
-	cal   X12DB                   ; 599C  F2DB
+	cal   IXL_CARD                ; 599C  F2DB
 	cpia  0x3B                    ; 599E  673B
 	jpnz  .err_1                  ; 59A0  7C5ADA     no ';' after the mask: ERROR 1
 	jrp   .eval_item              ; 59A3  2C0C
@@ -3289,7 +3291,7 @@ PRINT_FMT_FILL:
 	call  FAR_USING_SAVE          ; 59A5  78412D     USING format := 0, the old one saved
 	jrp   .eval_item              ; 59A8  2C07
 .err_9:
-	cal   X10E6                   ; 59AA  F0E6
+	cal   ERR_9                   ; 59AA  F0E6
 	jrp   .ret                    ; 59AC  2C8A
 .not_using:
 	dx                            ; 59AE  05         another token: X back by 2
@@ -3312,7 +3314,7 @@ PRINT_FMT_FILL:
 	jrcp  .ret                    ; 59C1  3A75       C: error in the expression
 	lp    0x33                    ; 59C3  B3         (33) := the saved flags
 	exam                          ; 59C4  DB
-	cal   X12DB                   ; 59C5  F2DB       the character after the item
+	cal   IXL_CARD                ; 59C5  F2DB       the character after the item
 	lp    0x33                    ; 59C7  B3
 	cpia  0x0D                    ; 59C8  670D
 	jrzp  .last_item              ; 59CA  3805
@@ -3328,7 +3330,7 @@ PRINT_FMT_FILL:
 	cpia  0xD0                    ; 59D8  67D0       was the first value a string?
 	jrnzp .test_trailing          ; 59DA  2803       no: the first one stays
 .store_value:
-	cal   X1252                   ; 59DC  F252
+	cal   STORE_ANSWER            ; 59DC  F252
 .test_trailing:
 	lp    0x33                    ; 59DE  B3
 	tsim  0x20                    ; 59DF  6220       ended with ';'?
@@ -3367,7 +3369,7 @@ PRINT_FMT_FILL:
 	jrcp  .ret                    ; 5A1A  3A1C
 	dx                            ; 5A1C  05         X back before the ':' or CR
 .finish:
-	cal   X1197                   ; 5A1D  F197       text pointer -> (38-39)
+	cal   EX_X_R38                ; 5A1D  F197       text pointer -> (38-39)
 	lidp  PRT_EQ_LPRT             ; 5A1F  10FFE8
 	tsid  0x04                    ; 5A22  D604       for the printer?
 	jrzp  .display                ; 5A24  381C
@@ -3379,7 +3381,7 @@ PRINT_FMT_FILL:
 .ret_nc:
 	lia   0x20                    ; 5A30  0220
 	lib   0xFD                    ; 5A32  03FD
-	cal   X111E                   ; 5A34  F11E       X := FD1F
+	cal   LD_X_BA1                ; 5A34  F11E       X := FD1F
 	rc                            ; 5A36  D1
 .ret:
 	lidp  0xFD02                  ; 5A37  10FD02
@@ -3406,7 +3408,7 @@ PRINT_FMT_FILL:
 	tsim  0x10                    ; 5A59  6210       first item?
 	jrzp  .set_semicolon          ; 5A5B  3806
 	anim  0xEF                    ; 5A5D  60EF
-	cal   X1252                   ; 5A5F  F252       its value becomes the last value
+	cal   STORE_ANSWER            ; 5A5F  F252       its value becomes the last value
 	lp    0x33                    ; 5A61  B3
 .set_semicolon:
 	orim  0x08                    ; 5A62  6108       (33) b3 := 1: list with ';'
@@ -3420,7 +3422,7 @@ PRINT_FMT_FILL:
 	lidp  PRT_EQ_LPRT             ; 5A70  10FFE8
 	anid  0xBF                    ; 5A73  D4BF       FFE8 b6 := 0, C kept
 	jrcm  .ret                    ; 5A75  3B3F
-	cal   X12DB                   ; 5A77  F2DB       what follows the separator?
+	cal   IXL_CARD                ; 5A77  F2DB       what follows the separator?
 	dx                            ; 5A79  05
 	cpia  0x0D                    ; 5A7A  670D
 	jrzp  .after_last_sep         ; 5A7C  3805
@@ -3428,7 +3430,7 @@ PRINT_FMT_FILL:
 	jrnzp .more_items             ; 5A80  2853       not the end: next item
 .after_last_sep:
 	dx                            ; 5A82  05
-	cal   X12DB                   ; 5A83  F2DB       the separator again: ';'?
+	cal   IXL_CARD                ; 5A83  F2DB       the separator again: ';'?
 	cpia  0x3B                    ; 5A85  673B
 	jrnzp .err_1                  ; 5A87  2852       no, ',' at the end: ERROR 1
 	lp    0x33                    ; 5A89  B3
@@ -3482,7 +3484,7 @@ PRINT_FMT_FILL:
 	anim  0xDF                    ; 5AD5  60DF
 	jp    .next_using             ; 5AD7  79596F
 .err_1:
-	cal   X10C0                   ; 5ADA  F0C0
+	cal   ERR_1                   ; 5ADA  F0C0
 	jp    .ret                    ; 5ADC  795A37
 
 
@@ -3519,7 +3521,7 @@ IOBUF_APPEND:
 	lia   0x2A                    ; 5AF2  022A
 	exam                          ; 5AF4  DB
 	dy                            ; 5AF5  07
-	cal   X1225                   ; 5AF6  F225       copy B bytes
+	cal   COPY_FROM_CARD          ; 5AF6  F225       copy B bytes
 .ret_c:
 	sc                            ; 5AF8  D0
 	rtn                           ; 5AF9  37
@@ -3540,7 +3542,7 @@ IOBUF_APPEND:
 	exab                          ; 5B0F  DA
 	lp    0x0A                    ; 5B10  8A
 	exam                          ; 5B11  DB         M := number of characters
-	cal   X11D5                   ; 5B12  F1D5       Y := FD1F + column
+	cal   LDY_IOBUF               ; 5B12  F1D5       Y := FD1F + column
 	lib   0x00                    ; 5B14  0300
 	pop                           ; 5B16  5B
 	lp    0x06                    ; 5B17  86
@@ -3558,7 +3560,7 @@ IOBUF_APPEND:
 	exab                          ; 5B26  DA
 	decb                          ; 5B27  C3         the last one is done by IOBUF_PUT_LAST
 .copy:
-	cal   X12DB                   ; 5B28  F2DB
+	cal   IXL_CARD                ; 5B28  F2DB
 	iys                           ; 5B2A  26
 	decb                          ; 5B2B  C3         only the last one left?
 	jrzp  .last                   ; 5B2C  380B
@@ -3628,19 +3630,19 @@ PRBUF_SETCOL:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 IOBUF_PUT_LAST:
-	cal   X12DB                   ; 5B65  F2DB       the character
+	cal   IXL_CARD                ; 5B65  F2DB       the character
 	push                          ; 5B67  34
 	lidp  0xFD16                  ; 5B68  10FD16
 	ldd                           ; 5B6B  57
 	lib   0xFD                    ; 5B6C  03FD
-	cal   X111E                   ; 5B6E  F11E       X := place FD16 - 1
+	cal   LD_X_BA1                ; 5B6E  F11E       X := place FD16 - 1
 	lp    0x0A                    ; 5B70  8A
 	anim  0x00                    ; 5B71  6000       M := 0: no first byte pending
 .next_char:
 	ixl                           ; 5B73  24
 	cpim  0x00                    ; 5B74  6300       second byte of a pair?
 	jrnzp .single                 ; 5B76  2807
-	cal   X17E8                   ; 5B78  F7E8
+	cal   IS_2BYTE_CODE           ; 5B78  F7E8
 	orim  0xFF                    ; 5B7A  61FF       M := FF (C kept)
 	jrcp  .test_end               ; 5B7C  3A03       C: first byte of a pair
 .single:
@@ -3688,14 +3690,14 @@ IOBUF_PUT_LAST:
 ;   Error conditions: C and (34) = 6 (number, buffer full) or 7 (does not fit); a string that does not fit is cut
 ;------------------------------------------------------------------------------
 FMT_VALUE:
-	cal   X1197                   ; 5B99  F197       text pointer -> (38-39)
+	cal   EX_X_R38                ; 5B99  F197       text pointer -> (38-39)
 	lidp  0xFEE0                  ; 5B9B  10FEE0
 	lp    0x0E                    ; 5B9E  8E
 	mvbd                          ; 5B9F  1A         (0E) := flags, (0F) := integer columns
 	lidl  0xE2                    ; 5BA0  11E2
 	lp    0x3C                    ; 5BA2  BC
 	mvbd                          ; 5BA3  1A         (3C) := decimals + 1, (3D) := '&' width
-	cal   X18A3                   ; 5BA4  F8A3
+	cal   IS_STRING               ; 5BA4  F8A3
 	jrncp .string                 ; 5BA6  2A55       NC: a string
 	lidp  0xFF10                  ; 5BA8  10FF10
 	lia   0x20                    ; 5BAB  0220
@@ -3704,7 +3706,7 @@ FMT_VALUE:
 	lidp  0xFF1B                  ; 5BB0  10FF1B
 	lia   0x2E                    ; 5BB3  022E
 	std                           ; 5BB5  52         the point at FF1B
-	cal   X1957                   ; 5BB6  F957       A, B, (0D) := |exponent|, sign in (19)
+	cal   FMT_SPLIT_EXP           ; 5BB6  F957       A, B, (0D) := |exponent|, sign in (19)
 	lp    0x0F                    ; 5BB8  8F         USING with integer columns?
 	cpim  0x00                    ; 5BB9  6300
 	jrnzp .using                  ; 5BBB  2812
@@ -3720,7 +3722,7 @@ FMT_VALUE:
 
 ; Common exit: X back from (38-39); C = error.
 .done:
-	cal   X1197                   ; 5BCB  F197       X := (38-39) (swapped at entry)
+	cal   EX_X_R38                ; 5BCB  F197       X := (38-39) (swapped at entry)
 	rtn                           ; 5BCD  37
 
 ; USING with a numeric field, (0F) = FEE1 columns.
@@ -3733,7 +3735,7 @@ FMT_VALUE:
 	jrnzp .fixed                  ; 5BD6  2820       yes: fixed point (decimals are truncated)
 	cpia  0x0A                    ; 5BD8  670A       |exponent| < 10: fits the field?
 	jrcp  .fixed                  ; 5BDA  3A1C       yes: fixed point
-	cal   X10DC                   ; 5BDC  F0DC       11 or more integer digits: ERROR 7
+	cal   ERR_7                   ; 5BDC  F0DC       11 or more integer digits: ERROR 7
 	jrm   .done                   ; 5BDE  2D14
 
 ; No USING, value < 1: n := number of mantissa digits without the trailing zeros.
@@ -3765,7 +3767,7 @@ FMT_VALUE:
 	lp    0x17                    ; 5BFC  97         B := length
 	ldm                           ; 5BFD  59
 	exab                          ; 5BFE  DA
-	cal   X11A5                   ; 5BFF  F1A5       X := address of the text - 1
+	cal   LDX_STRX                ; 5BFF  F1A5       X := address of the text - 1
 	lp    0x33                    ; 5C01  B3         "," list ((33) b0-b2)?
 	tsim  0x07                    ; 5C02  6207
 	jrzp  .test_width             ; 5C04  3817       no: length as it is
@@ -3874,13 +3876,13 @@ FMT_EXP:
 	jrncp .wide_int               ; 5C7B  2A25
 	lia   0x19                    ; 5C7D  0219       no: Y := FF18
 	lib   0xFF                    ; 5C7F  03FF
-	cal   X1124                   ; 5C81  F124
-	cal   X1148                   ; 5C83  F148       mark M := 18, before the sign
+	cal   LD_Y_BA1                ; 5C81  F124
+	cal   SET_M_YLOW              ; 5C83  F148       mark M := 18, before the sign
 .mantissa:
-	cal   X1986                   ; 5C85  F986       sign: "-", or a blank sign column
-	cal   X192A                   ; 5C87  F92A       K := (19) (b6 exp. negative), (19) := 0
+	cal   FMT_SIGN_POS            ; 5C85  F986       sign: "-", or a blank sign column
+	cal   TAKE_DIGIT              ; 5C87  F92A       K := (19) (b6 exp. negative), (19) := 0
 	lib   0x01                    ; 5C89  0301       first digit
-	cal   X194F                   ; 5C8B  F94F
+	cal   DIGITS_TO_TEXT          ; 5C8B  F94F
 	lp    0x0F                    ; 5C8D  8F         USING?
 	cpim  0x00                    ; 5C8E  6300
 	jrzp  .no_using               ; 5C90  3824       no: 9 decimals at 5CB5
@@ -3892,7 +3894,7 @@ FMT_EXP:
 	deca                          ; 5C99  43
 	jrzp  .comma_cut              ; 5C9A  382C       none: the point only
 	exab                          ; 5C9C  DA
-	cal   X194F                   ; 5C9D  F94F       the decimals
+	cal   DIGITS_TO_TEXT          ; 5C9D  F94F       the decimals
 	jrp   .comma_cut              ; 5C9F  2C27
 
 ; USING with (0F) columns: mark M := 1A - (0F), so that the field ends at FF1A.
@@ -3904,24 +3906,24 @@ FMT_EXP:
 	sbm                           ; 5CA5  45
 	exab                          ; 5CA6  DA
 	lib   0xFF                    ; 5CA7  03FF
-	cal   X1124                   ; 5CA9  F124       Y := FF1A - (0F)
-	cal   X1148                   ; 5CAB  F148       M := YL
+	cal   LD_Y_BA1                ; 5CA9  F124       Y := FF1A - (0F)
+	cal   SET_M_YLOW              ; 5CAB  F148       M := YL
 	lia   0x19                    ; 5CAD  0219       Y := FF18
 	lib   0xFF                    ; 5CAF  03FF
-	cal   X1124                   ; 5CB1  F124
+	cal   LD_Y_BA1                ; 5CB1  F124
 	jrm   .mantissa               ; 5CB3  2D2F
 .no_using:
 	iy                            ; 5CB5  06         no USING: step over ".", 9 decimals
 	lib   0x09                    ; 5CB6  0309
-	cal   X194F                   ; 5CB8  F94F
-	cal   X112F                   ; 5CBA  F12F       X -> last digit
+	cal   DIGITS_TO_TEXT          ; 5CB8  F94F
+	cal   LD_X_Y                  ; 5CBA  F12F       X -> last digit
 .drop_zeros:
 	cpia  0x30                    ; 5CBC  6730       drop trailing zeros (stops at ".")
 	jrnzp .end_mantissa           ; 5CBE  2804
 	dxl                           ; 5CC0  25
 	jrzm  .drop_zeros             ; 5CC1  3906
 .end_mantissa:
-	cal   X112A                   ; 5CC3  F12A       Y -> last character kept
+	cal   LD_Y_X                  ; 5CC3  F12A       Y -> last character kept
 	jrp   .comma_cut              ; 5CC5  2C01       jump to the next instruction
 
 ; In a "," list the text up to here may take 8 columns, 5 on the display with 2 rows.
@@ -3951,8 +3953,8 @@ FMT_EXP:
 	push                          ; 5CE9  34
 	lia   0x19                    ; 5CEA  0219       Y := FF18
 	lib   0xFF                    ; 5CEC  03FF
-	cal   X1124                   ; 5CEE  F124
-	cal   X1148                   ; 5CF0  F148       M := 18
+	cal   LD_Y_BA1                ; 5CEE  F124
+	cal   SET_M_YLOW              ; 5CF0  F148       M := 18
 	pop                           ; 5CF2  5B
 	lp    0x06                    ; 5CF3  86
 	adm                           ; 5CF4  44         Y + 8 (5): the "E" comes there
@@ -3975,10 +3977,10 @@ FMT_EXP:
 	lib   0x02                    ; 5D08  0302
 .exp_digit:
 	lp    0x18                    ; 5D0A  98         next exponent digit to ++Y
-	cal   X1945                   ; 5D0B  F945
+	cal   DIGIT_TO_TEXT           ; 5D0B  F945
 	jrnzm .exp_digit              ; 5D0D  2904
-	cal   X114D                   ; 5D0F  F14D       N := YL: end of the text
-	cal   X1834                   ; 5D11  F834       B := N - M: length
+	cal   SET_N_YLOW              ; 5D0F  F14D       N := YL: end of the text
+	cal   SUB_A_M                 ; 5D11  F834       B := N - M: length
 	jp    FMT_PLACE               ; 5D13  795F92     place it (FMT_PLACE)
 
 
@@ -3998,14 +4000,14 @@ FMT_EXP:
 ;   Error conditions: C and (34) = 7 (does not fit), or the error of FMT_PLACE
 ;------------------------------------------------------------------------------
 FMT_FIXED:
-	cal   X192A                   ; 5D16  F92A       (19) := 0, K := its flags (b6 exp. neg.)
+	cal   TAKE_DIGIT              ; 5D16  F92A       (19) := 0, K := its flags (b6 exp. neg.)
 	lp    0x0F                    ; 5D18  8F         USING columns before the point?
 	cpim  0x00                    ; 5D19  6300
 	jrzp  .no_using               ; 5D1B  3887       none: no USING
 	cpim  0x01                    ; 5D1D  6301       only the sign column?
 	jrnzp .using                  ; 5D1F  2804
 .err_7:
-	cal   X10DC                   ; 5D21  F0DC       ERROR 7: does not fit
+	cal   ERR_7                   ; 5D21  F0DC       ERROR 7: does not fit
 	rtn                           ; 5D23  37
 
 ; USING: mark M := 1A - (0F), one before the field.
@@ -4022,18 +4024,18 @@ FMT_FIXED:
 	lp    0x08                    ; 5D2E  88         value < 1?
 	tsim  0x40                    ; 5D2F  6240
 	jrnzp .using_small            ; 5D31  2820
-	cal   X191D                   ; 5D33  F91D       X := FF1A - exponent - 1: sign position
+	cal   LDX_NUMTEXT             ; 5D33  F91D       X := FF1A - exponent - 1: sign position
 	dx                            ; 5D35  05         the byte before it
 	lp    0x0A                    ; 5D36  8A         M > XL: the sign left of the field?
 	ldm                           ; 5D37  59
 	lp    0x04                    ; 5D38  84
 	cpma                          ; 5D39  C7         before the field start?
 	jrcm  .err_7                  ; 5D3A  3B1A       yes: ERROR 7
-	cal   X112A                   ; 5D3C  F12A       Y := X
-	cal   X1986                   ; 5D3E  F986       sign: "-" or blank
+	cal   LD_Y_X                  ; 5D3C  F12A       Y := X
+	cal   FMT_SIGN_POS            ; 5D3E  F986       sign: "-" or blank
 	ix                            ; 5D40  04         X -> first digit
 	ix                            ; 5D41  04
-	cal   X1912                   ; 5D42  F912       integer digits up to the "."
+	cal   DIGITS_TO_DOT           ; 5D42  F912       integer digits up to the "."
 	lp    0x3C                    ; 5D44  BC         point and decimals ((3C))?
 	cpim  0x00                    ; 5D45  6300
 	jrzp  .drop_dot               ; 5D47  382D
@@ -4042,7 +4044,7 @@ FMT_FIXED:
 	jrzp  .end                    ; 5D4B  382A
 	exab                          ; 5D4D  DA
 .decimals:
-	cal   X194F                   ; 5D4E  F94F       B digits
+	cal   DIGITS_TO_TEXT          ; 5D4E  F94F       B digits
 	jrp   .end                    ; 5D50  2C25
 
 ; USING, value < 1: "0", ".", |exponent| - 1 zeros, then the digits;
@@ -4050,12 +4052,12 @@ FMT_FIXED:
 .using_small:
 	lia   0x19                    ; 5D52  0219       Y := FF18
 	lib   0xFF                    ; 5D54  03FF
-	cal   X1124                   ; 5D56  F124
+	cal   LD_Y_BA1                ; 5D56  F124
 	lp    0x0D                    ; 5D58  8D         K := |exponent|
 	ldm                           ; 5D59  59
 	lp    0x08                    ; 5D5A  88
 	exam                          ; 5D5B  DB
-	cal   X1986                   ; 5D5C  F986       sign at FF19, or blank
+	cal   FMT_SIGN_POS            ; 5D5C  F986       sign at FF19, or blank
 	lp    0x3C                    ; 5D5E  BC         B := (3C) + 1
 	ldm                           ; 5D5F  59
 	exab                          ; 5D60  DA
@@ -4080,9 +4082,9 @@ FMT_FIXED:
 ; End of the text. In a PRINT with "," it is cut to 12 characters (9 on a display with
 ; 18 columns); a cut left of the point is ERROR 7.
 .end:
-	cal   X114D                   ; 5D76  F14D       N := YL: end
+	cal   SET_N_YLOW              ; 5D76  F14D       N := YL: end
 .fit_comma:
-	cal   X1834                   ; 5D78  F834       B := length, A := M
+	cal   SUB_A_M                 ; 5D78  F834       B := length, A := M
 	lp    0x33                    ; 5D7A  B3         PRINT with "," ((33) b0-b2)?
 	tsim  0x07                    ; 5D7B  6207
 	jrzp  .place                  ; 5D7D  3893
@@ -4121,18 +4123,18 @@ FMT_FIXED:
 	lp    0x08                    ; 5DA8  88         value < 1?
 	tsim  0x40                    ; 5DA9  6240
 	jrnzp .small                  ; 5DAB  281B
-	cal   X191D                   ; 5DAD  F91D       X := FF1A - exponent - 1: sign position
+	cal   LDX_NUMTEXT             ; 5DAD  F91D       X := FF1A - exponent - 1: sign position
 	dx                            ; 5DAF  05         the byte before it
-	cal   X112A                   ; 5DB0  F12A       Y := X
-	cal   X1148                   ; 5DB2  F148       mark M := YL
-	cal   X1986                   ; 5DB4  F986       sign: "-" or blank
+	cal   LD_Y_X                  ; 5DB0  F12A       Y := X
+	cal   SET_M_YLOW              ; 5DB2  F148       mark M := YL
+	cal   FMT_SIGN_POS            ; 5DB4  F986       sign: "-" or blank
 	ix                            ; 5DB6  04         X -> first digit
 	ix                            ; 5DB7  04
-	cal   X1912                   ; 5DB8  F912       integer digits up to the "."
+	cal   DIGITS_TO_DOT           ; 5DB8  F912       integer digits up to the "."
 	lib   0x09                    ; 5DBA  0309
 .decimals_9:
-	cal   X194F                   ; 5DBC  F94F       B decimals
-	cal   X112F                   ; 5DBE  F12F       X := Y, A = the last digit
+	cal   DIGITS_TO_TEXT          ; 5DBC  F94F       B decimals
+	cal   LD_X_Y                  ; 5DBE  F12F       X := Y, A = the last digit
 .drop_zeros:
 	cpia  0x30                    ; 5DC0  6730       drop trailing zeros (stops at ".")
 	jrnzp .trimmed                ; 5DC2  2821
@@ -4144,9 +4146,9 @@ FMT_FIXED:
 .small:
 	lia   0x19                    ; 5DC7  0219       Y := FF18
 	lib   0xFF                    ; 5DC9  03FF
-	cal   X1124                   ; 5DCB  F124
-	cal   X1148                   ; 5DCD  F148       mark M := 18
-	cal   X1986                   ; 5DCF  F986       sign at FF19, or skipped
+	cal   LD_Y_BA1                ; 5DCB  F124
+	cal   SET_M_YLOW              ; 5DCD  F148       mark M := 18
+	cal   FMT_SIGN_POS            ; 5DCF  F986       sign at FF19, or skipped
 	lp    0x0D                    ; 5DD1  8D         K := |exponent|
 	ldm                           ; 5DD2  59
 	lp    0x08                    ; 5DD3  88
@@ -4165,9 +4167,9 @@ FMT_FIXED:
 
 ; No USING: length, and the cut to 12 (9) characters in a PRINT with ",".
 .trimmed:
-	cal   X112A                   ; 5DE4  F12A       Y -> last character kept
-	cal   X114D                   ; 5DE6  F14D       N := YL: end
-	cal   X1834                   ; 5DE8  F834       B := length, A := M
+	cal   LD_Y_X                  ; 5DE4  F12A       Y -> last character kept
+	cal   SET_N_YLOW              ; 5DE6  F14D       N := YL: end
+	cal   SUB_A_M                 ; 5DE8  F834       B := length, A := M
 	lp    0x33                    ; 5DEA  B3         PRINT with "," ((33) b0-b2)?
 	tsim  0x07                    ; 5DEB  6207
 	jrzp  .place                  ; 5DED  3823
@@ -4226,7 +4228,7 @@ RESULT_OUT:
 	anid  0x00                    ; 5E20  D400       FD09 := 0: print position column 0
 	lidp  0x2AB6                  ; 5E22  102AB6
 	anid  0x00                    ; 5E25  D400       2AB6 := 0: no text of an LPRINT ... ; left
-	cal   X18A3                   ; 5E27  F8A3       a string?
+	cal   IS_STRING               ; 5E27  F8A3       a string?
 	lidp  0xFD02                  ; 5E29  10FD02     FD02 b4 = result is a number
 	jrncp .string                 ; 5E2C  2A84       yes: string
 	orid  0x10                    ; 5E2E  D510
@@ -4261,11 +4263,11 @@ RESULT_OUT:
 	lidp  0xFD03                  ; 5E69  10FD03     FD03 b0: show it?
 	tsid  0x01                    ; 5E6C  D601
 	jrzp  .restore_using          ; 5E6E  382B
-	cal   X1188                   ; 5E70  F188       (38-39) := X
+	cal   ST_X_R38                ; 5E70  F188       (38-39) := X
 	call  ROW_AFTER_LINE          ; 5E72  78726D     A := row for the result, scrolled if needed
 	push                          ; 5E75  34
 	call  LAST_ROW_MAX            ; 5E76  78648C     FD12 := at least this row
-	cal   X1714                   ; 5E79  F714       Y := the row in FD80-FDDF
+	cal   ROW_A_ADDR              ; 5E79  F714       Y := the row in FD80-FDDF
 	lidp  0xFD07                  ; 5E7B  10FD07     I := columns - 1
 	ldd                           ; 5E7E  57
 	deca                          ; 5E7F  43
@@ -4290,7 +4292,7 @@ RESULT_OUT:
 	pop                           ; 5E93  5B         row
 	call  ROWBUF_DRAW             ; 5E94  78660F     draw it
 	rc                            ; 5E97  D1
-	cal   X1192                   ; 5E98  F192       X := (38-39)
+	cal   LD_X_R38                ; 5E98  F192       X := (38-39)
 .restore_using:
 	call  USING_RESTORE           ; 5E9A  786D88     put the USING format back
 	rtn                           ; 5E9D  37
@@ -4312,16 +4314,16 @@ RESULT_OUT:
 	anid  0xEF                    ; 5EB1  D4EF       FD02 b4 := 0: a string
 	lidp  0xFD14                  ; 5EB3  10FD14
 	anid  0x00                    ; 5EB6  D400       FD14 := 0: text from row 0
-	cal   X1188                   ; 5EB8  F188       (38-39) := X
-	cal   X1938                   ; 5EBA  F938       X := last character of the string
-	cal   X12DB                   ; 5EBC  F2DB       A := the byte after it
+	cal   ST_X_R38                ; 5EB8  F188       (38-39) := X
+	cal   LDX_FDF5_OFS            ; 5EBA  F938       X := last character of the string
+	cal   IXL_CARD                ; 5EBC  F2DB       A := the byte after it
 	push                          ; 5EBE  34
 	lia   0x0D                    ; 5EBF  020D       CR after the string
 	liq   0x04                    ; 5EC1  1304
 	lp    0x06                    ; 5EC3  86
 	mvb                           ; 5EC4  0A         Y := X
 	dy                            ; 5EC5  07
-	cal   X131B                   ; 5EC6  F31B
+	cal   IYS_CARD                ; 5EC6  F31B
 	lidp  0xFF2A                  ; 5EC8  10FF2A     FF2A-FF2B := address of the CR
 	lp    0x04                    ; 5ECB  84
 	exbd                          ; 5ECC  1B
@@ -4334,7 +4336,7 @@ RESULT_OUT:
 	lia   0x10                    ; 5EDB  0210       K := 10
 	lp    0x08                    ; 5EDD  88
 	exam                          ; 5EDE  DB
-	cal   X1931                   ; 5EDF  F931       X := string start - 1
+	cal   LDX_FDF5                ; 5EDF  F931       X := string start - 1
 	lidp  0x2CB0                  ; 5EE1  102CB0     2CB0 b6 := 1: FD, FE are characters
 	orid  0x40                    ; 5EE4  D540
 	lidp  0xFF0B                  ; 5EE6  10FF0B     CE-126P (b2)?
@@ -4354,7 +4356,7 @@ RESULT_OUT:
 	jrzp  .str_end                ; 5F01  3863
 	lia   0x60                    ; 5F03  0260       X := FC5F, *** not the address in FDF5
 	lib   0xFC                    ; 5F05  03FC
-	cal   X111E                   ; 5F07  F11E
+	cal   LD_X_BA1                ; 5F07  F11E
 	lp    0x08                    ; 5F09  88         K := 10: first place of the row buffer
 	lia   0x10                    ; 5F0A  0210
 	exam                          ; 5F0C  DB
@@ -4406,7 +4408,7 @@ RESULT_OUT:
 	ldd                           ; 5F61  57
 	call  TEXT_DRAW               ; 5F62  786594
 .str_end:
-	cal   X1938                   ; 5F65  F938       X := last character, NC
+	cal   LDX_FDF5_OFS            ; 5F65  F938       X := last character, NC
 .put_back:
 	sr                            ; 5F67  D2         B := the carry, in b7
 	exab                          ; 5F68  DA         B b7 := the carry, always 0 here
@@ -4414,15 +4416,15 @@ RESULT_OUT:
 	liq   0x04                    ; 5F6A  1304       Y := X
 	lp    0x06                    ; 5F6C  86
 	mvb                           ; 5F6D  0A
-	cal   X131B                   ; 5F6E  F31B       put it back in place of the CR
+	cal   IYS_CARD                ; 5F6E  F31B       put it back in place of the CR
 	exab                          ; 5F70  DA         carry again
 	sl                            ; 5F71  5A
 	lidp  0xFEFA                  ; 5F72  10FEFA
 	anid  0x00                    ; 5F75  D400       FEFA := 0
-	cal   X1192                   ; 5F77  F192       X := (38-39)
+	cal   LD_X_R38                ; 5F77  F192       X := (38-39)
 	jrm   .restore_using          ; 5F79  2DE0
 .print_err:
-	cal   X1938                   ; 5F7B  F938
+	cal   LDX_FDF5_OFS            ; 5F7B  F938
 	rc                            ; 5F7D  D1         *** C cleared: the printer error is lost
 	jrm   .put_back               ; 5F7E  2D18
 
@@ -4458,7 +4460,7 @@ ROW_USED_ABOVE:
 ROW_USED:
 	push                          ; 5F84  34
 .test_row:
-	cal   X1714                   ; 5F85  F714       Y := start of the row
+	cal   ROW_A_ADDR              ; 5F85  F714       Y := start of the row
 	dy                            ; 5F87  07         DP := Y
 	iy                            ; 5F88  06
 	ldd                           ; 5F89  57         first character 00?
@@ -4515,7 +4517,7 @@ FMT_PLACE:
 	std                           ; 5FBC  52
 .append:
 	call  IOBUF_APPEND            ; 5FBD  785ADF
-	jpnc  X10D7                   ; 5FC0  7D10D7     buffer full: ERROR 6
+	jpnc  ERR_6                   ; 5FC0  7D10D7     buffer full: ERROR 6
 	rc                            ; 5FC3  D1
 	rtn                           ; 5FC4  37
 .no_comma:
@@ -4542,7 +4544,7 @@ FMT_PLACE:
 	lidp  0xFD0B                  ; 5FEA  10FD0B
 	sbm                           ; 5FED  45
 	jrncm .set_col                ; 5FEE  2B34       fits
-	cal   X10DC                   ; 5FF0  F0DC       longer than the line: ERROR 7
+	cal   ERR_7                   ; 5FF0  F0DC       longer than the line: ERROR 7
 	rtn                           ; 5FF2  37
 .printer:
 	tsid  0x10                    ; 5FF3  D610       FD00 b4: the last LPRINT ended with ";"?
@@ -4566,9 +4568,9 @@ SHOW_TYPED:
 	lib   0xFD                    ; 5FF7  03FD
 	lidp  0xFD16                  ; 5FF9  10FD16
 	ldd                           ; 5FFC  57
-	cal   X1112                   ; 5FFD  F112       X := cursor + 1
+	cal   LDX_BA_INC              ; 5FFD  F112       X := cursor + 1
 	dxl                           ; 5FFF  25         A := character under the cursor
-	cal   X17E8                   ; 6000  F7E8       first byte of a 2-byte code?
+	cal   IS_2BYTE_CODE           ; 6000  F7E8       first byte of a 2-byte code?
 	jpc   .redraw                 ; 6002  7F611E     yes: draw the whole line
 	dxl                           ; 6005  25         A := the character typed
 	push                          ; 6006  34
@@ -4643,7 +4645,7 @@ SHOW_TYPED:
 	lidp  0xFD16                  ; 6079  10FD16     X := cursor - 1
 	ldd                           ; 607C  57
 	lib   0xFD                    ; 607D  03FD
-	cal   X111E                   ; 607F  F11E
+	cal   LD_X_BA1                ; 607F  F11E
 	lidp  0xFD08                  ; 6081  10FD08     A := last row
 	ldd                           ; 6084  57
 	deca                          ; 6085  43
@@ -4658,7 +4660,7 @@ SHOW_TYPED:
 	film                          ; 6094  1E
 	call  LOAD_ROW_POS            ; 6095  786454     K, L := place, columns left
 	call  FAR_DETOK_CR            ; 6098  7840EA     the text from the cursor into the row
-	cal   X146C                   ; 609B  F46C       row into the text screen
+	cal   EX_LINE_ROW             ; 609B  F46C       row into the text screen
 	lp    0x08                    ; 609D  88         K := columns
 	lidp  0xFD07                  ; 609E  10FD07
 	mvmd                          ; 60A1  55
@@ -4682,11 +4684,11 @@ SHOW_TYPED:
 	lib   0xFD                    ; 60B6  03FD
 	lidp  0xFD16                  ; 60B8  10FD16     X := cursor - 1
 	ldd                           ; 60BB  57
-	cal   X111E                   ; 60BC  F11E
+	cal   LD_X_BA1                ; 60BC  F11E
 	ixl                           ; 60BE  24         character under the cursor
 	cpia  0x0D                    ; 60BF  670D       end of the text?
 	jrnzp CURSOR_ON_CHAR          ; 60C1  2864       no: cursor on a character
-	cal   X1710                   ; 60C3  F710       Y := start of the cursor row
+	cal   ROW_TEXT_ADDR           ; 60C3  F710       Y := start of the cursor row
 	lidp  0xFD10                  ; 60C5  10FD10
 	ldd                           ; 60C8  57
 	cpia  0x00                    ; 60C9  6700       column 0?
@@ -4730,7 +4732,7 @@ SHOW_TYPED:
 	lib   0xFD                    ; 6103  03FD
 	lidp  0xFD16                  ; 6105  10FD16     X := cursor - 1
 	ldd                           ; 6108  57
-	cal   X111E                   ; 6109  F11E
+	cal   LD_X_BA1                ; 6109  F11E
 	pop                           ; 610B  5B
 	lidp  0xFD13                  ; 610C  10FD13     FD13 := row
 	std                           ; 610F  52
@@ -4765,14 +4767,14 @@ CURSOR_ON_CHAR:
 	lp    0x06                    ; 612D  86
 	lia   0x00                    ; 612E  0200
 	film                          ; 6130  1E
-	cal   X1710                   ; 6131  F710       Y := start of the cursor row
+	cal   ROW_TEXT_ADDR           ; 6131  F710       Y := start of the cursor row
 	lib   0x00                    ; 6133  0300       Y += column
 	lidp  0xFD10                  ; 6135  10FD10
 	ldd                           ; 6138  57
 	lp    0x06                    ; 6139  86
 	adb                           ; 613A  14
 	dy                            ; 613B  07
-	cal   X112F                   ; 613C  F12F       X := Y
+	cal   LD_X_Y                  ; 613C  F12F       X := Y
 	ixl                           ; 613E  24         the character there
 	call  DRAW_CHAR               ; 613F  78615E     draw it with the block cursor
 	rtn                           ; 6142  37
@@ -4793,7 +4795,7 @@ NOTE_ROW_START:
 	ldd                           ; 6146  57
 	push                          ; 6147  34
 	lib   0xFD                    ; 6148  03FD
-	cal   X111E                   ; 614A  F11E       X := cursor - 1
+	cal   LD_X_BA1                ; 614A  F11E       X := cursor - 1
 	ixl                           ; 614C  24
 	cpia  0x0D                    ; 614D  670D       end of the text?
 	pop                           ; 614F  5B
@@ -4826,7 +4828,7 @@ DRAW_CHAR:
 	lp    0x06                    ; 6161  86
 	lia   0x00                    ; 6162  0200
 	film                          ; 6164  1E
-	cal   X1710                   ; 6165  F710       Y := start of the cursor row
+	cal   ROW_TEXT_ADDR           ; 6165  F710       Y := start of the cursor row
 	pop                           ; 6167  5B
 	jrcp  .ret                    ; 6168  3A1A       C: no such row
 	push                          ; 616A  34
@@ -4836,7 +4838,7 @@ DRAW_CHAR:
 	lp    0x06                    ; 6171  86
 	adb                           ; 6172  14
 	dy                            ; 6173  07
-	cal   X112F                   ; 6174  F12F       X := Y
+	cal   LD_X_Y                  ; 6174  F12F       X := Y
 	lp    0x05                    ; 6176  85         X + 0100: its attribute byte (FE80-FEDF)
 	adim  0x01                    ; 6177  7001
 	ix                            ; 6179  04
@@ -4853,7 +4855,7 @@ DRAW_CHAR:
 	lidp  0xFD16                  ; 6185  10FD16     X := cursor - 1
 	ldd                           ; 6188  57
 	lib   0xFD                    ; 6189  03FD
-	cal   X111E                   ; 618B  F11E
+	cal   LD_X_BA1                ; 618B  F11E
 	ixl                           ; 618D  24
 	cpia  0x0D                    ; 618E  670D       end of the text?
 	pop                           ; 6190  5B
@@ -4894,7 +4896,7 @@ DRAW_LCD_CHAR:
 	jrnzp .plain                  ; 61B9  2821
 	lidp  KEY_FLAGS               ; 61BB  10287C
 	orid  0x14                    ; 61BE  D514       KEY_FLAGS b2 cursor blinks, b4 block shown
-	cal   X16D4                   ; 61C0  F6D4       Y := LCD place - 1
+	cal   LCD_CHAR_ADDR           ; 61C0  F6D4       Y := LCD place - 1
 	iy                            ; 61C2  06
 	lp    0x06                    ; 61C3  86
 	lidp  0xFF00                  ; 61C4  10FF00     FF00-FF01 := LCD place
@@ -4915,7 +4917,7 @@ DRAW_LCD_CHAR:
 .plain:
 	lidp  KEY_FLAGS               ; 61DB  10287C
 	anid  0xEB                    ; 61DE  D4EB       KEY_FLAGS b2, b4 := 0: nothing blinks
-	cal   X16D4                   ; 61E0  F6D4       Y := LCD place - 1
+	cal   LCD_CHAR_ADDR           ; 61E0  F6D4       Y := LCD place - 1
 	pop                           ; 61E2  5B
 .glyph:
 	call  GLYPH_ADDR              ; 61E3  785462     X := glyph - 1
@@ -5063,7 +5065,7 @@ LCD_DRAW_CURSOR:
 	anid  0xEF                    ; 625F  D4EF       KEY_FLAGS b4 := 0
 	lidp  0xFF02                  ; 6261  10FF02     A := saved character (FF02)
 	ldd                           ; 6264  57
-	cal   X17CD                   ; 6265  F7CD       first byte of a 2-byte character?
+	cal   IS_SJIS_LEAD            ; 6265  F7CD       first byte of a 2-byte character?
 	jrncp .draw                   ; 6267  2A03
 	lia   0xF7                    ; 6269  02F7       yes: code F7 stands for it
 .draw:
@@ -5121,7 +5123,7 @@ CURSOR_TO_END:
 FIND_TEXT_END:
 	lia   0x6F                    ; 6291  026F       X := FD70
 	lib   0xFD                    ; 6293  03FD
-	cal   X1112                   ; 6295  F112
+	cal   LDX_BA_INC              ; 6295  F112
 	dxl                           ; 6297  25         last byte of the buffer, FD6F
 	cpia  0x0D                    ; 6298  670D
 	jrnzp .ret_nc                 ; 629A  280D       no CR: line full
@@ -5155,7 +5157,7 @@ CLR_FROM_LAST_ROW:
 	jpnz  CLR_LAST_ROW_18         ; 62AF  7C7DED     yes: end at FDA3
 	lidp  0xFD12                  ; 62B2  10FD12
 	ldd                           ; 62B5  57
-	cal   X1714                   ; 62B6  F714       Y := start of the row
+	cal   ROW_A_ADDR              ; 62B6  F714       Y := start of the row
 	dy                            ; 62B8  07
 	lp    0x06                    ; 62B9  86
 	lia   0x20                    ; 62BA  0220
@@ -5196,7 +5198,7 @@ SHOW_LINE_3A:
 ;   Error conditions: as SHOW_LINE_3A
 ;------------------------------------------------------------------------------
 SHOW_LINE_TEXT:
-	cal   X12DB                   ; 62CD  F2DB
+	cal   IXL_CARD                ; 62CD  F2DB
 	iys                           ; 62CF  26
 	cpia  0x1F                    ; 62D0  671F       1F: line number in two bytes?
 	jrzp  SHOW_INBUF.copy_number  ; 62D2  381D
@@ -5220,7 +5222,7 @@ SHOW_LINE_TEXT:
 ;------------------------------------------------------------------------------
 SHOW_INBUF:
 	call  IOBUF_LINENO            ; 62D8  7863BD     line numbers behind 1F into digits
-	cal   X11B7                   ; 62DB  F1B7       X := FD1F
+	cal   LDX_IOBUF               ; 62DB  F1B7       X := FD1F
 	ixl                           ; 62DD  24         A := first character
 	dx                            ; 62DE  05         X back
 	cpia  0x30                    ; 62DF  6730       below "0": no line number
@@ -5235,13 +5237,13 @@ SHOW_INBUF:
 
 ; Part of SHOW_LINE_TEXT: the two bytes of a line number are copied without a look at them.
 .copy_number:
-	cal   X12DB                   ; 62F0  F2DB
+	cal   IXL_CARD                ; 62F0  F2DB
 	iys                           ; 62F2  26
-	cal   X12DB                   ; 62F3  F2DB
+	cal   IXL_CARD                ; 62F3  F2DB
 	iys                           ; 62F5  26
 	jrm   SHOW_LINE_TEXT          ; 62F6  2D2A
 .program_line:
-	cal   X11B7                   ; 62F8  F1B7       X := FD1F
+	cal   LDX_IOBUF               ; 62F8  F1B7       X := FD1F
 	lib   0xFF                    ; 62FA  03FF       B := digits read - 1
 .count_digits:
 	ixl                           ; 62FC  24
@@ -5262,7 +5264,7 @@ SHOW_INBUF:
 	jrcp  .to_row                 ; 6312  3A02
 	std                           ; 6314  52         FD1F := A: fewer digits now
 .to_row:
-	cal   X11B7                   ; 6315  F1B7       X := FD1F
+	cal   LDX_IOBUF               ; 6315  F1B7       X := FD1F
 	call  LINENO_TO_ROW           ; 6317  78633D     number into the row buffer
 	lp    0x08                    ; 631A  88         A := K - 10: columns used
 	ldm                           ; 631B  59
@@ -5420,11 +5422,11 @@ SET_LINENO_END:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 IOBUF_LINENO:
-	cal   X11B7                   ; 63BD  F1B7       X := FD1F
+	cal   LDX_IOBUF               ; 63BD  F1B7       X := FD1F
 	call  LDY_TOKBUF_B1           ; 63BF  786D04     Y := FC1F
 	call  EXPAND_LINENO           ; 63C2  7863D7     IO_BUF -> FC20, with digits
 	call  LDX_TOKBUF_B1           ; 63C5  786D6C     X := FC1F
-	cal   X11D5                   ; 63C8  F1D5       Y := FD1F
+	cal   LDY_IOBUF               ; 63C8  F1D5       Y := FD1F
 .copy_back:
 	ixl                           ; 63CA  24
 	iys                           ; 63CB  26
@@ -5455,8 +5457,8 @@ EXPAND_LINENO:
 	lidp  0xFD1E                  ; 63DB  10FD1E     FD1E := FD16, the old cursor
 	std                           ; 63DE  52
 .next_char:
-	cal   X12DB                   ; 63DF  F2DB
-	cal   X17E8                   ; 63E1  F7E8
+	cal   IXL_CARD                ; 63DF  F2DB
+	cal   IS_2BYTE_CODE           ; 63E1  F7E8
 	jrcp  .two_bytes              ; 63E3  3A0B       a second byte follows
 	cpia  0x1F                    ; 63E5  671F       line number?
 	jrzp  .line_no                ; 63E7  380D
@@ -5466,7 +5468,7 @@ EXPAND_LINENO:
 	rtn                           ; 63EE  37
 .two_bytes:
 	iys                           ; 63EF  26         copy both unseen
-	cal   X12DB                   ; 63F0  F2DB
+	cal   IXL_CARD                ; 63F0  F2DB
 	iys                           ; 63F2  26
 	jrm   .next_char              ; 63F3  2D15
 .line_no:
@@ -5610,7 +5612,7 @@ CURSOR_OFF:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 BLANK_CURSOR_POS:
-	cal   X16D4                   ; 6481  F6D4
+	cal   LCD_CHAR_ADDR           ; 6481  F6D4
 	lia   0x00                    ; 6483  0200
 	lib   0x06                    ; 6485  0306       6 dot columns
 .loop:
@@ -5715,7 +5717,7 @@ BLANK_ROWS:
 	lp    0x10                    ; 64C4  90         10-27 := blanks
 	lii   0x17                    ; 64C5  0017
 	film                          ; 64C7  1E
-	cal   X146C                   ; 64C8  F46C       -> row FD13
+	cal   EX_LINE_ROW             ; 64C8  F46C       -> row FD13
 	lp    0x03                    ; 64CA  83         B := number of rows
 	lidp  0xFD08                  ; 64CB  10FD08
 	mvmd                          ; 64CE  55
@@ -5767,7 +5769,7 @@ BLANK_ROWS:
 	stp                           ; 6518  30
 	cpim  0x00                    ; 6519  6300       00 there: text ended in this row
 	jrzp  END_FILL.text_end       ; 651B  3834
-	cal   X146C                   ; 651D  F46C       full row -> text screen
+	cal   EX_LINE_ROW             ; 651D  F46C       full row -> text screen
 	lp    0x03                    ; 651F  83         B := number of rows
 	lidp  0xFD08                  ; 6520  10FD08
 	mvmd                          ; 6523  55
@@ -5812,7 +5814,7 @@ END_FILL:
 .text_end:
 	call  ROW_IS_EMPTY            ; 6550  7868E2     anything in this row?
 	jrcm  .no_text                ; 6553  3B0B
-	cal   X146C                   ; 6555  F46C       yes: row -> text screen
+	cal   EX_LINE_ROW             ; 6555  F46C       yes: row -> text screen
 	lidp  0xFD13                  ; 6557  10FD13
 	ldd                           ; 655A  57
 
@@ -5857,11 +5859,11 @@ CUR_LINE_END:
 ;------------------------------------------------------------------------------
 LINE_END:
 	ix                            ; 6575  04
-	cal   X12DB                   ; 6576  F2DB       A := length, with the CR
+	cal   IXL_CARD                ; 6576  F2DB       A := length, with the CR
 	lp    0x04                    ; 6578  84         X -> CR
 	lib   0x00                    ; 6579  0300
 	adb                           ; 657B  14
-	cal   X12DB                   ; 657C  F2DB       byte after it
+	cal   IXL_CARD                ; 657C  F2DB       byte after it
 	cpia  0xFF                    ; 657E  67FF       end of this program?
 	jrnzp .store                  ; 6580  2802
 	ix                            ; 6582  04         yes: behind the FF
@@ -5919,7 +5921,7 @@ TEXT_DRAW:
 	deca                          ; 65BE  43
 .next_row:
 	push                          ; 65BF  34
-	cal   X1714                   ; 65C0  F714
+	cal   ROW_A_ADDR              ; 65C0  F714
 	dy                            ; 65C2  07         DP := start of the row
 	iy                            ; 65C3  06
 	lii   0x17                    ; 65C4  0017
@@ -5937,7 +5939,7 @@ TEXT_DRAW:
 	jrnzp .draw_row               ; 65D7  2836
 
 ; Cursor row: look at the character under the cursor.
-	cal   X1714                   ; 65D9  F714
+	cal   ROW_A_ADDR              ; 65D9  F714
 	lidp  0xFD10                  ; 65DB  10FD10
 	ldd                           ; 65DE  57
 	lib   0x00                    ; 65DF  0300
@@ -5963,7 +5965,7 @@ TEXT_DRAW:
 	orid  0x04                    ; 65FE  D504       KEY_FLAGS b2 := 1: let it blink
 
 ; FF00-FF01 := LCD address of its first dot column (exchange, then back: a store).
-	cal   X16D4                   ; 6600  F6D4
+	cal   LCD_CHAR_ADDR           ; 6600  F6D4
 	iy                            ; 6602  06
 	lp    0x06                    ; 6603  86
 	lidp  0xFF00                  ; 6604  10FF00
@@ -5995,7 +5997,7 @@ ROWBUF_DRAW:
 	jpnz  ROWBUF_DRAW_18          ; 6614  7C7E6F
 	call  ROW_ATTRS               ; 6617  7866D9     attribute bytes of the row
 	push                          ; 661A  34
-	cal   X16B5                   ; 661B  F6B5       Y := LCD row - 1
+	cal   LCD_ROW_ADDR            ; 661B  F6B5       Y := LCD row - 1
 	lidp  0xFD02                  ; 661D  10FD02
 	tsid  0x04                    ; 6620  D604       all rows: each one completely
 	jrzp  .part_row               ; 6622  387F
@@ -6106,7 +6108,7 @@ ROWBUF_DRAW:
 	jrzm  .whole_row              ; 66A6  3983       18: whole row with the margin
 	cpia  0x00                    ; 66A8  6700       column 0?
 	jrzm  .skip_margin            ; 66AA  390F
-	cal   X16DE                   ; 66AC  F6DE       Y := dot columns of column K
+	cal   LCD_COL_ADDR            ; 66AC  F6DE       Y := dot columns of column K
 	lp    0x09                    ; 66AE  89
 	liq   0x08                    ; 66AF  1308
 	lii   0x00                    ; 66B1  0000
@@ -6156,7 +6158,7 @@ ROWBUF_DRAW:
 ;------------------------------------------------------------------------------
 ROW_ATTRS:
 	push                          ; 66D9  34
-	cal   X1714                   ; 66DA  F714
+	cal   ROW_A_ADDR              ; 66DA  F714
 	lp    0x07                    ; 66DC  87
 	adim  0x01                    ; 66DD  7001       FD80... -> FE80...
 	dy                            ; 66DF  07
@@ -6166,7 +6168,7 @@ ROW_ATTRS:
 	lp    0x10                    ; 66E5  90
 .next_char:
 	ldm                           ; 66E6  59
-	cal   X17CD                   ; 66E7  F7CD       first byte of a 2-byte character?
+	cal   IS_SJIS_LEAD            ; 66E7  F7CD       first byte of a 2-byte character?
 	jrcp  .two_bytes              ; 66E9  3A1D
 	lidp  0xFD08                  ; 66EB  10FD08
 	tsid  0x02                    ; 66EE  D602
@@ -6175,7 +6177,7 @@ ROW_ATTRS:
 	jrnzp .one_byte               ; 66F4  2809
 	lidp  0xFF02                  ; 66F6  10FF02
 	ldd                           ; 66F9  57
-	cal   X17CD                   ; 66FA  F7CD       character under it has 2 bytes?
+	cal   IS_SJIS_LEAD            ; 66FA  F7CD       character under it has 2 bytes?
 	jrcp  .second_byte            ; 66FC  3A14
 .one_byte:
 	iy                            ; 66FE  06
@@ -6230,12 +6232,12 @@ TEXT_SCROLL:
 	push                          ; 672B  34
 	lib   0xFD                    ; 672C  03FD
 	lia   0x80                    ; 672E  0280
-	cal   X1124                   ; 6730  F124       Y := FD7F
+	cal   LD_Y_BA1                ; 6730  F124       Y := FD7F
 	lib   0xFD                    ; 6732  03FD
 	lia   0x98                    ; 6734  0298
-	cal   X111E                   ; 6736  F11E       X := FD97
+	cal   LD_X_BA1                ; 6736  F11E       X := FD97
 	lib   0x48                    ; 6738  0348
-	cal   X1233                   ; 673A  F233       rows 1-3 -> 0-2
+	cal   COPY_XY_B               ; 673A  F233       rows 1-3 -> 0-2
 	lia   0x20                    ; 673C  0220
 	lii   0x17                    ; 673E  0017
 	iys                           ; 6740  26         last row := blanks
@@ -6244,12 +6246,12 @@ TEXT_SCROLL:
 ; The same for the attribute bytes.
 	lib   0xFE                    ; 6742  03FE
 	lia   0x80                    ; 6744  0280
-	cal   X1124                   ; 6746  F124       Y := FE7F
+	cal   LD_Y_BA1                ; 6746  F124       Y := FE7F
 	lib   0xFE                    ; 6748  03FE
 	lia   0x98                    ; 674A  0298
-	cal   X111E                   ; 674C  F11E       X := FE97
+	cal   LD_X_BA1                ; 674C  F11E       X := FE97
 	lib   0x48                    ; 674E  0348
-	cal   X1233                   ; 6750  F233
+	cal   COPY_XY_B               ; 6750  F233
 	lib   0x18                    ; 6752  0318
 .clr_attrs:
 	iy                            ; 6754  06
@@ -6264,10 +6266,10 @@ TEXT_SCROLL:
 	push                          ; 675F  34
 	lia   0x00                    ; 6760  0200
 	lib   0x28                    ; 6762  0328
-	cal   X1124                   ; 6764  F124
+	cal   LD_Y_BA1                ; 6764  F124
 	lia   0x40                    ; 6766  0240
 	lib   0x28                    ; 6768  0328
-	cal   X111E                   ; 676A  F11E
+	cal   LD_X_BA1                ; 676A  F11E
 	pop                           ; 676C  5B
 	cpia  0x01                    ; 676D  6701
 	jrzp  .part_row               ; 676F  383C       only the columns before K
@@ -6278,10 +6280,10 @@ TEXT_SCROLL:
 ; Row 2 (281E) to row 1 (2840).
 	lia   0x40                    ; 6777  0240
 	lib   0x28                    ; 6779  0328
-	cal   X1124                   ; 677B  F124
+	cal   LD_Y_BA1                ; 677B  F124
 	lia   0x1E                    ; 677D  021E
 	lib   0x28                    ; 677F  0328
-	cal   X111E                   ; 6781  F11E
+	cal   LD_X_BA1                ; 6781  F11E
 	pop                           ; 6783  5B
 	cpia  0x02                    ; 6784  6702
 	jrzp  .part_row               ; 6786  3825
@@ -6292,10 +6294,10 @@ TEXT_SCROLL:
 ; Row 3 (285E) to row 2 (281E).
 	lia   0x1E                    ; 678E  021E
 	lib   0x28                    ; 6790  0328
-	cal   X1124                   ; 6792  F124
+	cal   LD_Y_BA1                ; 6792  F124
 	lia   0x5E                    ; 6794  025E
 	lib   0x28                    ; 6796  0328
-	cal   X111E                   ; 6798  F11E
+	cal   LD_X_BA1                ; 6798  F11E
 	pop                           ; 679A  5B
 	cpia  0x03                    ; 679B  6703
 	jrzp  .part_row               ; 679D  380E
@@ -6367,7 +6369,7 @@ LCD_COPY_COLS:
 	lia   0xFF                    ; 67EC  02FF       A = FF: last portion
 .copy:
 	push                          ; 67EE  34
-	cal   X1233                   ; 67EF  F233       B columns X -> Y
+	cal   COPY_XY_B               ; 67EF  F233       B columns X -> Y
 	pop                           ; 67F1  5B
 	cpia  0xFF                    ; 67F2  67FF
 	jrzp  .ret                    ; 67F4  3813
@@ -6430,9 +6432,9 @@ PROMPT_ROW:
 	ldd                           ; 6836  57
 	lidp  0xFD12                  ; 6837  10FD12
 	std                           ; 683A  52         FD12 := FD11
-	cal   X1710                   ; 683B  F710       Y := start of the row
+	cal   ROW_TEXT_ADDR           ; 683B  F710       Y := start of the row
 	dy                            ; 683D  07
-	cal   X18AD                   ; 683E  F8AD       ">" or "<"
+	cal   GET_PROMPT              ; 683E  F8AD       ">" or "<"
 	iys                           ; 6840  26
 	lia   0x20                    ; 6841  0220
 	lp    0x06                    ; 6843  86
@@ -6525,7 +6527,7 @@ TEXT_TO_ROWS_AT:
 	stp                           ; 689B  30
 	cpim  0x00                    ; 689C  6300       00 there: text ended in this row
 	jrzp  .text_end               ; 689E  381E
-	cal   X146C                   ; 68A0  F46C       full row -> text screen
+	cal   EX_LINE_ROW             ; 68A0  F46C       full row -> text screen
 	lp    0x03                    ; 68A2  83
 	lidp  0xFD08                  ; 68A3  10FD08
 	mvmd                          ; 68A6  55         B := number of rows
@@ -6546,7 +6548,7 @@ TEXT_TO_ROWS_AT:
 .text_end:
 	call  ROW_IS_EMPTY            ; 68BD  7868E2     anything in this row?
 	jrcp  .no_text                ; 68C0  3A1A       no: it stays free
-	cal   X146C                   ; 68C2  F46C       yes: row -> text screen
+	cal   EX_LINE_ROW             ; 68C2  F46C       yes: row -> text screen
 	lidp  0xFD13                  ; 68C4  10FD13
 	ldd                           ; 68C7  57
 .last_used:
@@ -6599,7 +6601,7 @@ ROW_IS_EMPTY:
 	lidp  0xFD16                  ; 68FA  10FD16
 	ldd                           ; 68FD  57
 	lib   0xFD                    ; 68FE  03FD
-	cal   X111E                   ; 6900  F11E
+	cal   LD_X_BA1                ; 6900  F11E
 	ixl                           ; 6902  24
 	cpia  0x0D                    ; 6903  670D       cursor on the CR?
 	jrzp  .in_use                 ; 6905  3803
@@ -6629,7 +6631,7 @@ ROW_IS_EMPTY:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SHOW_LINES_FD14:
-	cal   X116C                   ; 690D  F16C       keep the text pointer
+	cal   SAVE_X                  ; 690D  F16C       keep the text pointer
 	lia   0x00                    ; 690F  0200       A counts the full rows
 .count_row:
 	push                          ; 6911  34
@@ -6681,7 +6683,7 @@ SHOW_LINES_FD14:
 	ldd                           ; 6959  57
 	lidp  0xFD13                  ; 695A  10FD13
 	std                           ; 695D  52         from row FD14 on
-	cal   X1179                   ; 695E  F179       X := text again
+	cal   REST_X                  ; 695E  F179       X := text again
 	call  TEXT_TO_ROWS_AT         ; 6960  78688E     line -> text screen
 	jrncp .screen_full            ; 6963  2A1C       no free row left
 	call  BLANK_FREE_ROWS         ; 6965  7864B9     blank the rows below
@@ -6757,10 +6759,10 @@ CURSOR_AT_ITEM:
 ;------------------------------------------------------------------------------
 AT_PROG_END:
 	dx                            ; 69AB  05
-	cal   X12DB                   ; 69AC  F2DB       read the byte at X again
+	cal   IXL_CARD                ; 69AC  F2DB       read the byte at X again
 	cpia  0x0D                    ; 69AE  670D       CR?
 	jrnzp .ret_nc                 ; 69B0  281B
-	cal   X12DB                   ; 69B2  F2DB       byte after the line
+	cal   IXL_CARD                ; 69B2  F2DB       byte after the line
 	cpia  0xFF                    ; 69B4  67FF       FF: end of a program?
 	jrnzp .line_follows           ; 69B6  2814
 	lidp  TEXT_END                ; 69B8  10FFD9
@@ -6891,7 +6893,7 @@ KEY_INS_DEL:
 	std                           ; 6A46  52         FD1D := row before the change
 	pop                           ; 6A47  5B
 	lib   0xFD                    ; 6A48  03FD
-	cal   X111E                   ; 6A4A  F11E       X := cursor - 1
+	cal   LD_X_BA1                ; 6A4A  F11E       X := cursor - 1
 	ixl                           ; 6A4C  24         A := character under the cursor
 	cpia  0x0D                    ; 6A4D  670D
 	jrzp  SHOW_EDIT_LINE.ret      ; 6A4F  3860       end of the line: nothing to do
@@ -6911,12 +6913,12 @@ KEY_INS_DEL:
 	ldm                           ; 6A61  59
 	lp    0x08                    ; 6A62  88
 	exam                          ; 6A63  DB         K := bytes behind the cursor
-	cal   X112A                   ; 6A64  F12A       Y := X, the cursor
+	cal   LD_Y_X                  ; 6A64  F12A       Y := X, the cursor
 	dy                            ; 6A66  07         Y := cursor - 1, the target
 	jrzp  .fill_cr                ; 6A67  3810       in the last place: only the CR
 	dx                            ; 6A69  05
 	ixl                           ; 6A6A  24         A := the character again
-	cal   X17E8                   ; 6A6B  F7E8       2-byte code?
+	cal   IS_2BYTE_CODE           ; 6A6B  F7E8       2-byte code?
 	jrncp .move_down              ; 6A6D  2A05
 	ix                            ; 6A6F  04         yes: skip its second byte, too
 	deck                          ; 6A70  49
@@ -7007,8 +7009,8 @@ OPEN_GAP:
 	exam                          ; 6ABC  DB         K := bytes to move, the last one is lost
 	lia   0x6E                    ; 6ABD  026E
 	lib   0xFD                    ; 6ABF  03FD
-	cal   X1108                   ; 6AC1  F108       Y := FD6E
-	cal   X112F                   ; 6AC3  F12F       X := FD6E
+	cal   LD_Y_BA                 ; 6AC1  F108       Y := FD6E
+	cal   LD_X_Y                  ; 6AC3  F12F       X := FD6E
 	iy                            ; 6AC5  06         Y := FD6F
 	jrzp  .ret                    ; 6AC6  3806       place = FD6E: nothing to move
 .move_up:
@@ -7083,13 +7085,13 @@ KEY_LEFT_RIGHT:
 	anid  0xFD                    ; 6AF1  D4FD       FD03 b1 := 0: no error shown any more
 	lidp  0xFD15                  ; 6AF3  10FD15
 	orid  0x20                    ; 6AF6  D520       line numbers back into digits (b5)
-	cal   X18A7                   ; 6AF8  F8A7       307C b5 := 0: no message on the screen
+	cal   CLR_307C_B5             ; 6AF8  F8A7       307C b5 := 0: no message on the screen
 	lidp  0xFD00                  ; 6AFA  10FD00
 	tsid  0x04                    ; 6AFD  D604       line starts at a print position (b2)?
 	jrnzp .message_row            ; 6AFF  2849       yes: blank only the message row
 	call  CLR_FROM_LAST_ROW       ; 6B01  7862AA     blank the text from row FD12 on
 .at_error:
-	cal   X1192                   ; 6B04  F192       X := error place
+	cal   LD_X_R38                ; 6B04  F192       X := error place
 	lp    0x04                    ; 6B06  84
 	ldm                           ; 6B07  59
 	lidp  0xFD16                  ; 6B08  10FD16
@@ -7117,7 +7119,7 @@ KEY_LEFT_RIGHT:
 	lidp  0xFD1C                  ; 6B2D  10FD1C
 	lia   0x20                    ; 6B30  0220
 	std                           ; 6B32  52         FD1C := 20: draw from the start
-	cal   X012F                   ; 6B33  E12F       start the repeat delay
+	cal   KEY_REPEAT_INIT         ; 6B33  E12F       start the repeat delay
 .show:
 	lidp  KEY_FLAGS               ; 6B35  10287C
 	orid  0x02                    ; 6B38  D502       KEY_FLAGS b1 := 1: key repeats
@@ -7193,7 +7195,7 @@ KEY_LEFT:
 	jrnzp .test_typed             ; 6BA3  282C       yes: move the cursor
 .edit_reserve:
 	orid  0x20                    ; 6BA5  D520       FD03 b5 := 1
-	cal   X11B7                   ; 6BA7  F1B7
+	cal   LDX_IOBUF               ; 6BA7  F1B7
 	ix                            ; 6BA9  04
 	ix                            ; 6BAA  04
 	ix                            ; 6BAB  04         X := FD22, behind the name and ':'
@@ -7204,7 +7206,7 @@ KEY_LEFT:
 	tsid  0x20                    ; 6BB4  D620       with SHIFT?
 	jrnzp .reserve_shift          ; 6BB6  2808
 .reserve_start:
-	cal   X11B7                   ; 6BB8  F1B7
+	cal   LDX_IOBUF               ; 6BB8  F1B7
 	ix                            ; 6BBA  04
 	ix                            ; 6BBB  04
 	ix                            ; 6BBC  04         cursor := FD22
@@ -7318,14 +7320,14 @@ EDIT_MOVE_CURSOR:
 	lidp  KEY_FLAGS               ; 6C3B  10287C
 	tsid  0x02                    ; 6C3E  D602       repeat already running (b1)?
 	jrnzp .step                   ; 6C40  2803
-	cal   X012F                   ; 6C42  E12F       no: start the repeat delay
+	cal   KEY_REPEAT_INIT         ; 6C42  E12F       no: start the repeat delay
 .step:
 	lidp  0xFD16                  ; 6C44  10FD16
 	ldd                           ; 6C47  57
 	lidp  0xFD1C                  ; 6C48  10FD1C
 	std                           ; 6C4B  52         FD1C := old cursor
 	lib   0xFD                    ; 6C4C  03FD
-	cal   X111E                   ; 6C4E  F11E       X := cursor - 1
+	cal   LD_X_BA1                ; 6C4E  F11E       X := cursor - 1
 	lidp  0xFD00                  ; 6C50  10FD00
 	tsid  0x20                    ; 6C53  D620       left (b5)?
 	jrnzp .left                   ; 6C55  2829
@@ -7333,7 +7335,7 @@ EDIT_MOVE_CURSOR:
 	cpia  0x0D                    ; 6C58  670D
 	jrzp  .no_move                ; 6C5A  3848       end of the line
 	ix                            ; 6C5C  04         X := cursor + 1
-	cal   X17E8                   ; 6C5D  F7E8       2-byte code?
+	cal   IS_2BYTE_CODE           ; 6C5D  F7E8       2-byte code?
 	jrncp .test_end               ; 6C5F  2A02
 	ix                            ; 6C61  04         yes: one more
 .test_end:
@@ -7398,14 +7400,14 @@ EDIT_MOVE_CURSOR:
 	lp    0x35                    ; 6CC2  B5
 	tsim  0x40                    ; 6CC3  6240       INPUT waits (b6)?
 	jrnzp .answer_start           ; 6CC5  2807
-	cal   X11B7                   ; 6CC7  F1B7
+	cal   LDX_IOBUF               ; 6CC7  F1B7
 	ix                            ; 6CC9  04         X := FD20
 	jp    KEY_LEFT_RIGHT.set_cursor ; 6CCA  796B20
 .answer_start:
 	lidp  0xFD04                  ; 6CCD  10FD04     FD04 = start of the INPUT answer
 	ldd                           ; 6CD0  57
 	lib   0xFD                    ; 6CD1  03FD
-	cal   X110D                   ; 6CD3  F10D
+	cal   LD_X_BA                 ; 6CD3  F10D
 	jp    KEY_LEFT_RIGHT.set_cursor ; 6CD5  796B20
 
 
@@ -7430,7 +7432,7 @@ CLOSE_IOBUF:
 	call  CHAR_AT_I               ; 6CE2  786CF3     does a character start at FD6E?
 	jrnzp .ret                    ; 6CE5  280C       no: second byte of a whole code
 	ldd                           ; 6CE7  57         A := the character there
-	cal   X17E8                   ; 6CE8  F7E8       first byte of a 2-byte code?
+	cal   IS_2BYTE_CODE           ; 6CE8  F7E8       first byte of a 2-byte code?
 	jrncp .ret                    ; 6CEA  2A07
 	lidp  0xFD6E                  ; 6CEC  10FD6E
 	lia   0x0D                    ; 6CEF  020D
@@ -7451,11 +7453,11 @@ CLOSE_IOBUF:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 CHAR_AT_I:
-	cal   X11B7                   ; 6CF3  F1B7
+	cal   LDX_IOBUF               ; 6CF3  F1B7
 	ix                            ; 6CF5  04         X := FD20
 .next_char:
 	ldd                           ; 6CF6  57
-	cal   X17E8                   ; 6CF7  F7E8       2-byte code?
+	cal   IS_2BYTE_CODE           ; 6CF7  F7E8       2-byte code?
 	ix                            ; 6CF9  04
 	jrncp .test_place             ; 6CFA  2A02
 	ix                            ; 6CFC  04         yes: one more
@@ -7498,8 +7500,8 @@ LDY_TOKBUF_B1:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LINENO_IOBUF:
-	cal   X14C8                   ; 6D0E  F4C8       IO_BUF := CR
-	cal   X11D5                   ; 6D10  F1D5       Y := FD1F
+	cal   CLR_IOBUF               ; 6D0E  F4C8       IO_BUF := CR
+	cal   LDY_IOBUF               ; 6D10  F1D5       Y := FD1F
 
 
 
@@ -7517,22 +7519,22 @@ LINENO_IOBUF:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 W16_TO_ASCII:
-	cal   X12DB                   ; 6D12  F2DB       (0F) := high byte
+	cal   IXL_CARD                ; 6D12  F2DB       (0F) := high byte
 	lp    0x0F                    ; 6D14  8F
 	exam                          ; 6D15  DB
-	cal   X12DB                   ; 6D16  F2DB       (0E) := low byte
+	cal   IXL_CARD                ; 6D16  F2DB       (0E) := low byte
 	lp    0x0E                    ; 6D18  8E
 	exam                          ; 6D19  DB
 	ix                            ; 6D1A  04         X := X + 3, the length byte of the line
-	cal   X0BF1                   ; 6D1B  EBF1       mantissas of floatX, floatY := 0
-	cal   X0BFB                   ; 6D1D  EBFB
+	cal   CLRMANT_X               ; 6D1B  EBF1       mantissas of floatX, floatY := 0
+	cal   CLRMANT_Y               ; 6D1D  EBFB
 	lp    0x08                    ; 6D1F  88         K := 7: 8 bits
 	lia   0x07                    ; 6D20  0207
 	exam                          ; 6D22  DB
 	lp    0x1C                    ; 6D23  9C         weight 1 in 1A-1C ((1C) = 10)
 	orim  0x10                    ; 6D24  6110
-	cal   X0ADE                   ; 6D26  EADE       and in 22-24 (floatZ := floatY)
-	cal   X08D4                   ; 6D28  E8D4       low byte (0E) into 12-14
+	cal   MV_Y_TO_Z               ; 6D26  EADE       and in 22-24 (floatZ := floatY)
+	cal   BIN8_TO_BCD             ; 6D28  E8D4       low byte (0E) into 12-14
 	lp    0x08                    ; 6D2A  88
 	lia   0x07                    ; 6D2B  0207
 	exam                          ; 6D2D  DB
@@ -7540,7 +7542,7 @@ W16_TO_ASCII:
 	ldm                           ; 6D2F  59
 	lp    0x0E                    ; 6D30  8E
 	exam                          ; 6D31  DB
-	cal   X08D4                   ; 6D32  E8D4       high byte, weights from 256 on
+	cal   BIN8_TO_BCD             ; 6D32  E8D4       high byte, weights from 256 on
 	sc                            ; 6D34  D0         C = suppressing leading zeros
 	lp    0x12                    ; 6D35  92         ten-thousands digit ((12) high)
 	ldm                           ; 6D36  59
@@ -7620,7 +7622,7 @@ LDX_TOKBUF_B1:
 ;   Error conditions: as FMT_VALUE, C kept
 ;------------------------------------------------------------------------------
 FMT_PLAIN:
-	cal   X144D                   ; 6D76  F44D       row 1 of the text screen := blanks
+	cal   CLR_ROW1                ; 6D76  F44D       row 1 of the text screen := blanks
 	call  FAR_USING_SAVE          ; 6D78  78412D     USING format -> FEE4-FEE7, off
 	lp    0x33                    ; 6D7B  B3
 	anim  0x78                    ; 6D7C  6078       (33) b0-b2, b7 := 0: no ',' items
@@ -7661,7 +7663,7 @@ USING_RESTORE:
 ;   Error conditions: None; BRK_CURSOR is taken as an address in the program
 ;------------------------------------------------------------------------------
 BRK_LINENO_BA:
-	cal   X1124                   ; 6D95  F124       Y := BA - 1
+	cal   LD_Y_BA1                ; 6D95  F124       Y := BA - 1
 
 
 
@@ -7703,18 +7705,18 @@ BRK_LINENO:
 ;                     expression) or the evaluator's error; X -> the error position in IO_BUF
 ;------------------------------------------------------------------------------
 INPUT_ASSIGN:
-	cal   X1188                   ; 6DAC  F188       (38-39) := X, the text pointer
-	cal   X1212                   ; 6DAE  F212       2AB4-2AB5 := X as well
+	cal   ST_X_R38                ; 6DAC  F188       (38-39) := X, the text pointer
+	cal   ST_X_2AB4               ; 6DAE  F212       2AB4-2AB5 := X as well
 	lidp  0xFD04                  ; 6DB0  10FD04
 	ldd                           ; 6DB3  57
 	lib   0xFD                    ; 6DB4  03FD
-	cal   X11BB                   ; 6DB6  F1BB       X := the entry - 1
+	cal   LDX_BA_DEC              ; 6DB6  F1BB       X := the entry - 1
 	ixl                           ; 6DB8  24
 	dx                            ; 6DB9  05
 	cpia  0x0D                    ; 6DBA  670D       empty entry (CR)?
 	jrnzp .not_empty              ; 6DBC  2806
-	cal   X1192                   ; 6DBE  F192
-	jp    X183A                   ; 6DC0  79183A     yes: skip the rest of the line
+	cal   LD_X_R38                ; 6DBE  F192
+	jp    KW_REM                  ; 6DC0  79183A     yes: skip the rest of the line
 .not_empty:
 	lidp  INPUT_VAR               ; 6DC3  102ABA
 	lp    0x06                    ; 6DC6  86
@@ -7728,22 +7730,22 @@ INPUT_ASSIGN:
 	cpim  0x00                    ; 6DD2  6300       fixed variable (room 0)?
 	jrnzp .next_char              ; 6DD4  2809
 	lia   0xF5                    ; 6DD6  02F5       yes: F5 string mark, K := 7
-	cal   X131B                   ; 6DD8  F31B
+	cal   IYS_CARD                ; 6DD8  F31B
 	lp    0x08                    ; 6DDA  88
 	lia   0x07                    ; 6DDB  0207
 	exam                          ; 6DDD  DB
 .next_char:
 	ixl                           ; 6DDE  24         next character of the entry
-	cal   X17CD                   ; 6DDF  F7CD       kanji?
+	cal   IS_SJIS_LEAD            ; 6DDF  F7CD       kanji?
 	jrcp  .kanji                  ; 6DE1  3A08
-	cal   X17E8                   ; 6DE3  F7E8       FD or FE?
+	cal   IS_2BYTE_CODE           ; 6DE3  F7E8       FD or FE?
 	jrncp .single                 ; 6DE5  2A0F
-	jp    X10C0                   ; 6DE7  7910C0     yes: ERROR 1
+	jp    ERR_1                   ; 6DE7  7910C0     yes: ERROR 1
 .kanji:
 	lp    0x08                    ; 6DEA  88
 	cpim  0x02                    ; 6DEB  6302       room for two bytes?
 	jrcp  .end_mark               ; 6DED  3A1F       no: the text ends here
-	cal   X131B                   ; 6DEF  F31B
+	cal   IYS_CARD                ; 6DEF  F31B
 	deck                          ; 6DF1  49
 	ixl                           ; 6DF2  24         A := second byte
 	jrp   .store_char             ; 6DF3  2C0D
@@ -7755,18 +7757,18 @@ INPUT_ASSIGN:
 	cpia  0x0D                    ; 6DFD  670D
 	jrzp  .end_mark               ; 6DFF  380D
 .store_char:
-	cal   X131B                   ; 6E01  F31B
+	cal   IYS_CARD                ; 6E01  F31B
 	deck                          ; 6E03  49         room left?
 	jrnzm .next_char              ; 6E04  2927
 .str_done:
-	cal   X1192                   ; 6E06  F192       X := text pointer
+	cal   LD_X_R38                ; 6E06  F192       X := text pointer
 	lp    0x35                    ; 6E08  B5
 	anim  0xF1                    ; 6E09  60F1       (35) b1-b3 := 0: INPUT done
 	rc                            ; 6E0B  D1
 	rtn                           ; 6E0C  37
 .end_mark:
 	lia   0x00                    ; 6E0D  0200       00 behind a text shorter than its room
-	cal   X131B                   ; 6E0F  F31B
+	cal   IYS_CARD                ; 6E0F  F31B
 	jrm   .str_done               ; 6E11  2D0C
 
 ; Number: tokenize the entry in place and evaluate it. After ENTER in an INPUT the entry is tokenized already
@@ -7778,10 +7780,10 @@ INPUT_ASSIGN:
 ; tested; it has copied nothing back then, so the entry is evaluated as it stands in IO_BUF. That is right
 ; after ENTER, and for digits and operators; keywords in an entry as typed are read as letters.
 .number:
-	cal   X112A                   ; 6E13  F12A       Y := X: output over the text
+	cal   LD_Y_X                  ; 6E13  F12A       Y := X: output over the text
 	lp    0x04                    ; 6E15  84
 	ldm                           ; 6E16  59
-	lib   0x4F                    ; 6E17  034F       *** 4F: KEY_ENTER has 6F here (B0:4F31)
+	lib   0x4F                    ; 6E17  034F       *** 4F: KEY_ENTER has 6F here (B0:4F31); 10 "A": AREAD X with SQR4 and 23 times +0 gives 0, not 2 (Calc-U)
 	lp    0x03                    ; 6E19  83
 	sbm                           ; 6E1A  45         B := 4F - XL: room for the output
 	exab                          ; 6E1B  DA
@@ -7789,13 +7791,13 @@ INPUT_ASSIGN:
 	lidp  0xFD04                  ; 6E1F  10FD04
 	ldd                           ; 6E22  57
 	lib   0xFD                    ; 6E23  03FD
-	cal   X11BB                   ; 6E25  F1BB       X := the entry - 1
+	cal   LDX_BA_DEC              ; 6E25  F1BB       X := the entry - 1
 	call  FAR_EVAL_EXPR           ; 6E27  7840DA     B0: floatX := its value
 	jrcp  .ret                    ; 6E2A  3A23       error
 	ixl                           ; 6E2C  24
 	cpia  0x0D                    ; 6E2D  670D       must end at the CR
 	jrnzp .err_9                  ; 6E2F  281C       more text after it: ERROR 9
-	cal   X18A3                   ; 6E31  F8A3
+	cal   IS_STRING               ; 6E31  F8A3
 	jrncp .err_9                  ; 6E33  2A18       a string: ERROR 9
 	lidp  INPUT_VAR               ; 6E35  102ABA
 	lp    0x06                    ; 6E38  86
@@ -7808,14 +7810,14 @@ INPUT_ASSIGN:
 	exab                          ; 6E40  DA
 	incb                          ; 6E41  C2
 	ldm                           ; 6E42  59
-	cal   X131B                   ; 6E43  F31B
+	cal   IYS_CARD                ; 6E43  F31B
 	deci                          ; 6E45  41
 	jrncm .store_byte             ; 6E46  2B09
-	cal   X1217                   ; 6E48  F217       X := text pointer
+	cal   LD_X_2AB4               ; 6E48  F217       X := text pointer
 	rc                            ; 6E4A  D1
 	rtn                           ; 6E4B  37
 .err_9:
-	cal   X10E6                   ; 6E4C  F0E6
+	cal   ERR_9                   ; 6E4C  F0E6
 .ret:
 	rtn                           ; 6E4E  37
 
@@ -7875,12 +7877,12 @@ KEY_MODE:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SHOW_MODE_TITLE:
-	cal   X111E                   ; 6E90  F11E       X := title - 1
-	cal   X14AF                   ; 6E92  F4AF       text screen := blanks
-	cal   X11CE                   ; 6E94  F1CE       Y := FD7F, first row
+	cal   LD_X_BA1                ; 6E90  F11E       X := title - 1
+	cal   CLR_DISPTEXT            ; 6E92  F4AF       text screen := blanks
+	cal   LDY_DISPTEXT            ; 6E94  F1CE       Y := FD7F, first row
 	lib   0x0C                    ; 6E96  030C
-	cal   X1233                   ; 6E98  F233       12 characters
-	cal   X19B4                   ; 6E9A  F9B4       reset screen and line editor cells
+	cal   COPY_XY_B               ; 6E98  F233       12 characters
+	cal   SCR_STATE_INIT          ; 6E9A  F9B4       reset screen and line editor cells
 	lidp  0xFD15                  ; 6E9C  10FD15
 	anid  0x00                    ; 6E9F  D400       FD15 := 0: nothing pending to draw
 	lidp  0xFEFD                  ; 6EA1  10FEFD
@@ -7892,7 +7894,7 @@ SHOW_MODE_TITLE:
 	std                           ; 6EAE  52         FEFC := characters per row
 	lidp  0xFEFB                  ; 6EAF  10FEFB
 	anid  0x00                    ; 6EB2  D400       FEFB := 0: no line number
-	cal   X1424                   ; 6EB4  F424       prompt in the second row
+	cal   TEXT_INIT_ROW1          ; 6EB4  F424       prompt in the second row
 	lp    0x35                    ; 6EB6  B5
 	anim  0xBF                    ; 6EB7  60BF       (35) b6 := 0: INPUT no longer waits
 	rtn                           ; 6EB9  37
@@ -8007,7 +8009,7 @@ EDIT_AT_BRK:
 	orid  0x24                    ; 6F36  D524       program line shown and being edited
 	lidp  KEY_FLAGS               ; 6F38  10287C
 	orid  0x02                    ; 6F3B  D502       KEY_FLAGS b1 := 1: key repeats
-	cal   X012F                   ; 6F3D  E12F
+	cal   KEY_REPEAT_INIT         ; 6F3D  E12F
 	call  LINE_AT_3A_BLK          ; 6F3F  786FB1     X := the line
 	dx                            ; 6F42  05
 	call  LINENO_IOBUF            ; 6F43  786D0E     its number as ASCII at FD20
@@ -8020,16 +8022,16 @@ EDIT_AT_BRK:
 	jrcp  .line_start             ; 6F4F  3A54       yes: cursor to the line start
 	lp    0x3A                    ; 6F51  BA
 	adb                           ; 6F52  14         (3A-3B) back
-	cal   X1134                   ; 6F53  F134       (0C-0D) := X, the length byte
+	cal   X_TO_R0C                ; 6F53  F134       (0C-0D) := X, the length byte
 
 ; Step over the text of the line, character by character, until the position is passed; KL = the start of
 ; the character.
 .next_char:
-	cal   X12DB                   ; 6F55  F2DB
+	cal   IXL_CARD                ; 6F55  F2DB
 	liq   0x04                    ; 6F57  1304
 	lp    0x08                    ; 6F59  88
 	mvb                           ; 6F5A  0A         KL := address of this character
-	cal   X17E8                   ; 6F5B  F7E8       2-byte code?
+	cal   IS_2BYTE_CODE           ; 6F5B  F7E8       2-byte code?
 	jrcp  .second_byte            ; 6F5D  3A06
 	cpia  0x1F                    ; 6F5F  671F       line number, two binary bytes behind 1F?
 	jrnzp .test_pos               ; 6F61  2803
@@ -8048,7 +8050,7 @@ EDIT_AT_BRK:
 	liq   0x08                    ; 6F73  1308
 	lp    0x3A                    ; 6F75  BA
 	mvb                           ; 6F76  0A         (3A-3B) := start of the character
-	cal   X1143                   ; 6F77  F143       X := the length byte
+	cal   EX_X_R0C                ; 6F77  F143       X := the length byte
 	liq   0x04                    ; 6F79  1304
 	lp    0x02                    ; 6F7B  82
 	mvb                           ; 6F7C  0A
@@ -8112,7 +8114,7 @@ EX_BA_R3A:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LINE_AT_3A:
-	cal   X11EB                   ; 6FAD  F1EB       X := TEXT_TOP, the FF before the program
+	cal   LDX_BASSTART            ; 6FAD  F1EB       X := TEXT_TOP, the FF before the program
 	jrp   LINE_AT_3A_BLK.next_line ; 6FAF  2C03
 
 
@@ -8122,9 +8124,9 @@ LINE_AT_3A:
 ; Entry of LINE_AT_3A.
 ;------------------------------------------------------------------------------
 LINE_AT_3A_BLK:
-	cal   X11E5                   ; 6FB1  F1E5       X := (FEF0), start of the block
+	cal   LDX_PROGSTART           ; 6FB1  F1E5       X := (FEF0), start of the block
 .next_line:
-	cal   X12DB                   ; 6FB3  F2DB
+	cal   IXL_CARD                ; 6FB3  F2DB
 	cpia  0xFF                    ; 6FB5  67FF       FF: end of a block
 	jrzp  .block_end              ; 6FB7  381A
 	lp    0x3E                    ; 6FB9  BE         (3E-3F) := (3A-3B)
@@ -8140,7 +8142,7 @@ LINE_AT_3A_BLK:
 	liq   0x04                    ; 6FC6  1304
 	mvb                           ; 6FC8  0A
 	ix                            ; 6FC9  04         X -> number low byte
-	cal   X12DB                   ; 6FCA  F2DB       A := length of the line
+	cal   IXL_CARD                ; 6FCA  F2DB       A := length of the line
 	lib   0x00                    ; 6FCC  0300
 	lp    0x04                    ; 6FCE  84
 	adb                           ; 6FCF  14         X := its last byte, the CR
@@ -8178,11 +8180,11 @@ EDIT_NEXT_LINE:
 	liq   0x3A                    ; 6FE6  133A
 	mvb                           ; 6FE8  0A
 	ix                            ; 6FE9  04
-	cal   X12DB                   ; 6FEA  F2DB       A := length of the line
+	cal   IXL_CARD                ; 6FEA  F2DB       A := length of the line
 	lib   0x00                    ; 6FEC  0300
 	lp    0x04                    ; 6FEE  84
 	adb                           ; 6FEF  14         X := its CR
-	cal   X12DB                   ; 6FF0  F2DB       first byte of the next line
+	cal   IXL_CARD                ; 6FF0  F2DB       first byte of the next line
 	cpia  0xFF                    ; 6FF2  67FF       FF: end of the block?
 	jrzp  EDIT_SHOW_LINE.block_end ; 6FF4  3817       yes
 
@@ -8212,7 +8214,7 @@ EDIT_SHOW_LINE:
 .block_end:
 	call  IS_TEXT_END             ; 700C  78704B     the program end?
 	jrcm  .show                   ; 700F  3B16       yes (C): show the same line again
-	cal   X12DB                   ; 7011  F2DB       first line of the next block
+	cal   IXL_CARD                ; 7011  F2DB       first line of the next block
 	jrm   EDIT_SHOW_LINE          ; 7013  2D1E
 
 
@@ -8231,7 +8233,7 @@ EDIT_PREV_LINE:
 	lp    0x04                    ; 7015  84         X := the line shown
 	liq   0x3A                    ; 7016  133A
 	mvb                           ; 7018  0A
-	cal   X12FC                   ; 7019  F2FC       the byte before it
+	cal   DXL_CARD                ; 7019  F2FC       the byte before it
 	cpia  0xFF                    ; 701B  67FF       FF: start of the block
 	jrzp  .block_start            ; 701D  3816
 	lp    0x3A                    ; 701F  BA
@@ -8309,7 +8311,7 @@ SHOW_ERR:
 	lii   0x17                    ; 7060  0017
 	lp    0x10                    ; 7062  90
 	film                          ; 7063  1E         10-27 := blanks
-	cal   X1188                   ; 7064  F188       (38-39) := error position
+	cal   ST_X_R38                ; 7064  F188       (38-39) := error position
 	lidp  0x450E                  ; 7066  10450E     10-14 := "ERROR" (MSG_ERROR)
 	lp    0x10                    ; 7069  90
 	lii   0x04                    ; 706A  0004
@@ -8340,7 +8342,7 @@ SHOW_ERR:
 	mvwd                          ; 7099  18         10-27 := the message again
 	lidp  0xFD13                  ; 709A  10FD13
 	std                           ; 709D  52
-	cal   X146C                   ; 709E  F46C       into row FD13 of the text screen
+	cal   EX_LINE_ROW             ; 709E  F46C       into row FD13 of the text screen
 	lidp  0xFD03                  ; 70A0  10FD03
 	anid  0xFA                    ; 70A3  D4FA       FD03 b0, b2 := 0
 	orid  0x02                    ; 70A5  D502       FD03 b1 := 1: error shown
@@ -8385,7 +8387,7 @@ KEY_BRK:
 	lp    0x18                    ; 70D7  98
 	lii   0x08                    ; 70D8  0008
 	mvwd                          ; 70DA  18
-	cal   X11D5                   ; 70DB  F1D5
+	cal   LDY_IOBUF               ; 70DB  F1D5
 	iy                            ; 70DD  06
 	lp    0x18                    ; 70DE  98
 	exwd                          ; 70DF  19         FD20-FD28 := "BREAK IN "
@@ -8414,7 +8416,7 @@ KEY_BRK:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SHOW_ERR_LINE:
-	cal   X1188                   ; 70F2  F188       (38-39) := X, the error position
+	cal   ST_X_R38                ; 70F2  F188       (38-39) := X, the error position
 	lidp  0xFEF6                  ; 70F4  10FEF6
 	lp    0x38                    ; 70F7  B8
 	exbd                          ; 70F8  1B         FEF6-FEF7 := X, the error address
@@ -8426,7 +8428,7 @@ SHOW_ERR_LINE:
 	exbd                          ; 7102  1B         BRK_CURSOR := X, (38-39) := old one
 	lp    0x35                    ; 7103  B5
 	anim  0xE9                    ; 7104  60E9       (35) b4 := 0: run ended; b1, b2 := 0
-	cal   X11D5                   ; 7106  F1D5
+	cal   LDY_IOBUF               ; 7106  F1D5
 	lidp  0x450E                  ; 7108  10450E     10-14 := "ERROR" (MSG_ERROR)
 	lp    0x10                    ; 710B  90
 	lii   0x04                    ; 710C  0004
@@ -8479,7 +8481,7 @@ ERR_SHOWN:
 	lidp  LCD_STAT_7C             ; 7148  10307C
 	orid  0x20                    ; 714B  D520       307C b5 := 1: ERROR message shown
 	lia   0x01                    ; 714D  0201
-	cal   X13CA                   ; 714F  F3CA       LCD on
+	cal   SET_CTRL                ; 714F  F3CA       LCD on
 	rtn                           ; 7151  37
 
 
@@ -8518,9 +8520,9 @@ SHOW_MSG:
 	lia   0x10                    ; 7176  0210
 	lp    0x08                    ; 7178  88
 	exam                          ; 7179  DB         K := 10: row buffer
-	cal   X11B7                   ; 717A  F1B7       X := FD1F
+	cal   LDX_IOBUF               ; 717A  F1B7       X := FD1F
 	call  FAR_DETOK_CR            ; 717C  7840EA     the text into 10.., blanks behind it
-	cal   X146C                   ; 717F  F46C       into row FD13 of the text screen
+	cal   EX_LINE_ROW             ; 717F  F46C       into row FD13 of the text screen
 	lp    0x08                    ; 7181  88
 	anim  0x00                    ; 7182  6000       K := 0: from the first column
 	lidp  0xFD13                  ; 7184  10FD13
@@ -8575,7 +8577,7 @@ KEY_DOWN_RUN:
 	lp    0x36                    ; 71C6  B6
 	anim  0xFD                    ; 71C7  60FD       (36) b1 := 0: in the program
 	orim  0x01                    ; 71C9  6101       b0 := 1: single step
-	cal   X118D                   ; 71CB  F18D       X, (38-39) := CONT_PTR: where it stopped
+	cal   LDX_CONT                ; 71CB  F18D       X, (38-39) := CONT_PTR: where it stopped
 	lp    0x35                    ; 71CD  B5
 	tsim  0x0E                    ; 71CE  620E       INPUT or PRINT pending ((35) b1-b3)?
 	lidp  KEY_FLAGS               ; 71D0  10287C
@@ -8583,7 +8585,7 @@ KEY_DOWN_RUN:
 	tsid  0x02                    ; 71D5  D602       key repeating (KEY_FLAGS b1)?
 	jrnzp INPUT_DONE.drop         ; 71D7  2863       yes: drop it
 	orid  0x02                    ; 71D9  D502       KEY_FLAGS b1 := 1, first repeat delay
-	cal   X012F                   ; 71DB  E12F
+	cal   KEY_REPEAT_INIT         ; 71DB  E12F
 	lp    0x35                    ; 71DD  B5
 	tsim  0x01                    ; 71DE  6201       broken off ((35) b0)?
 	jrzp  .not_halted             ; 71E0  3806
@@ -8611,7 +8613,7 @@ INPUT_DONE:
 	lidp  0xFD03                  ; 71EB  10FD03
 	tsid  0x20                    ; 71EE  D620       an entry typed (FD03 b5)?
 	jrnzp .assign                 ; 71F0  280B       yes
-	cal   X183A                   ; 71F2  F83A       no: skip the rest of the line
+	cal   KW_REM                  ; 71F2  F83A       no: skip the rest of the line
 	jp    FAR_PROG_CONTINUE       ; 71F4  79410A
 .print_waiting:
 	anim  0xF1                    ; 71F7  60F1       (35) b1-b3 := 0, continue
@@ -8621,7 +8623,7 @@ INPUT_DONE:
 	jpc   SHOW_ERR                ; 71FF  7F705E     error: show "ERROR n"
 	lidp  0xFD03                  ; 7202  10FD03
 	anid  0xC0                    ; 7205  D4C0       FD03 b0-b5 := 0
-	cal   X12DB                   ; 7207  F2DB       another variable after ','?
+	cal   IXL_CARD                ; 7207  F2DB       another variable after ','?
 	cpia  0x2C                    ; 7209  672C
 	dx                            ; 720B  05
 	jpnz  FAR_PROG_CONTINUE       ; 720C  7C410A     no: go on in the program
@@ -8644,12 +8646,12 @@ INPUT_DONE:
 	call  FAR_EXEC_STMT           ; 7227  784106     to the next stop
 	jrcp  .no_repeat              ; 722A  3A12       stopped for good: no repeat
 	lia   0xFF                    ; 722C  02FF       counter FFFF: repeat on the 2nd pass
-	jp    X0131                   ; 722E  790131
+	jp    KEY_REPEAT_SET          ; 722E  790131
 .first_press:
 	orid  0x02                    ; 7231  D502       KEY_FLAGS b1 := 1
 	call  FAR_EXEC_STMT           ; 7233  784106
 	jrcp  .ret                    ; 7236  3A0B
-	jp    X012F                   ; 7238  79012F     first repeat after the normal delay
+	jp    KEY_REPEAT_INIT         ; 7238  79012F     first repeat after the normal delay
 
 ; A repeat while INPUT or PRINT is pending: not executed.
 .drop:
@@ -8672,15 +8674,15 @@ INPUT_DONE:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 KW_CLS_B1:
-	cal   X14AF                   ; 7243  F4AF       text buffer := spaces
-	cal   X1197                   ; 7245  F197       text pointer aside
-	cal   X19B4                   ; 7247  F9B4       text screen variables reset
-	cal   X13E3                   ; 7249  F3E3       cursor to row 0, show the screen
+	cal   CLR_DISPTEXT            ; 7243  F4AF       text buffer := spaces
+	cal   EX_X_R38                ; 7245  F197       text pointer aside
+	cal   SCR_STATE_INIT          ; 7247  F9B4       text screen variables reset
+	cal   TEXT_ROW0               ; 7249  F3E3       cursor to row 0, show the screen
 	lidp  0xFD01                  ; 724B  10FD01
 	orid  0x10                    ; 724E  D510       FD01 b4 := 1: the next PRINT takes this row
 	anid  0xFD                    ; 7250  D4FD       b1 := 0
-	cal   X1197                   ; 7252  F197       text pointer back
-	cal   X16A5                   ; 7254  F6A5       graphic cursor := (0,7)
+	cal   EX_X_R38                ; 7252  F197       text pointer back
+	cal   GCURSOR_RESET           ; 7254  F6A5       graphic cursor := (0,7)
 	lidp  0xFD11                  ; 7256  10FD11
 	lia   0xFF                    ; 7259  02FF
 	std                           ; 725B  52         FD11 := FF: the next row is row 0
@@ -8720,8 +8722,8 @@ ROW_AFTER_LINE:
 	adm                           ; 727C  44         + first row = last row of the line
 	exab                          ; 727D  DA
 	push                          ; 727E  34
-	cal   X1714                   ; 727F  F714       Y, X -> that row
-	cal   X112F                   ; 7281  F12F
+	cal   ROW_A_ADDR              ; 727F  F714       Y, X -> that row
+	cal   LD_X_Y                  ; 7281  F12F
 	dx                            ; 7283  05         X one before it
 	lp    0x00                    ; 7284  80
 	lidp  0xFD07                  ; 7285  10FD07
@@ -8832,7 +8834,7 @@ BLANK_ERR_ROW:
 	lidp  0xFD1B                  ; 72F6  10FD1B
 	ldd                           ; 72F9  57
 	push                          ; 72FA  34
-	cal   X1714                   ; 72FB  F714       Y := address of the row
+	cal   ROW_A_ADDR              ; 72FB  F714       Y := address of the row
 	lp    0x00                    ; 72FD  80
 	lidp  0xFD07                  ; 72FE  10FD07
 	mvmd                          ; 7301  55         I := characters per row
@@ -8913,7 +8915,7 @@ KEY_UP:
 
 ; Show the line where the program stopped.
 .show_stop:
-	cal   X18A7                   ; 734B  F8A7       no ERROR message for CLS to blank
+	cal   CLR_307C_B5             ; 734B  F8A7       no ERROR message for CLS to blank
 	lidp  PASS_FLAG               ; 734D  10FFEA
 	tsid  0x20                    ; 7350  D620       password set (b5)?
 	jpnz  UPDN_RET                ; 7352  7C7488
@@ -8954,7 +8956,7 @@ RUN_LASTANS:
 	tsid  0x01                    ; 737D  D601       result shown (b0)?
 	jrzp  .load_ans               ; 737F  3809       no: insert at the cursor
 .new_line:
-	cal   X14C8                   ; 7381  F4C8       input buffer := CR
+	cal   CLR_IOBUF               ; 7381  F4C8       input buffer := CR
 	lia   0x20                    ; 7383  0220
 	lidp  0xFD16                  ; 7385  10FD16
 	std                           ; 7388  52         cursor to the start FD20
@@ -8990,7 +8992,7 @@ RUN_LASTANS:
 	jrzp  .last_place             ; 73C0  3817
 	call  FMT_VALUE               ; 73C2  785B99     value as text at the cursor
 	jrncp .using_back             ; 73C5  2A06       all of it fits
-	cal   X1192                   ; 73C7  F192       X := last character copied
+	cal   LD_X_R38                ; 73C7  F192       X := last character copied
 	ixl                           ; 73C9  24
 	iys                           ; 73CA  26         one character more behind it
 	dy                            ; 73CB  07         Y -> the place before
@@ -9006,8 +9008,8 @@ RUN_LASTANS:
 	call  FMT_VALUE               ; 73D8  785B99     copies nothing, (38-39) -> the text
 	lia   0x6E                    ; 73DB  026E
 	lib   0xFD                    ; 73DD  03FD
-	cal   X11D9                   ; 73DF  F1D9       Y := FD6E - 1
-	cal   X1192                   ; 73E1  F192
+	cal   LDY_BA_DEC              ; 73DF  F1D9       Y := FD6E - 1
+	cal   LD_X_R38                ; 73E1  F192
 	ixl                           ; 73E3  24
 	iys                           ; 73E4  26         first character to FD6E
 	jrm   .using_back             ; 73E5  2D1A
@@ -9041,7 +9043,7 @@ PRO_UPDOWN:
 	jrzp  .not_active             ; 73FB  3824
 	lidp  0xFD01                  ; 73FD  10FD01
 	anid  0xED                    ; 7400  D4ED       b1, b4 := 0: cursor row not fresh
-	cal   X18A7                   ; 7402  F8A7       no ERROR message for CLS to blank
+	cal   CLR_307C_B5             ; 7402  F8A7       no ERROR message for CLS to blank
 	lidp  0xFD03                  ; 7404  10FD03
 	tsid  0x04                    ; 7407  D604       program line shown?
 	jpz   EDIT_AT_BRK             ; 7409  7E6F13     no: the line of the stop
@@ -9049,7 +9051,7 @@ PRO_UPDOWN:
 	lidp  KEY_FLAGS               ; 740C  10287C
 	tsid  0x02                    ; 740F  D602       key repeating (b1)?
 	jrnzp .step_dir               ; 7411  2803
-	cal   X012F                   ; 7413  E12F       no: first repeat delay
+	cal   KEY_REPEAT_INIT         ; 7413  E12F       no: first repeat delay
 .step_dir:
 	lidp  PASS_FLAG               ; 7415  10FFEA
 	tsid  0x10                    ; 7418  D610       up (FFEA b4)?
@@ -9058,13 +9060,13 @@ PRO_UPDOWN:
 
 ; No program active: a program present?
 .not_active:
-	cal   X11E5                   ; 7420  F1E5
-	cal   X12DB                   ; 7422  F2DB       first byte of the block
+	cal   LDX_PROGSTART           ; 7420  F1E5
+	cal   IXL_CARD                ; 7422  F2DB       first byte of the block
 	cpia  0xFF                    ; 7424  67FF       FF: no program
 	jrzp  UPDN_RET                ; 7426  3861
 	lidp  0xFD01                  ; 7428  10FD01
 	anid  0xFD                    ; 742B  D4FD       FD01 b1 := 0
-	cal   X18A7                   ; 742D  F8A7
+	cal   CLR_307C_B5             ; 742D  F8A7
 	lidp  0xFD03                  ; 742F  10FD03
 	tsid  0x04                    ; 7432  D604       program line shown?
 	jrnzm .step                   ; 7434  2929       yes: step
@@ -9076,8 +9078,8 @@ PRO_UPDOWN:
 	jpz   EDIT_AT_BRK             ; 7442  7E6F13     no: show that line
 	jrm   .step_dir               ; 7445  2D31       yes: step from it
 .first_line:
-	cal   X11FC                   ; 7447  F1FC       FEF0 := start of the last merged block
-	cal   X11E5                   ; 7449  F1E5
+	cal   SET_CUR_MERGE           ; 7447  F1FC       FEF0 := start of the last merged block
+	cal   LDX_PROGSTART           ; 7449  F1E5
 	ix                            ; 744B  04         X -> its first line number
 	jrp   .show_line              ; 744C  2C21
 .no_err_line:
@@ -9090,7 +9092,7 @@ PRO_UPDOWN:
 	lidp  TEXT_END                ; 745C  10FFD9
 	lp    0x04                    ; 745F  84
 	mvbd                          ; 7460  1A         X -> FF behind the program
-	cal   X12FC                   ; 7461  F2FC       byte before it
+	cal   DXL_CARD                ; 7461  F2FC       byte before it
 	cpia  0xFF                    ; 7463  67FF
 	jrzp  UPDN_RET                ; 7465  3822       FF: no program
 	lp    0x3A                    ; 7467  BA
@@ -9111,7 +9113,7 @@ PRO_UPDOWN:
 	call  SHOW_LINE_3A            ; 747E  7862C2     show it
 	lidp  KEY_FLAGS               ; 7481  10287C
 	orid  0x02                    ; 7484  D502       KEY_FLAGS b1 := 1: key repeats
-	cal   X012F                   ; 7486  E12F       first repeat delay
+	cal   KEY_REPEAT_INIT         ; 7486  E12F       first repeat delay
 
 
 
@@ -9144,7 +9146,7 @@ INPUT_RESET:
 	tsid  0x01                    ; 7495  D601       result shown (b0)?
 	jrzp  .ret_nc                 ; 7497  3812       no: the line stays
 .reset:
-	cal   X14C8                   ; 7499  F4C8       input buffer := CR
+	cal   CLR_IOBUF               ; 7499  F4C8       input buffer := CR
 	lia   0x20                    ; 749B  0220
 	lidp  0xFD16                  ; 749D  10FD16
 	std                           ; 74A0  52         cursor := FD20
@@ -9171,7 +9173,7 @@ INPUT_RESET:
 ;------------------------------------------------------------------------------
 KEY_OFF:
 	call  FAR_SIO_CLOSE           ; 74AD  784167
-	cal   X10EA                   ; 74B0  F0EA       system cells into the RAM card
+	cal   SYSRAM_SAVE             ; 74B0  F0EA       system cells into the RAM card
 	jp    FAR_OFF_BY_KEY          ; 74B2  794144     B3:OFF_BY_KEY: power off
 
 
@@ -9277,7 +9279,7 @@ DRAW_ROWS_FROM_X:
 	stp                           ; 7510  30
 	cpim  0x00                    ; 7511  6300       row full?
 	jrzp  .line_end               ; 7513  3814       no: the line ends here
-	cal   X146C                   ; 7515  F46C       row into the text screen
+	cal   EX_LINE_ROW             ; 7515  F46C       row into the text screen
 	lp    0x03                    ; 7517  83
 	lidp  0xFD08                  ; 7518  10FD08
 	mvmd                          ; 751B  55
@@ -9290,7 +9292,7 @@ DRAW_ROWS_FROM_X:
 	std                           ; 7525  52         FD13 := next row
 	jrm   .next_row               ; 7526  2D24
 .line_end:
-	cal   X146C                   ; 7528  F46C       last row into the text screen
+	cal   EX_LINE_ROW             ; 7528  F46C       last row into the text screen
 	lidp  0xFD13                  ; 752A  10FD13
 	ldd                           ; 752D  57
 .set_last:
@@ -9332,7 +9334,7 @@ DRAW_ROWS_FROM_X:
 	jrnzm .add_columns            ; 755C  2903
 	deci                          ; 755E  41         - 1 for FILD
 	pop                           ; 755F  5B
-	cal   X1714                   ; 7560  F714       Y := start of the row
+	cal   ROW_A_ADDR              ; 7560  F714       Y := start of the row
 	dy                            ; 7562  07
 	iy                            ; 7563  06         DP := it
 	lia   0x00                    ; 7564  0200
@@ -9458,7 +9460,7 @@ DRAW_LINE_AT_FD1C:
 	ldd                           ; 75DF  57
 	lidp  0xFD11                  ; 75E0  10FD11
 	std                           ; 75E3  52
-	cal   X1714                   ; 75E4  F714       Y := start of the row
+	cal   ROW_A_ADDR              ; 75E4  F714       Y := start of the row
 	lidp  0xFD09                  ; 75E6  10FD09
 	ldd                           ; 75E9  57
 	lidp  0xFD10                  ; 75EA  10FD10
@@ -9522,7 +9524,7 @@ DRAW_LINE_AT_FD1C:
 	lidp  0x2880                  ; 7652  102880
 	lia   0x20                    ; 7655  0220
 	std                           ; 7657  52         row table: row 0 starts at FD20
-	cal   X11B7                   ; 7658  F1B7
+	cal   LDX_IOBUF               ; 7658  F1B7
 	call  FAR_SKIP_ROW            ; 765A  78411A     X -> last byte of the first row
 	jrcp  .one_row                ; 765D  3A3F       CR reached: only one row
 	lp    0x09                    ; 765F  89
@@ -9530,7 +9532,7 @@ DRAW_LINE_AT_FD1C:
 	mvmd                          ; 7663  55         L := columns
 	lib   0x28                    ; 7664  0328
 	lia   0x80                    ; 7666  0280
-	cal   X1108                   ; 7668  F108       Y -> first entry
+	cal   LD_Y_BA                 ; 7668  F108       Y -> first entry
 	call  FAR_ROWS_ADD            ; 766A  784112     add the further rows
 	lp    0x06                    ; 766D  86
 	sbim  0x81                    ; 766E  7181       YL := number of rows - 1
@@ -9555,7 +9557,7 @@ DRAW_LINE_AT_FD1C:
 	adm                           ; 768E  44         K := 10 + print column
 	lidp  0xFD0A                  ; 768F  10FD0A
 	ldd                           ; 7692  57
-	cal   X1714                   ; 7693  F714
+	cal   ROW_A_ADDR              ; 7693  F714
 	dy                            ; 7695  07
 	iy                            ; 7696  06         DP := start of the row
 	lp    0x10                    ; 7697  90
@@ -9592,7 +9594,7 @@ DRAW_LINE_AT_FD1C:
 	dxl                           ; 76C6  25         three rows above it
 .draw_all:
 	lib   0xFD                    ; 76C7  03FD
-	cal   X111E                   ; 76C9  F11E       X -> start of that row
+	cal   LD_X_BA1                ; 76C9  F11E       X -> start of that row
 	lia   0x00                    ; 76CB  0200
 	lidp  0xFD0A                  ; 76CD  10FD0A
 	std                           ; 76D0  52         print position := (0,0)
@@ -9618,7 +9620,7 @@ DRAW_LINE_AT_FD1C:
 	stp                           ; 76F3  30
 	cpim  0x00                    ; 76F4  6300       row full?
 	jrzp  .to_line_end            ; 76F6  3818       no: the line ends here
-	cal   X146C                   ; 76F8  F46C       row into the text screen
+	cal   EX_LINE_ROW             ; 76F8  F46C       row into the text screen
 	lp    0x03                    ; 76FA  83
 	lidp  0xFD08                  ; 76FB  10FD08
 	mvmd                          ; 76FE  55
@@ -9643,7 +9645,7 @@ DRAW_LINE_AT_FD1C:
 	deca                          ; 7715  43
 	lidp  0xFD12                  ; 7716  10FD12
 	std                           ; 7719  52         FD12 := last row
-	cal   X1714                   ; 771A  F714
+	cal   ROW_A_ADDR              ; 771A  F714
 	lidp  0xFD07                  ; 771C  10FD07
 	ldd                           ; 771F  57
 	deca                          ; 7720  43
@@ -9660,7 +9662,7 @@ DRAW_LINE_AT_FD1C:
 	lidp  0xFD12                  ; 772D  10FD12
 	std                           ; 7730  52         FD12 := last row of the line
 	push                          ; 7731  34
-	cal   X1714                   ; 7732  F714       Y := its start
+	cal   ROW_A_ADDR              ; 7732  F714       Y := its start
 	pop                           ; 7734  5B
 	lp    0x03                    ; 7735  83
 	lidp  0xFD0A                  ; 7736  10FD0A
@@ -9709,14 +9711,14 @@ DRAW_UP_TO_Y:
 	lidp  0xFD16                  ; 7759  10FD16
 	ldd                           ; 775C  57
 	lib   0xFD                    ; 775D  03FD
-	cal   X111E                   ; 775F  F11E       X := cursor place - 1
+	cal   LD_X_BA1                ; 775F  F11E       X := cursor place - 1
 	ixl                           ; 7761  24
 	cpia  0x0D                    ; 7762  670D       cursor at the end of the text?
 	jrnzp .attribute              ; 7764  2804
 	lia   0x00                    ; 7766  0200       yes: free place for it
 	iys                           ; 7768  26
 .attribute:
-	cal   X112F                   ; 7769  F12F       X := last place written
+	cal   LD_X_Y                  ; 7769  F12F       X := last place written
 	lp    0x05                    ; 776B  85
 	adim  0x01                    ; 776C  7001       X -> its attribute byte
 	dx                            ; 776E  05
@@ -9835,7 +9837,7 @@ DRAW_EDIT_LINE:
 	orid  0xFF                    ; 7808  D5FF       28BF := FF: input line is on the display
 	lib   0x28                    ; 780A  0328
 	lia   0x80                    ; 780C  0280
-	cal   X1124                   ; 780E  F124       Y := 2880 - 1
+	cal   LD_Y_BA1                ; 780E  F124       Y := 2880 - 1
 	lia   0x20                    ; 7810  0220
 	iys                           ; 7812  26         row table: row 0 starts at FD20
 	call  FAR_ROWS_NEXT           ; 7813  784116     the other rows from X on
@@ -9877,7 +9879,7 @@ DRAW_EDIT_ROWS:
 	stp                           ; 7839  30
 	cpim  0x00                    ; 783A  6300       row full?
 	jrzp  .line_end               ; 783C  3819       no: the line ends here
-	cal   X146C                   ; 783E  F46C       row into the text screen
+	cal   EX_LINE_ROW             ; 783E  F46C       row into the text screen
 	lp    0x03                    ; 7840  83
 	lidp  0xFD08                  ; 7841  10FD08
 	mvmd                          ; 7844  55
@@ -9895,7 +9897,7 @@ DRAW_EDIT_ROWS:
 .line_end:
 	call  ROW_IS_EMPTY            ; 7856  7868E2     any text (or the cursor) in this row?
 	jrcp  .empty_row              ; 7859  3A41       no: the row before is the last one
-	cal   X146C                   ; 785B  F46C       row into the text screen
+	cal   EX_LINE_ROW             ; 785B  F46C       row into the text screen
 	lidp  0xFD13                  ; 785D  10FD13
 	ldd                           ; 7860  57
 
@@ -9927,7 +9929,7 @@ DRAW_EDIT_ROWS:
 ; DXL takes the one before, whose row never starts with the CR, so the free row is always blanked.
 	dxl                           ; 7882  25
 	lib   0xFD                    ; 7883  03FD
-	cal   X111E                   ; 7885  F11E       X -> start of the row before
+	cal   LD_X_BA1                ; 7885  F11E       X -> start of the row before
 	ixl                           ; 7887  24
 	cpia  0x0D                    ; 7888  670D
 	jrnzp .blank_free             ; 788A  281D       always: blank the free rows
@@ -10068,7 +10070,7 @@ DRAW_START:
 	ldd                           ; 793F  57
 	deca                          ; 7940  43
 	push                          ; 7941  34         last row
-	cal   X1714                   ; 7942  F714       Y := last row of the text screen
+	cal   ROW_A_ADDR              ; 7942  F714       Y := last row of the text screen
 	lp    0x00                    ; 7944  80
 	lidp  0xFD07                  ; 7945  10FD07
 	mvmd                          ; 7948  55         I := columns
@@ -10125,10 +10127,10 @@ DRAW_START:
 	ldd                           ; 798B  57
 	adia  0x80                    ; 798C  7480       BA := 2880 + line row
 	lib   0x28                    ; 798E  0328
-	cal   X111E                   ; 7990  F11E
+	cal   LD_X_BA1                ; 7990  F11E
 	ixl                           ; 7992  24         A := start of the row in IO_BUF
 	lib   0xFD                    ; 7993  03FD
-	cal   X111E                   ; 7995  F11E       X := start - 1
+	cal   LD_X_BA1                ; 7995  F11E       X := start - 1
 	lidp  0xFD11                  ; 7997  10FD11
 	ldd                           ; 799A  57
 	lidp  0xFD13                  ; 799B  10FD13
@@ -10200,7 +10202,7 @@ CURSOR_MOVED:
 	lib   0xFD                    ; 79EF  03FD
 	lidp  0xFD1D                  ; 79F1  10FD1D
 	ldd                           ; 79F4  57
-	cal   X111E                   ; 79F5  F11E       X := start of the row - 1
+	cal   LD_X_BA1                ; 79F5  F11E       X := start of the row - 1
 	lp    0x04                    ; 79F7  84
 	cpim  0x1F                    ; 79F8  631F       first row of the line (FD20)?
 	jrnzp .other_row              ; 79FA  285B
@@ -10229,14 +10231,14 @@ CURSOR_MOVED:
 	jpz   .with_lineno            ; 7A20  7E7A26
 	jpc   SHOW_INBUF.program_line ; 7A23  7F62F8     fewer: draw the line again
 .with_lineno:
-	cal   X11B7                   ; 7A26  F1B7       X := FD1F
+	cal   LDX_IOBUF               ; 7A26  F1B7       X := FD1F
 	call  LINENO_TO_ROW           ; 7A28  78633D
 .find_column:
 	call  FAR_DETOK_CR            ; 7A2B  7840EA     FD10, FD11 := column, row of the cursor
 	lib   0xFD                    ; 7A2E  03FD
 	lidp  0xFD16                  ; 7A30  10FD16
 	ldd                           ; 7A33  57
-	cal   X111E                   ; 7A34  F11E       X := cursor - 1
+	cal   LD_X_BA1                ; 7A34  F11E       X := cursor - 1
 	ixl                           ; 7A36  24
 	cpia  0x0D                    ; 7A37  670D       behind the last character?
 	jpnz  CURSOR_ON_CHAR          ; 7A39  7C6126     no: block on the character
@@ -10263,7 +10265,7 @@ CURSOR_MOVED:
 	lib   0xFD                    ; 7A5B  03FD
 	lidp  0xFD1D                  ; 7A5D  10FD1D
 	ldd                           ; 7A60  57
-	cal   X111E                   ; 7A61  F11E       X := start of the row - 1
+	cal   LD_X_BA1                ; 7A61  F11E       X := start of the row - 1
 	lidp  0xFD11                  ; 7A63  10FD11
 	ldd                           ; 7A66  57
 	lidp  0xFD13                  ; 7A67  10FD13
@@ -10285,7 +10287,7 @@ CURSOR_MOVED:
 	call  LOAD_ROW_POS            ; 7A83  786454
 .fill_row:
 	call  FAR_DETOK_CR            ; 7A86  7840EA
-	cal   X146C                   ; 7A89  F46C       line buffer -> text screen
+	cal   EX_LINE_ROW             ; 7A89  F46C       line buffer -> text screen
 	lp    0x08                    ; 7A8B  88
 	lidp  0xFD07                  ; 7A8C  10FD07
 	mvmd                          ; 7A8F  55         K := columns: whole row
@@ -10317,7 +10319,7 @@ CURSOR_MOVED:
 .test_place:
 	ldd                           ; 7AB4  57
 	lib   0xFD                    ; 7AB5  03FD
-	cal   X111E                   ; 7AB7  F11E
+	cal   LD_X_BA1                ; 7AB7  F11E
 	ixl                           ; 7AB9  24
 	cpia  0x0D                    ; 7ABA  670D       end of the line?
 	pop                           ; 7ABC  5B         new row
@@ -10326,7 +10328,7 @@ CURSOR_MOVED:
 	lib   0xFD                    ; 7AC0  03FD
 	lidp  0xFD1D                  ; 7AC2  10FD1D
 	ldd                           ; 7AC5  57
-	cal   X111E                   ; 7AC6  F11E       X := start of the row - 1
+	cal   LD_X_BA1                ; 7AC6  F11E       X := start of the row - 1
 	pop                           ; 7AC8  5B
 	lidp  0xFD13                  ; 7AC9  10FD13
 	std                           ; 7ACC  52         FD13 := row
@@ -10354,13 +10356,13 @@ CURSOR_MOVED:
 SCROLL_UP:
 	push                          ; 7ADC  34
 	call  SCROLL_UP_PTRS          ; 7ADD  787B62     X := row 1, Y := row 0, B := bytes
-	cal   X1233                   ; 7AE0  F233       text
+	cal   COPY_XY_B               ; 7AE0  F233       text
 	call  SCROLL_UP_PTRS          ; 7AE2  787B62
 	lp    0x05                    ; 7AE5  85
 	adim  0x01                    ; 7AE6  7001       XH, YH := FE: the attributes
 	lp    0x07                    ; 7AE8  87
 	adim  0x01                    ; 7AE9  7001
-	cal   X1233                   ; 7AEB  F233
+	cal   COPY_XY_B               ; 7AEB  F233
 	call  LCD_COLS_FROM           ; 7AED  787BB2     K := dot columns to move
 	lp    0x0A                    ; 7AF0  8A
 	lia   0x02                    ; 7AF1  0202
@@ -10376,11 +10378,11 @@ SCROLL_UP:
 	lp    0x0A                    ; 7B00  8A
 	ldm                           ; 7B01  59
 	call  LCD_ROW_END             ; 7B02  787BFD
-	cal   X1112                   ; 7B05  F112       X := behind the last column of row M
+	cal   LDX_BA_INC              ; 7B05  F112       X := behind the last column of row M
 	lp    0x0B                    ; 7B07  8B
 	ldm                           ; 7B08  59
 	call  LCD_ROW_END             ; 7B09  787BFD
-	cal   X1118                   ; 7B0C  F118       Y := behind the last column of row N
+	cal   LDY_BA_INC              ; 7B0C  F118       Y := behind the last column of row N
 	lp    0x08                    ; 7B0E  88
 	ldm                           ; 7B0F  59
 	call  LCD_COPY_BACK           ; 7B10  787BD8     copy K dot columns, right to left
@@ -10430,11 +10432,11 @@ SCROLL_DOWN:
 	lp    0x0A                    ; 7B46  8A
 	ldm                           ; 7B47  59
 	call  LCD_ROW_END             ; 7B48  787BFD
-	cal   X1112                   ; 7B4B  F112       X := behind the last column of row M
+	cal   LDX_BA_INC              ; 7B4B  F112       X := behind the last column of row M
 	lp    0x0B                    ; 7B4D  8B
 	ldm                           ; 7B4E  59
 	call  LCD_ROW_END             ; 7B4F  787BFD
-	cal   X1118                   ; 7B52  F118       Y := behind the last column of row N
+	cal   LDY_BA_INC              ; 7B52  F118       Y := behind the last column of row N
 	lp    0x08                    ; 7B54  88
 	ldm                           ; 7B55  59
 	call  LCD_COPY_BACK           ; 7B56  787BD8     copy K dot columns, right to left
@@ -10458,10 +10460,10 @@ SCROLL_DOWN:
 ;------------------------------------------------------------------------------
 SCROLL_UP_PTRS:
 	lia   0x01                    ; 7B62  0201
-	cal   X1714                   ; 7B64  F714       Y := row 1
-	cal   X112F                   ; 7B66  F12F
+	cal   ROW_A_ADDR              ; 7B64  F714       Y := row 1
+	cal   LD_X_Y                  ; 7B66  F12F
 	lia   0x00                    ; 7B68  0200
-	cal   X1714                   ; 7B6A  F714       Y := row 0
+	cal   ROW_A_ADDR              ; 7B6A  F714       Y := row 0
 	lib   0x12                    ; 7B6C  0312       one row of 18
 	lidp  0xFD08                  ; 7B6E  10FD08
 	tsid  0x02                    ; 7B71  D602       two rows of 18?
@@ -10496,10 +10498,10 @@ SCROLL_DN_PTRS:
 	deca                          ; 7B88  43
 	push                          ; 7B89  34         last row
 	deca                          ; 7B8A  43
-	cal   X1714                   ; 7B8B  F714       Y := last but one row
-	cal   X112F                   ; 7B8D  F12F
+	cal   ROW_A_ADDR              ; 7B8B  F714       Y := last but one row
+	cal   LD_X_Y                  ; 7B8D  F12F
 	pop                           ; 7B8F  5B
-	cal   X1714                   ; 7B90  F714       Y := last row
+	cal   ROW_A_ADDR              ; 7B90  F714       Y := last row
 	lib   0x12                    ; 7B92  0312       one row of 18
 	lidp  0xFD08                  ; 7B94  10FD08
 	tsid  0x02                    ; 7B97  D602       two rows of 18?
@@ -10665,7 +10667,7 @@ IOBUF_ROW:
 	exam                          ; 7C1E  DB         K := place
 	lib   0x28                    ; 7C1F  0328
 	lia   0x80                    ; 7C21  0280
-	cal   X111E                   ; 7C23  F11E       X := 287F
+	cal   LD_X_BA1                ; 7C23  F11E       X := 287F
 	lib   0x00                    ; 7C25  0300
 	lp    0x08                    ; 7C27  88
 	cpim  0x20                    ; 7C28  6320       before the buffer?
@@ -10706,24 +10708,24 @@ TEXT_SCROLL_18:
 	push                          ; 7C3E  34
 	lib   0xFD                    ; 7C3F  03FD
 	lia   0x80                    ; 7C41  0280
-	cal   X1124                   ; 7C43  F124       Y := FD7F
+	cal   LD_Y_BA1                ; 7C43  F124       Y := FD7F
 	lib   0xFD                    ; 7C45  03FD
 	lia   0x92                    ; 7C47  0292
-	cal   X111E                   ; 7C49  F11E       X := FD91
+	cal   LD_X_BA1                ; 7C49  F11E       X := FD91
 	lib   0x12                    ; 7C4B  0312
-	cal   X1233                   ; 7C4D  F233       row 1 -> row 0
+	cal   COPY_XY_B               ; 7C4D  F233       row 1 -> row 0
 	lia   0x20                    ; 7C4F  0220
 	lii   0x11                    ; 7C51  0011
 	iys                           ; 7C53  26         row 1 := blanks
 	fild                          ; 7C54  1F
 	lib   0xFE                    ; 7C55  03FE
 	lia   0x80                    ; 7C57  0280
-	cal   X1124                   ; 7C59  F124       Y := FE7F
+	cal   LD_Y_BA1                ; 7C59  F124       Y := FE7F
 	lib   0xFE                    ; 7C5B  03FE
 	lia   0x92                    ; 7C5D  0292
-	cal   X111E                   ; 7C5F  F11E       X := FE91
+	cal   LD_X_BA1                ; 7C5F  F11E       X := FE91
 	lib   0x12                    ; 7C61  0312
-	cal   X1233                   ; 7C63  F233       attributes likewise
+	cal   COPY_XY_B               ; 7C63  F233       attributes likewise
 	lib   0x12                    ; 7C65  0312
 .clr_attrs:
 	iy                            ; 7C67  06
@@ -10736,10 +10738,10 @@ TEXT_SCROLL_18:
 	push                          ; 7C72  34
 	lia   0x00                    ; 7C73  0200
 	lib   0x28                    ; 7C75  0328
-	cal   X1124                   ; 7C77  F124       Y := LCD row 0 - 1
+	cal   LD_Y_BA1                ; 7C77  F124       Y := LCD row 0 - 1
 	lia   0x1E                    ; 7C79  021E
 	lib   0x28                    ; 7C7B  0328
-	cal   X111E                   ; 7C7D  F11E       X := LCD row 2 - 1 (upper half of row 1)
+	cal   LD_X_BA1                ; 7C7D  F11E       X := LCD row 2 - 1 (upper half of row 1)
 	pop                           ; 7C7F  5B
 	cpia  0x01                    ; 7C80  6701
 	jrzp  .part_row               ; 7C82  3812       only the columns before K
@@ -10767,10 +10769,10 @@ TEXT_SCROLL_18:
 .lower_half:
 	lia   0x40                    ; 7CA2  0240
 	lib   0x28                    ; 7CA4  0328
-	cal   X1124                   ; 7CA6  F124       Y := LCD row 1 - 1
+	cal   LD_Y_BA1                ; 7CA6  F124       Y := LCD row 1 - 1
 	lia   0x5E                    ; 7CA8  025E
 	lib   0x28                    ; 7CAA  0328
-	cal   X111E                   ; 7CAC  F11E       X := LCD row 3 - 1
+	cal   LD_X_BA1                ; 7CAC  F11E       X := LCD row 3 - 1
 	pop                           ; 7CAE  5B         dot columns
 	call  LCD_COPY_COLS           ; 7CAF  7867E7
 	pop                           ; 7CB2  5B
@@ -10832,7 +10834,7 @@ DRAW_CURSOR_18:
 	lp    0x05                    ; 7CF3  85
 	cpim  0x00                    ; 7CF4  6300       single character?
 	jrzp  .draw_single            ; 7CF6  382B
-	cal   X02A5                   ; 7CF8  E2A5       X := JIS code
+	cal   SJIS_TO_JIS             ; 7CF8  E2A5       X := JIS code
 	call  SAVE_08_2F              ; 7CFA  787F0A     KANJI_DRAW uses (10-2F), K, L
 	call  KANJI_DRAW              ; 7CFD  785433
 	call  RESTORE_08_2F           ; 7D00  787F11
@@ -10896,7 +10898,7 @@ DRAW_LCD_CH_18:
 	lidp  KEY_FLAGS               ; 7D45  10287C
 	anid  0xEB                    ; 7D48  D4EB       KEY_FLAGS b2, b4 := 0
 	pop                           ; 7D4A  5B
-	cal   X17CD                   ; 7D4B  F7CD       2-byte character?
+	cal   IS_SJIS_LEAD            ; 7D4B  F7CD       2-byte character?
 	jrncp .single                 ; 7D4D  2A19
 	lp    0x05                    ; 7D4F  85
 	exam                          ; 7D50  DB         XH := first byte
@@ -10912,7 +10914,7 @@ DRAW_LCD_CH_18:
 	lp    0x05                    ; 7D5C  85
 	cpim  0x00                    ; 7D5D  6300       single character?
 	jrzp  .draw_single            ; 7D5F  380E
-	cal   X02A5                   ; 7D61  E2A5       X := JIS code
+	cal   SJIS_TO_JIS             ; 7D61  E2A5       X := JIS code
 	call  KANJI_DRAW              ; 7D63  785433     no save: the line editor needs none of it
 .ret:
 	rtn                           ; 7D66  37
@@ -10952,7 +10954,7 @@ SAVE_CURS_18:
 	lidp  0xFED3                  ; 7D87  10FED3
 	std                           ; 7D8A  52         FED3 := row
 	pop                           ; 7D8B  5B
-	cal   X17CD                   ; 7D8C  F7CD       2-byte character?
+	cal   IS_SJIS_LEAD            ; 7D8C  F7CD       2-byte character?
 	jrncp .single                 ; 7D8E  2A14
 	lidp  0xFED1                  ; 7D90  10FED1
 	std                           ; 7D93  52         FED1 := first byte
@@ -11061,7 +11063,7 @@ BLANK_CURS_18:
 CLR_LAST_ROW_18:
 	lidp  0xFD12                  ; 7DED  10FD12
 	ldd                           ; 7DF0  57
-	cal   X1714                   ; 7DF1  F714       Y := start of the row
+	cal   ROW_A_ADDR              ; 7DF1  F714       Y := start of the row
 	dy                            ; 7DF3  07
 	lp    0x06                    ; 7DF4  86
 	lia   0x20                    ; 7DF5  0220
@@ -11108,7 +11110,7 @@ TEXT_DRAW_18:
 	deca                          ; 7E1F  43
 .next_row:
 	push                          ; 7E20  34
-	cal   X1714                   ; 7E21  F714
+	cal   ROW_A_ADDR              ; 7E21  F714
 	dy                            ; 7E23  07         DP := start of the row
 	iy                            ; 7E24  06
 	lii   0x11                    ; 7E25  0011
@@ -11124,7 +11126,7 @@ TEXT_DRAW_18:
 	push                          ; 7E36  34
 	cpma                          ; 7E37  C7         is it this row?
 	jrnzp .draw_row               ; 7E38  2835
-	cal   X1714                   ; 7E3A  F714
+	cal   ROW_A_ADDR              ; 7E3A  F714
 	lidp  0xFD10                  ; 7E3C  10FD10
 	ldd                           ; 7E3F  57
 	lib   0x00                    ; 7E40  0300
@@ -11218,7 +11220,7 @@ ROWBUF_DRAW_18:
 	ldm                           ; 7EAC  59
 	stp                           ; 7EAD  30
 	ldm                           ; 7EAE  59         A := character
-	cal   X17CD                   ; 7EAF  F7CD       2-byte character?
+	cal   IS_SJIS_LEAD            ; 7EAF  F7CD       2-byte character?
 	jrncp .single                 ; 7EB1  2A17
 	exab                          ; 7EB3  DA
 	incp                          ; 7EB4  50
@@ -11228,7 +11230,7 @@ ROWBUF_DRAW_18:
 	mvb                           ; 7EB9  0A         X := BA
 	lp    0x0C                    ; 7EBA  8C
 	anim  0x00                    ; 7EBB  6000       (0C) := 0: not inverse
-	cal   X02A5                   ; 7EBD  E2A5       X := JIS code
+	cal   SJIS_TO_JIS             ; 7EBD  E2A5       X := JIS code
 	call  KANJI_DRAW              ; 7EBF  785433
 	call  RESTORE_08_2F           ; 7EC2  787F11     08-2F back
 	inck                          ; 7EC5  48         second byte, second column

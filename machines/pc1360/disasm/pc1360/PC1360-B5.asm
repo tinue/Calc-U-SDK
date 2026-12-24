@@ -2,58 +2,58 @@
 ; Image: PC-1403-ROM/dumps/pc1360/b5-1360.rom  (16384 bytes at 4000), MD5 2747e76f396a5112bc7443bb3881d877
 ; Assembler: cuasm (Calc-U-Asm): cuasm <file>
         .cpu     sc61860
-X090E            = 0x090E
-X0916            = 0x0916
-X091D            = 0x091D
-X10B9            = 0x10B9
-X10C0            = 0x10C0
-X10C8            = 0x10C8
-X10D2            = 0x10D2
-X10D7            = 0x10D7
-X10E1            = 0x10E1
-X10E6            = 0x10E6
-X112A            = 0x112A
-X112F            = 0x112F
-X116C            = 0x116C
-X1179            = 0x1179
-X1188            = 0x1188
-X1192            = 0x1192
-X1197            = 0x1197
-X11AB            = 0x11AB
-X11B1            = 0x11B1
-X11E5            = 0x11E5
-X11EB            = 0x11EB
-X11F1            = 0x11F1
-X11FC            = 0x11FC
-X1212            = 0x1212
-X1217            = 0x1217
-X1283            = 0x1283
-X12DB            = 0x12DB
-X131B            = 0x131B
-X13A3            = 0x13A3
-X146C            = 0x146C
-X1509            = 0x1509
-X1517            = 0x1517
-X154B            = 0x154B
-X1577            = 0x1577
-X1585            = 0x1585
-X15AC            = 0x15AC
-X15B9            = 0x15B9
-X15CE            = 0x15CE
-X15DB            = 0x15DB
-X15E8            = 0x15E8
-X1745            = 0x1745
-X1775            = 0x1775
-X17A9            = 0x17A9
-X17CD            = 0x17CD
-X17E8            = 0x17E8
-X184E            = 0x184E
-X18A3            = 0x18A3
-X18CF            = 0x18CF
-X18F6            = 0x18F6
-X18FB            = 0x18FB
-X19EB            = 0x19EB
-X19F1            = 0x19F1
+BCD_TO_W0C       = 0x090E   ; in PC1360-CPU
+BCD_TO_LINENO    = 0x0916   ; in PC1360-CPU
+BCD_TO_W16       = 0x091D   ; in PC1360-CPU
+ERR_2            = 0x10B9   ; in PC1360-CPU
+ERR_1            = 0x10C0   ; in PC1360-CPU
+ERR_3            = 0x10C8   ; in PC1360-CPU
+ERR_5            = 0x10D2   ; in PC1360-CPU
+ERR_6            = 0x10D7   ; in PC1360-CPU
+ERR_8            = 0x10E1   ; in PC1360-CPU
+ERR_9            = 0x10E6   ; in PC1360-CPU
+LD_Y_X           = 0x112A   ; in PC1360-CPU
+LD_X_Y           = 0x112F   ; in PC1360-CPU
+SAVE_X           = 0x116C   ; in PC1360-CPU
+REST_X           = 0x1179   ; in PC1360-CPU
+ST_X_R38         = 0x1188   ; in PC1360-CPU
+LD_X_R38         = 0x1192   ; in PC1360-CPU
+EX_X_R38         = 0x1197   ; in PC1360-CPU
+LDBA_MERGE       = 0x11AB   ; in PC1360-CPU
+LDBA_BASEND      = 0x11B1   ; in PC1360-CPU
+LDX_PROGSTART    = 0x11E5   ; in PC1360-CPU
+LDX_BASSTART     = 0x11EB   ; in PC1360-CPU
+SET_MERGE_BAS    = 0x11F1   ; in PC1360-CPU
+SET_CUR_MERGE    = 0x11FC   ; in PC1360-CPU
+ST_X_2AB4        = 0x1212   ; in PC1360-CPU
+LD_X_2AB4        = 0x1217   ; in PC1360-CPU
+BANKCALL         = 0x1283   ; in PC1360-CPU
+IXL_CARD         = 0x12DB   ; in PC1360-CPU
+IYS_CARD         = 0x131B   ; in PC1360-CPU
+RAMBANK_C0       = 0x13A3   ; in PC1360-CPU
+EX_LINE_ROW      = 0x146C   ; in PC1360-CPU
+SIO_RR_OFF       = 0x1509   ; in PC1360-CPU
+TST_SIO_OPEN     = 0x1517   ; in PC1360-CPU
+SIO_RS_OFF       = 0x154B   ; in PC1360-CPU
+TST_ACK_LO       = 0x1577   ; in PC1360-CPU
+TST_ACK_HI       = 0x1585   ; in PC1360-CPU
+WAIT_3_TICKS     = 0x15AC   ; in PC1360-CPU
+SET_END_FF       = 0x15B9   ; in PC1360-CPU
+BUSY_OFF         = 0x15CE   ; in PC1360-CPU
+BUSY_ON          = 0x15DB   ; in PC1360-CPU
+PORT_L_OFF       = 0x15E8   ; in PC1360-CPU
+RESET_SCR_BLANK  = 0x1745   ; in PC1360-CPU
+RESET_RUN        = 0x1775   ; in PC1360-CPU
+RESET_TRAP_DATA  = 0x17A9   ; in PC1360-CPU
+IS_SJIS_LEAD     = 0x17CD   ; in PC1360-CPU
+IS_2BYTE_CODE    = 0x17E8   ; in PC1360-CPU
+KW_AREAD_DATA    = 0x184E   ; in PC1360-CPU
+IS_STRING        = 0x18A3   ; in PC1360-CPU
+CLR_STACKS       = 0x18CF   ; in PC1360-CPU
+PORTS_RESET      = 0x18F6   ; in PC1360-CPU
+PINS_OFF         = 0x18FB   ; in PC1360-CPU
+TST_PRT_READY    = 0x19EB   ; in PC1360-CPU
+TST_MEM_PROTECT  = 0x19F1   ; in PC1360-CPU
 KEY_FLAGS        = 0x287C
 WAIT_TIME        = 0x287E
 KEY_REPEAT       = 0x2A3C
@@ -282,7 +282,7 @@ FAR_KEY_CLS:
 ;------------------------------------------------------------------------------
 FAR_B5_B0:
 	liq   0x50                    ; 407D  1350       return bank 5, target bank 0
-	jp    X1283                   ; 407F  791283
+	jp    BANKCALL                ; 407F  791283
 
 
 
@@ -330,7 +330,7 @@ FAR_TEXT_DRAW:
 ;------------------------------------------------------------------------------
 FAR_B5_B1:
 	liq   0x51                    ; 4092  1351       return bank 5, target bank 1
-	jp    X1283                   ; 4094  791283
+	jp    BANKCALL                ; 4094  791283
 
 
 
@@ -369,7 +369,7 @@ FAR_SKIP_LINES:
 ;------------------------------------------------------------------------------
 FAR_B5_B2:
 	liq   0x52                    ; 40A3  1352       return bank 5, target bank 2
-	jp    X1283                   ; 40A5  791283
+	jp    BANKCALL                ; 40A5  791283
 
 
 
@@ -398,7 +398,7 @@ FAR_KW_SET_MEM:
 ;------------------------------------------------------------------------------
 FAR_B5_B3:
 	liq   0x53                    ; 40AE  1353       return bank 5, target bank 3
-	jp    X1283                   ; 40B0  791283
+	jp    BANKCALL                ; 40B0  791283
 
 
 
@@ -734,7 +734,7 @@ FAR_IXL_KEEP_P:
 ;------------------------------------------------------------------------------
 FAR_B5_B4:
 	liq   0x54                    ; 4143  1354       return bank 5, target bank 4
-	jp    X1283                   ; 4145  791283
+	jp    BANKCALL                ; 4145  791283
 
 
 
@@ -765,10 +765,10 @@ FDD_SELECT:
 .set_code:
 	lidp  PRT_STATE               ; 4156  10FE70     FE70 := select byte (shift register)
 	std                           ; 4159  52
-	cal   X18FB                   ; 415A  F8FB       BUSY, IO1-DOUT-DIN low, key strobes off
-	cal   X15AC                   ; 415C  F5AC       settle: 3 x 3 ticks of TEST 02
-	cal   X15AC                   ; 415E  F5AC
-	cal   X15AC                   ; 4160  F5AC
+	cal   PINS_OFF                ; 415A  F8FB       BUSY, IO1-DOUT-DIN low, key strobes off
+	cal   WAIT_3_TICKS            ; 415C  F5AC       settle: 3 x 3 ticks of TEST 02
+	cal   WAIT_3_TICKS            ; 415E  F5AC
+	cal   WAIT_3_TICKS            ; 4160  F5AC
 	lip   0x5F                    ; 4162  125F       XOUT := H (5F b4), LCD bit kept
 	anim  0x01                    ; 4164  6001
 	orim  0x10                    ; 4166  6110
@@ -782,7 +782,7 @@ FDD_SELECT:
 	std                           ; 4175  52
 	lia   0x07                    ; 4176  0207       hold: 7 x 3 TEST 02 ticks (40-42 ms)
 .hold_dout:
-	cal   X15AC                   ; 4178  F5AC
+	cal   WAIT_3_TICKS            ; 4178  F5AC
 	deca                          ; 417A  43
 	jrnzm .hold_dout              ; 417B  2904
 
@@ -791,7 +791,7 @@ FDD_SELECT:
 .poll_select:
 	call  ACK_HI_KEEP_A           ; 417F  784371     ACK (IB b4, pin 9) high, twice?
 	jrncp .selected               ; 4182  2A09       yes
-	call  X15AC                   ; 4184  7815AC
+	call  WAIT_3_TICKS            ; 4184  7815AC
 	deca                          ; 4187  43
 	jrnzm .poll_select            ; 4188  290A
 	jrp   .no_device              ; 418A  2C76       no device: ERROR 8, A = 0
@@ -799,7 +799,7 @@ FDD_SELECT:
 	lip   0x5D                    ; 418C  125D       IB latch := 00: all IB lines inputs
 	anim  0x00                    ; 418E  6000
 	outb                          ; 4190  DD
-	cal   X1509                   ; 4191  F509       serial RR low
+	cal   SIO_RR_OFF              ; 4191  F509       serial RR low
 	lia   0x07                    ; 4193  0207       8 bits, counter on the stack
 	push                          ; 4195  34
 
@@ -839,19 +839,19 @@ FDD_SELECT:
 .drop_command:
 	pop                           ; 41C1  5B         drop the command
 .err_8:
-	cal   X10E1                   ; 41C2  F0E1       ERROR 8
+	cal   ERR_8                   ; 41C2  F0E1       ERROR 8
 	lia   0x01                    ; 41C4  0201       A = 1: handshake error
 .release:
 	push                          ; 41C6  34
-	cal   X18F6                   ; 41C7  F8F6       XOUT off, ports reset
-	cal   X15E8                   ; 41C9  F5E8       IO1, IO2, DOUT, DIN := L
+	cal   PORTS_RESET             ; 41C7  F8F6       XOUT off, ports reset
+	cal   PORT_L_OFF              ; 41C9  F5E8       IO1, IO2, DOUT, DIN := L
 	pop                           ; 41CB  5B
 	sc                            ; 41CC  D0
 	rtn                           ; 41CD  37
 
 ; ACK high: BUSY strobe for this bit.
 .busy_hi:
-	cal   X15DB                   ; 41CE  F5DB       BUSY := H (pin 4)
+	cal   BUSY_ON                 ; 41CE  F5DB       BUSY := H (pin 4)
 	lia   0x06                    ; 41D0  0206       time-out: 6 TEST 01 ticks (about 3 s)
 .wait_taken:
 	call  ACK_LO_KEEP_A           ; 41D2  78436C     ACK low: bit taken?
@@ -863,9 +863,9 @@ FDD_SELECT:
 	jrm   .drop_count             ; 41DE  2D1F
 .bit_taken:
 	wait  0x01                    ; 41E0  4E01       7 cycles
-	cal   X15CE                   ; 41E2  F5CE       BUSY := L
+	cal   BUSY_OFF                ; 41E2  F5CE       BUSY := L
 	loop  .next_bit               ; 41E4  2F4F       next bit (LOOP drops the counter)
-	cal   X15E8                   ; 41E6  F5E8       DOUT := L
+	cal   PORT_L_OFF              ; 41E6  F5E8       DOUT := L
 	inb                           ; 41E8  CC         DIN (IB b3, pin 8) high?
 	tsia  0x08                    ; 41E9  6608
 	jrnzm .drop_command           ; 41EB  292B       yes: ERROR 8, A = 1
@@ -886,7 +886,7 @@ FDD_SELECT:
 	jrnzm .poll_answer            ; 41FF  2907
 .no_device:
 	pop                           ; 4201  5B         drop the command
-	cal   X10E1                   ; 4202  F0E1       ERROR 8
+	cal   ERR_8                   ; 4202  F0E1       ERROR 8
 	lidp  0x2CB1                  ; 4204  102CB1     2CB1 b6 := 1: no device
 	orid  0x40                    ; 4207  D540
 	lia   0x00                    ; 4209  0200       A = 0
@@ -941,7 +941,7 @@ FDD_SENDBYTE:
 	call  ACK_LO_KEEP_A           ; 4239  78436C     ACK must be low (twice)
 	jrcp  .timeout                ; 423C  3A4E       no: ERROR 8
 	wait  0x00                    ; 423E  4E00
-	cal   X15DB                   ; 4240  F5DB       BUSY := H
+	cal   BUSY_ON                 ; 4240  F5DB       BUSY := H
 	wait  0x00                    ; 4242  4E00
 	lia   0x14                    ; 4244  0214       time-out: 20 TEST 01 ticks (about 10 s)
 .wait_low_taken:
@@ -954,7 +954,7 @@ FDD_SENDBYTE:
 	jrp   .timeout                ; 4252  2C38
 .send_high:
 	wait  0x00                    ; 4254  4E00
-	cal   X15CE                   ; 4256  F5CE       BUSY := L
+	cal   BUSY_OFF                ; 4256  F5CE       BUSY := L
 	wait  0x00                    ; 4258  4E00
 	lidp  PRT_STATE               ; 425A  10FE70     high nibble
 	ldd                           ; 425D  57
@@ -974,7 +974,7 @@ FDD_SENDBYTE:
 	jrp   .timeout                ; 4275  2C15
 .offer_high:
 	wait  0x00                    ; 4277  4E00
-	cal   X15DB                   ; 4279  F5DB       BUSY := H
+	cal   BUSY_ON                 ; 4279  F5DB       BUSY := H
 	wait  0x00                    ; 427B  4E00
 	lia   0x06                    ; 427D  0206       time-out: 6 TEST 01 ticks (about 3 s)
 .wait_high_taken:
@@ -987,22 +987,22 @@ FDD_SENDBYTE:
 
 ; Error exit: ERROR 8, A = 1; shared tail (A in) at 4291: lines := L, C.
 .timeout:
-	cal   X10E1                   ; 428B  F0E1       ERROR 8
-	cal   X18F6                   ; 428D  F8F6       XOUT off, ports reset
+	cal   ERR_8                   ; 428B  F0E1       ERROR 8
+	cal   PORTS_RESET             ; 428D  F8F6       XOUT off, ports reset
 	lia   0x01                    ; 428F  0201       A = 1: time-out
 .fail:
 	push                          ; 4291  34
-	cal   X15E8                   ; 4292  F5E8       IO1, IO2, DOUT, DIN := L
+	cal   PORT_L_OFF              ; 4292  F5E8       IO1, IO2, DOUT, DIN := L
 	pop                           ; 4294  5B
 	sc                            ; 4295  D0
 	rtn                           ; 4296  37
 .release_lines:
 	wait  0x00                    ; 4297  4E00
-	cal   X15CE                   ; 4299  F5CE       BUSY := L
+	cal   BUSY_OFF                ; 4299  F5CE       BUSY := L
 	wait  0x00                    ; 429B  4E00
 
 ; Wait for ACK = L without time-out; ON/BRK (seen twice) aborts.
-	cal   X15E8                   ; 429D  F5E8       lines := L
+	cal   PORT_L_OFF              ; 429D  F5E8       lines := L
 .poll_done:
 	call  ACK_LO_KEEP_A           ; 429F  78436C     ACK low: byte done?
 	jrncp .sent                   ; 42A2  2A10       yes: sent
@@ -1079,7 +1079,7 @@ FDD_RECV:
 	lip   0x5D                    ; 42CC  125D       IB latch b0-b3 := 0: inputs
 	anim  0xF0                    ; 42CE  60F0
 	outb                          ; 42D0  DD
-	cal   X15CE                   ; 42D1  F5CE       BUSY := L
+	cal   BUSY_OFF                ; 42D1  F5CE       BUSY := L
 	lia   0x14                    ; 42D3  0214       time-out: 20 TEST 01 ticks (about 10 s)
 .wait_low_ready:
 	call  ACK_HI_KEEP_A           ; 42D5  784371     ACK high: nibble ready?
@@ -1092,11 +1092,11 @@ FDD_RECV:
 ; Error exit: ERROR 8 (A kept), BUSY := L, C. 42E5: the same without the error code (BREAK).
 .error_8:
 	push                          ; 42E1  34
-	cal   X10E1                   ; 42E2  F0E1       ERROR 8
+	cal   ERR_8                   ; 42E2  F0E1       ERROR 8
 	pop                           ; 42E4  5B
 .fail:
 	push                          ; 42E5  34
-	cal   X15CE                   ; 42E6  F5CE       BUSY := L
+	cal   BUSY_OFF                ; 42E6  F5CE       BUSY := L
 	pop                           ; 42E8  5B
 	sc                            ; 42E9  D0
 	rtn                           ; 42EA  37
@@ -1105,7 +1105,7 @@ FDD_RECV:
 	ania  0x0F                    ; 42EC  640F
 	lp    0x1F                    ; 42EE  9F         (1F) := low nibble
 	exam                          ; 42EF  DB
-	cal   X15DB                   ; 42F0  F5DB       BUSY := H: nibble taken
+	cal   BUSY_ON                 ; 42F0  F5DB       BUSY := H: nibble taken
 	lia   0x05                    ; 42F2  0205       time-out: 5 TEST 01 ticks (about 2.5 s)
 .wait_low_end:
 	call  ACK_LO_KEEP_A           ; 42F4  78436C     ACK low?
@@ -1116,7 +1116,7 @@ FDD_RECV:
 	jrnzm .wait_low_end           ; 42FE  290B
 	jrm   .error_8                ; 4300  2D20
 .ask_high:
-	cal   X15CE                   ; 4302  F5CE       BUSY := L: ready for the high nibble
+	cal   BUSY_OFF                ; 4302  F5CE       BUSY := L: ready for the high nibble
 	lia   0x05                    ; 4304  0205       time-out: 5 TEST 01 ticks (about 2.5 s)
 .wait_high_ready:
 	call  ACK_HI_KEEP_A           ; 4306  784371     ACK high: nibble ready?
@@ -1143,7 +1143,7 @@ FDD_RECV:
 .add_sum:
 	adm                           ; 4329  44         (2F) += byte
 .ack_byte:
-	cal   X15DB                   ; 432A  F5DB       BUSY := H: byte taken
+	cal   BUSY_ON                 ; 432A  F5DB       BUSY := H: byte taken
 	lia   0x05                    ; 432C  0205       time-out: 5 TEST 01 ticks (about 2.5 s)
 .wait_high_end:
 	call  ACK_LO_KEEP_A           ; 432E  78436C     ACK low?
@@ -1178,7 +1178,7 @@ FDD_RECV:
 	jrnzp .break                  ; 435F  2807
 .done:
 	push                          ; 4361  34
-	cal   X15CE                   ; 4362  F5CE       BUSY := L
+	cal   BUSY_OFF                ; 4362  F5CE       BUSY := L
 	pop                           ; 4364  5B
 	rc                            ; 4365  D1         NC, A = byte
 	rtn                           ; 4366  37
@@ -1199,7 +1199,7 @@ FDD_RECV:
 ;------------------------------------------------------------------------------
 ACK_LO_KEEP_A:
 	push                          ; 436C  34
-	cal   X1577                   ; 436D  F577       ACK low, read twice?
+	cal   TST_ACK_LO              ; 436D  F577       ACK low, read twice?
 	pop                           ; 436F  5B
 	rtn                           ; 4370  37
 
@@ -1214,7 +1214,7 @@ ACK_LO_KEEP_A:
 ;------------------------------------------------------------------------------
 ACK_HI_KEEP_A:
 	push                          ; 4371  34
-	cal   X1585                   ; 4372  F585       ACK high, read twice?
+	cal   TST_ACK_HI              ; 4372  F585       ACK high, read twice?
 	pop                           ; 4374  5B
 	rtn                           ; 4375  37
 
@@ -1242,7 +1242,7 @@ FDD_ENDFRAME:
 	rtn                           ; 4387  37
 .drive_error:
 	push                          ; 4388  34
-	cal   X10C0                   ; 4389  F0C0       ERROR 1, A kept
+	cal   ERR_1                   ; 4389  F0C0       ERROR 1, A kept
 	pop                           ; 438B  5B
 .ret_c:
 	sc                            ; 438C  D0
@@ -1321,7 +1321,7 @@ K_PRINTN_DSK:
 	sbia  0x30                    ; 43B1  7530       "2".."7" -> 2..7
 	lidp  0x2CB2                  ; 43B3  102CB2     2CB2 := file number
 	std                           ; 43B6  52
-	cal   X12DB                   ; 43B7  F2DB       "," must follow
+	cal   IXL_CARD                ; 43B7  F2DB       "," must follow
 	cpia  0x2C                    ; 43B9  672C
 	jrnzp .syntax_error           ; 43BB  2842       no: ERROR 1
 
@@ -1333,7 +1333,7 @@ K_PRINTN_DSK:
 	std                           ; 43C2  52
 	lidp  0x2CB1                  ; 43C3  102CB1     2CB1 b0-b2 := 0
 	anid  0xF8                    ; 43C6  D4F8
-	cal   X116C                   ; 43C8  F16C       SAVE_X: item start - 1
+	cal   SAVE_X                  ; 43C8  F16C       SAVE_X: item start - 1
 	lp    0x33                    ; 43CA  B3         (33) b6 := 0
 	anim  0xBF                    ; 43CB  60BF
 	call  FAR_PARSE_VARNAME       ; 43CD  78404D
@@ -1343,28 +1343,28 @@ K_PRINTN_DSK:
 	jrzp  .eval_item              ; 43D5  382F       two-letter variable: expression
 	tsim  0x90                    ; 43D7  6290       A-Z or A(n): expression
 	jrnzp .eval_item              ; 43D9  282B       single letter or A(n): expression
-	cal   X12DB                   ; 43DB  F2DB       next character "*"?
+	cal   IXL_CARD                ; 43DB  F2DB       next character "*"?
 	cpia  0x2A                    ; 43DD  672A
 	jrnzp .eval_item              ; 43DF  2825       no: an element, expression
-	cal   X12DB                   ; 43E1  F2DB       next character
+	cal   IXL_CARD                ; 43E1  F2DB       next character
 	cpia  0x29                    ; 43E3  6729       ")" must follow "*"
 	jrnzp .syntax_error           ; 43E5  2818       no: ERROR 1
-	cal   X116C                   ; 43E7  F16C       SAVE_X
+	cal   SAVE_X                  ; 43E7  F16C       SAVE_X
 	call  FAR_FIND_VAR            ; 43E9  784061
 	jrncp .print_array            ; 43EC  2A4C       found: print the whole array
-	cal   X1179                   ; 43EE  F179       REST_X
-	cal   X10C8                   ; 43F0  F0C8       array not found: ERROR 3
+	cal   REST_X                  ; 43EE  F179       REST_X
+	cal   ERR_3                   ; 43F0  F0C8       array not found: ERROR 3
 
 ; Error exits: C. 43F4 ERROR 1, 43F8 ERROR 6 (string over 255 bytes); 43FE moves X back onto a CR first.
 .ret_c:
 	sc                            ; 43F2  D0         error code is in (34)
 	rtn                           ; 43F3  37
 .error_1:
-	cal   X10C0                   ; 43F4  F0C0       ERROR 1
+	cal   ERR_1                   ; 43F4  F0C0       ERROR 1
 	jrm   .ret_c                  ; 43F6  2D05
 .error_6:
-	cal   X1179                   ; 43F8  F179       REST_X
-	cal   X10D7                   ; 43FA  F0D7       ERROR 6
+	cal   REST_X                  ; 43F8  F179       REST_X
+	cal   ERR_6                   ; 43FA  F0D7       ERROR 6
 	jrm   .ret_c                  ; 43FC  2D0B
 .syntax_error:
 	cpia  0x0D                    ; 43FE  670D       end of line?
@@ -1374,7 +1374,7 @@ K_PRINTN_DSK:
 
 ; The item is an expression: evaluate it, note the separator.
 .eval_item:
-	cal   X1179                   ; 4405  F179       REST_X: back to the item start
+	cal   REST_X                  ; 4405  F179       REST_X: back to the item start
 	call  FAR_EVAL_EXPR           ; 4407  78406D
 	jrcm  .ret_c                  ; 440A  3B19       error: C
 	call  STMT_END_X_B5           ; 440C  785F57     end of the statement? (5F57; else A = char)
@@ -1391,10 +1391,10 @@ K_PRINTN_DSK:
 .back_to_sep:
 	dx                            ; 4422  05         X back before the separator
 .item_value:
-	cal   X116C                   ; 4423  F16C       SAVE_X: separator - 1
+	cal   SAVE_X                  ; 4423  F16C       SAVE_X: separator - 1
 	lidp  0x2CB1                  ; 4425  102CB1     2CB1 b0 := 0: a single item
 	anid  0xFE                    ; 4428  D4FE
-	cal   X18A3                   ; 442A  F8A3       IS_STRING: (14) = D0?
+	cal   IS_STRING               ; 442A  F8A3       IS_STRING: (14) = D0?
 	jrcp  .format_number          ; 442C  3A4F       number: format it
 	lp    0x17                    ; 442E  97         string: K := length (17)
 	ldm                           ; 442F  59
@@ -1409,9 +1409,9 @@ K_PRINTN_DSK:
 ; A(*): X -> the second name byte of the entry. The data length (high byte first), two dimension
 ; bytes and the element size come first.
 .print_array:
-	cal   X12DB                   ; 4439  F2DB       B := length high, A := length low
+	cal   IXL_CARD                ; 4439  F2DB       B := length high, A := length low
 	exab                          ; 443B  DA
-	cal   X12DB                   ; 443C  F2DB
+	cal   IXL_CARD                ; 443C  F2DB
 	lp    0x28                    ; 443E  A8         (28-29) := X + length: last byte
 	liq   0x04                    ; 443F  1304
 	mvb                           ; 4441  0A
@@ -1419,7 +1419,7 @@ K_PRINTN_DSK:
 	adb                           ; 4443  14
 	ix                            ; 4444  04         skip the two dim bytes
 	ix                            ; 4445  04
-	cal   X12DB                   ; 4446  F2DB       (2A) := element size
+	cal   IXL_CARD                ; 4446  F2DB       (2A) := element size
 	lp    0x2A                    ; 4448  AA
 	exam                          ; 4449  DB
 	lidp  0x2CB1                  ; 444A  102CB1     2CB1 b0 := 1: array mode
@@ -1624,8 +1624,8 @@ K_PRINTN_DSK:
 
 ; After the item: "," or ";" continues the list. Else the statement
 ; must end, and a frame with CR LF ends the line (not after A(*)).
-	cal   X1179                   ; 4568  F179       REST_X: separator - 1
-	cal   X12DB                   ; 456A  F2DB       character after the item
+	cal   REST_X                  ; 4568  F179       REST_X: separator - 1
+	cal   IXL_CARD                ; 456A  F2DB       character after the item
 	cpia  0x2C                    ; 456C  672C       ","?
 	jrzp  .after_separator        ; 456E  3847
 	cpia  0x3B                    ; 4570  673B       ";"?
@@ -1635,7 +1635,7 @@ K_PRINTN_DSK:
 	lidp  0x2CB1                  ; 457A  102CB1     A(*) printed?
 	tsid  0x01                    ; 457D  D601
 	jrnzp .ret_nc                 ; 457F  2834       yes: its CR LFs are already sent
-	cal   X116C                   ; 4581  F16C       SAVE_X
+	cal   SAVE_X                  ; 4581  F16C       SAVE_X
 
 ; Line end: frame 41 / 15, file number, checksum, status; then
 ; the data frame 0D 0A 00, checksum, status.
@@ -1659,7 +1659,7 @@ K_PRINTN_DSK:
 	jrcp  .fdd_error              ; 45AB  3A13
 	call  FDD_ENDFRAME            ; 45AD  784376     checksum, status
 	jrcp  .fdd_error              ; 45B0  3A0E
-	cal   X1179                   ; 45B2  F179       REST_X
+	cal   REST_X                  ; 45B2  F179       REST_X
 .ret_nc:
 	rc                            ; 45B4  D1         done: NC
 	rtn                           ; 45B5  37
@@ -1673,7 +1673,7 @@ K_PRINTN_DSK:
 
 ; Drive error exit: BREAK ((35) b5) returns NC, other errors C.
 .fdd_error:
-	cal   X1179                   ; 45BF  F179       REST_X
+	cal   REST_X                  ; 45BF  F179       REST_X
 	call  FAR_TST_BRK             ; 45C1  78412B     ON/BRK ((35) b5)?
 	jrnzm .ret_nc                 ; 45C4  2911       yes: NC
 	jp    .ret_c                  ; 45C6  7943F2     no: C, error code from the FDD layer
@@ -1915,7 +1915,7 @@ K_INPUTN_DSK:
 	sbia  0x30                    ; 46BF  7530       2CB2 := file number 2..7
 	lidp  0x2CB2                  ; 46C1  102CB2
 	std                           ; 46C4  52
-	cal   X12DB                   ; 46C5  F2DB       ',' must follow #n
+	cal   IXL_CARD                ; 46C5  F2DB       ',' must follow #n
 	cpia  0x2C                    ; 46C7  672C
 	jpnz  .error_1                ; 46C9  7C4815     no: ERROR 1
 
@@ -1990,7 +1990,7 @@ K_INPUTN_DSK:
 
 ; Drive error: BREAK ((35) b5) returns NC, other errors C.
 .fdd_error:
-	cal   X1179                   ; 4733  F179       X := text pointer
+	cal   REST_X                  ; 4733  F179       X := text pointer
 	call  FAR_TST_BRK             ; 4735  78412B     BRK pressed?
 	jrnzp .ret_nc                 ; 4738  28E0       yes: NC
 	jrp   .ret_c                  ; 473A  2CDC       no: C
@@ -2053,7 +2053,7 @@ K_INPUTN_DSK:
 	tsim  0x90                    ; 4782  6290
 	jrzp  .string_text            ; 4784  3807
 	lia   0xF5                    ; 4786  02F5       yes: F5 marker, then 7 characters
-	cal   X131B                   ; 4788  F31B
+	cal   IYS_CARD                ; 4788  F31B
 	lp    0x33                    ; 478A  B3
 	deck                          ; 478B  49
 .string_text:
@@ -2062,14 +2062,14 @@ K_INPUTN_DSK:
 	ixl                           ; 478F  24         copy up to the 00
 	cpia  0x00                    ; 4790  6700
 	jrzp  .pad_string             ; 4792  3808
-	cal   X131B                   ; 4794  F31B
+	cal   IYS_CARD                ; 4794  F31B
 	deck                          ; 4796  49         or K bytes
 	jrnzm .copy_char              ; 4797  2909
 	jrp   .check_prefix           ; 4799  2C08
 .pad_string:
 	lia   0x00                    ; 479B  0200       pad with 00 to K bytes
 .pad_byte:
-	cal   X131B                   ; 479D  F31B
+	cal   IYS_CARD                ; 479D  F31B
 	deck                          ; 479F  49
 	jrnzm .pad_byte               ; 47A0  2904
 
@@ -2083,8 +2083,8 @@ K_INPUTN_DSK:
 	lp    0x08                    ; 47A8  88
 	exam                          ; 47A9  DB
 .check_codes:
-	cal   X12DB                   ; 47AA  F2DB
-	cal   X17E8                   ; 47AC  F7E8       first byte of a 2-byte code?
+	cal   IXL_CARD                ; 47AA  F2DB
+	cal   IS_2BYTE_CODE           ; 47AC  F7E8       first byte of a 2-byte code?
 	jrcp  .prefix                 ; 47AE  3A06       yes
 	deck                          ; 47B0  49
 	jrnzm .check_codes            ; 47B1  2908
@@ -2092,7 +2092,7 @@ K_INPUTN_DSK:
 .prefix:
 	deck                          ; 47B5  49         prefix in the last byte?
 	jrzp  .cut_prefix             ; 47B6  3808
-	cal   X12DB                   ; 47B8  F2DB       no: skip the second byte
+	cal   IXL_CARD                ; 47B8  F2DB       no: skip the second byte
 	deck                          ; 47BA  49
 	jrnzm .check_codes            ; 47BB  2912
 	jrp   .next_element           ; 47BD  2C0E
@@ -2102,7 +2102,7 @@ K_INPUTN_DSK:
 	liq   0x06                    ; 47C2  1306
 	exb                           ; 47C4  0B
 	dy                            ; 47C5  07
-	cal   X131B                   ; 47C6  F31B
+	cal   IYS_CARD                ; 47C6  F31B
 	lp    0x04                    ; 47C8  84
 	liq   0x06                    ; 47C9  1306
 	exb                           ; 47CB  0B
@@ -2149,14 +2149,14 @@ K_INPUTN_DSK:
 
 ; After the variable: "," continues, else the statement must end.
 .next_or_end:
-	cal   X1179                   ; 4807  F179       X := text pointer
-	cal   X12DB                   ; 4809  F2DB
+	cal   REST_X                  ; 4807  F179       X := text pointer
+	cal   IXL_CARD                ; 4809  F2DB
 	cpia  0x2C                    ; 480B  672C       ","?
 	jpz   .next_var               ; 480D  7E46CC     yes: next variable
 	call  STMT_END_A_B5           ; 4810  785F59     end of the statement (CR or ':')?
 	jrncp .ret_nc                 ; 4813  2A05       yes: done, NC
 .error_1:
-	cal   X10C0                   ; 4815  F0C0       ERROR 1
+	cal   ERR_1                   ; 4815  F0C0       ERROR 1
 .ret_c:
 	sc                            ; 4817  D0         error: C
 	rtn                           ; 4818  37
@@ -2178,9 +2178,9 @@ K_INPUTN_DSK:
 
 ; X -> second name byte: (28-29) := last byte, (2A) := element size, (2B-2C) := first element - 1.
 .array_bounds:
-	cal   X12DB                   ; 482B  F2DB       length (high byte first) -> BA
+	cal   IXL_CARD                ; 482B  F2DB       length (high byte first) -> BA
 	exab                          ; 482D  DA
-	cal   X12DB                   ; 482E  F2DB
+	cal   IXL_CARD                ; 482E  F2DB
 	lp    0x28                    ; 4830  A8         (28-29) := X + length
 	liq   0x04                    ; 4831  1304
 	mvb                           ; 4833  0A
@@ -2188,7 +2188,7 @@ K_INPUTN_DSK:
 	adb                           ; 4835  14
 	ix                            ; 4836  04         skip the two dim bytes
 	ix                            ; 4837  04
-	cal   X12DB                   ; 4838  F2DB       element size
+	cal   IXL_CARD                ; 4838  F2DB       element size
 	lp    0x2A                    ; 483A  AA         (2A) := element size
 	exam                          ; 483B  DB
 	lp    0x2B                    ; 483C  AB         (2B-2C) := X
@@ -2216,10 +2216,10 @@ K_INPUTN_DSK:
 
 ; DIM array after '(': "*)" is the whole array, else an element.
 .dim_array:
-	cal   X12DB                   ; 4869  F2DB       '*'?
+	cal   IXL_CARD                ; 4869  F2DB       '*'?
 	cpia  0x2A                    ; 486B  672A
 	jrnzp .element                ; 486D  280E
-	cal   X12DB                   ; 486F  F2DB
+	cal   IXL_CARD                ; 486F  F2DB
 	cpia  0x29                    ; 4871  6729       ")" must follow
 	jrnzm .error_1                ; 4873  295F
 	lidp  0x2CB1                  ; 4875  102CB1     2CB1 b1 := 1: whole array
@@ -2254,7 +2254,7 @@ K_INPUTN_DSK:
 	cpia  0x40                    ; 489B  6740
 	jrnzp .pop_ret_c              ; 489D  282B
 	dx                            ; 489F  05
-	cal   X12DB                   ; 48A0  F2DB       stopped at ')'?
+	cal   IXL_CARD                ; 48A0  F2DB       stopped at ')'?
 	cpia  0x29                    ; 48A2  6729
 	jrnzp .pop_error_1            ; 48A4  2821       no: ERROR 1
 	dx                            ; 48A6  05
@@ -2265,7 +2265,7 @@ K_INPUTN_DSK:
 	mvdm                          ; 48AF  53
 	lidp  0xFE7D                  ; 48B0  10FE7D     the same for the case of two indexes
 	mvdm                          ; 48B3  53
-	cal   X12DB                   ; 48B4  F2DB       ',': a second index follows
+	cal   IXL_CARD                ; 48B4  F2DB       ',': a second index follows
 	cpia  0x2C                    ; 48B6  672C
 	jrzp  .second_index           ; 48B8  3813
 	cpia  0x29                    ; 48BA  6729       ")"?
@@ -2295,7 +2295,7 @@ K_INPUTN_DSK:
 	cpia  0x40                    ; 48E2  6740
 	jrnzm .pop_ret_c              ; 48E4  291C
 	dx                            ; 48E6  05
-	cal   X12DB                   ; 48E7  F2DB       stopped at ')'?
+	cal   IXL_CARD                ; 48E7  F2DB       stopped at ')'?
 	cpia  0x29                    ; 48E9  6729
 	jrnzm .pop_error_1            ; 48EB  2926
 	dx                            ; 48ED  05
@@ -2305,8 +2305,8 @@ K_INPUTN_DSK:
 	mvdm                          ; 48F6  53
 	ix                            ; 48F7  04         X onto the ")" (as with one index)
 .element_addr:
-	cal   X116C                   ; 48F8  F16C       2AB0 := text pointer
-	cal   X1197                   ; 48FA  F197       text pointer -> (38-39)
+	cal   SAVE_X                  ; 48F8  F16C       2AB0 := text pointer
+	cal   EX_X_R38                ; 48FA  F197       text pointer -> (38-39)
 	pop                           ; 48FC  5B         (33) back
 	lp    0x33                    ; 48FD  B3
 	exam                          ; 48FE  DB
@@ -2314,7 +2314,7 @@ K_INPUTN_DSK:
 	lidp  0xFE7E                  ; 4900  10FE7E
 	mvbd                          ; 4903  1A
 	call  FAR_ARRAY_ELEM          ; 4904  784059     Y := address - 1, A := element size
-	cal   X1197                   ; 4907  F197       X := text pointer
+	cal   EX_X_R38                ; 4907  F197       X := text pointer
 	jrcm  .ret_c                  ; 4909  3BF3
 	lp    0x2A                    ; 490B  AA         (2A) := element size
 	exam                          ; 490C  DB
@@ -2362,21 +2362,21 @@ FDD_NEWVAR:
 	liq   0x06                    ; 4938  1306
 	mvb                           ; 493A  0A
 	lia   0x00                    ; 493B  0200       length high byte
-	cal   X131B                   ; 493D  F31B
+	cal   IYS_CARD                ; 493D  F31B
 	lp    0x33                    ; 493F  B3         string?
 	tsim  0x04                    ; 4940  6204
 	jrzp  .number_length          ; 4942  3837
 	lia   0x13                    ; 4944  0213       length 19 (3 + 16)
 .length_low:
-	cal   X131B                   ; 4946  F31B       length low byte
+	cal   IYS_CARD                ; 4946  F31B       length low byte
 	lia   0x00                    ; 4948  0200       dims 00 00
-	cal   X131B                   ; 494A  F31B
-	cal   X131B                   ; 494C  F31B
+	cal   IYS_CARD                ; 494A  F31B
+	cal   IYS_CARD                ; 494C  F31B
 	lp    0x33                    ; 494E  B3         string?
 	tsim  0x04                    ; 494F  6204
 	jrzp  .number_data            ; 4951  382C
 	lia   0x10                    ; 4953  0210       element size 16
-	cal   X131B                   ; 4955  F31B
+	cal   IYS_CARD                ; 4955  F31B
 	lii   0x0F                    ; 4957  000F       16 bytes 00
 .clear_data:
 	push                          ; 4959  34         no use: only balanced by the POP
@@ -2388,7 +2388,7 @@ FDD_NEWVAR:
 	mvbd                          ; 4963  1A
 .clear_byte:
 	lia   0x00                    ; 4964  0200
-	cal   X131B                   ; 4966  F31B
+	cal   IYS_CARD                ; 4966  F31B
 	deci                          ; 4968  41
 	jrncm .clear_byte             ; 4969  2B06
 	lidp  0x2CAE                  ; 496B  102CAE     Y := size byte
@@ -2398,7 +2398,7 @@ FDD_NEWVAR:
 	rc                            ; 4971  D1
 	rtn                           ; 4972  37
 .error_6:
-	cal   X10D7                   ; 4973  F0D7       ERROR 6
+	cal   ERR_6                   ; 4973  F0D7       ERROR 6
 	rtn                           ; 4975  37
 .number:
 	lia   0x0F                    ; 4976  020F       number: 15 bytes
@@ -2408,7 +2408,7 @@ FDD_NEWVAR:
 	jrm   .length_low             ; 497C  2D37
 .number_data:
 	lia   0x08                    ; 497E  0208       element size 8
-	cal   X131B                   ; 4980  F31B
+	cal   IYS_CARD                ; 4980  F31B
 	lii   0x07                    ; 4982  0007       8 bytes 00
 	jrm   .clear_data             ; 4984  2D2C
 
@@ -2459,7 +2459,7 @@ FDD_GETITEM:
 	lp    0x06                    ; 49B5  86
 	cpim  0xFF                    ; 49B6  63FF       room left?
 	jrnzm .next_byte              ; 49B8  290E
-	cal   X10D7                   ; 49BA  F0D7       ERROR 6: item too long
+	cal   ERR_6                   ; 49BA  F0D7       ERROR 6: item too long
 .ret_c:
 	sc                            ; 49BC  D0
 	rtn                           ; 49BD  37
@@ -2488,7 +2488,7 @@ FDD_GETITEM:
 ; Modified registers: C, (34) = 1; A, P
 ;------------------------------------------------------------------------------
 DSK_ERR_1:
-	cal   X10C0                   ; 49D5  F0C0
+	cal   ERR_1                   ; 49D5  F0C0
 	rtn                           ; 49D7  37
 
 
@@ -2507,9 +2507,9 @@ DSK_ERR_1:
 ;                     string too long), else those of DSK_LOADFILE
 ;------------------------------------------------------------------------------
 KW_LOAD:
-	cal   X19F1                   ; 49D8  F9F1       memory protected (FFD6 b0)?
+	cal   TST_MEM_PROTECT         ; 49D8  F9F1       memory protected (FFD6 b0)?
 	jpnz  DSK_LDDONE.ret_nc       ; 49DA  7C4C87     yes: NC, B0:5ECC makes it ERROR 1
-	cal   X12DB                   ; 49DD  F2DB
+	cal   IXL_CARD                ; 49DD  F2DB
 	cpia  0x4D                    ; 49DF  674D       LOAD M?
 	jpz   K_LOADM_DSK             ; 49E1  7E503F     yes: machine code
 	lp    0x36                    ; 49E4  B6
@@ -2538,15 +2538,15 @@ KW_LOAD:
 	jpc   DSK_LOADFILE.error_1    ; 4A10  7F4BA4     yes: ERROR 1
 	lidp  0x2CB0                  ; 4A13  102CB0     2CB0 b7 := 0: no ,R
 	anid  0x7F                    ; 4A16  D47F
-	cal   X12DB                   ; 4A18  F2DB
+	cal   IXL_CARD                ; 4A18  F2DB
 	cpia  0x0D                    ; 4A1A  670D       end of the line?
 	jrzp  .clear_flags            ; 4A1C  3819
 	cpia  0x2C                    ; 4A1E  672C       ',' else ERROR 1
 	jpnz  DSK_LOADFILE.error_1    ; 4A20  7C4BA4
-	cal   X12DB                   ; 4A23  F2DB
+	cal   IXL_CARD                ; 4A23  F2DB
 	cpia  0x52                    ; 4A25  6752       R?
 	jpnz  DSK_LOADFILE.syntax_error ; 4A27  7C4B9F     no: ERROR 1
-	cal   X12DB                   ; 4A2A  F2DB
+	cal   IXL_CARD                ; 4A2A  F2DB
 	cpia  0x0D                    ; 4A2C  670D       then CR, else ERROR 1
 	jpnz  DSK_LOADFILE.error_1    ; 4A2E  7C4BA4
 	lidp  0x2CB0                  ; 4A31  102CB0     2CB0 b7 := 1: ,R (run)
@@ -2583,9 +2583,9 @@ DSK_LOADFILE:
 	lidp  0x2CB1                  ; 4A3B  102CB1
 	tsid  0x04                    ; 4A3E  D604       CHAIN (2CB1 b2)?
 	jrnzp .open                   ; 4A40  2807       yes: keep the flags and variables
-	cal   X116C                   ; 4A42  F16C       text pointer -> 2AB0
-	cal   X1775                   ; 4A44  F775       flags, USING, trap, DATA pointer reset
-	cal   X1179                   ; 4A46  F179       X := text pointer
+	cal   SAVE_X                  ; 4A42  F16C       text pointer -> 2AB0
+	cal   RESET_RUN               ; 4A44  F775       flags, USING, trap, DATA pointer reset
+	cal   REST_X                  ; 4A46  F179       X := text pointer
 
 ; Frame 0E, open for reading. Sent: 0E, 14 name bytes, sum. Received:
 ; status, type, size (3 bytes, low first), sum.
@@ -2664,7 +2664,7 @@ DSK_LOADFILE:
 	orid  0x01                    ; 4AD4  D501       2CB1 b0 := 1: first line pending
 	push                          ; 4AD6  34
 	call  LDY_FB00_DEC            ; 4AD7  7860D0     Y := FB00 - 1
-	cal   X116C                   ; 4ADA  F16C       2AB0 := text pointer
+	cal   SAVE_X                  ; 4ADA  F16C       2AB0 := text pointer
 	pop                           ; 4ADC  5B
 	lidp  0x2CB1                  ; 4ADD  102CB1
 	tsid  0x04                    ; 4AE0  D604       CHAIN?
@@ -2704,7 +2704,7 @@ DSK_LOADFILE:
 	lp    0x06                    ; 4B1B  86
 	cpim  0xFF                    ; 4B1C  63FF       FBFF reached?
 	jrnzm .next_char              ; 4B1E  2916
-	cal   X10D7                   ; 4B20  F0D7       line too long: ERROR 6
+	cal   ERR_6                   ; 4B20  F0D7       line too long: ERROR 6
 
 ; Error in an ASCII file: LOAD keeps the lines appended so far.
 .text_error:
@@ -2721,7 +2721,7 @@ DSK_LOADFILE:
 	call  FDD_RECVSTAT            ; 4B35  7842C5     status
 	jrcm  .text_error             ; 4B38  3B17
 	call  BLANK_FB00              ; 4B3A  78638E     FB00-FB17 := spaces
-	cal   X1179                   ; 4B3D  F179       X := text pointer
+	cal   REST_X                  ; 4B3D  F179       X := text pointer
 	jp    .loaded                 ; 4B3F  794C76     finish
 
 ; CR: the line is tokenized and appended to the program.
@@ -2741,7 +2741,7 @@ DSK_LOADFILE:
 	call  EMPTY_PROG              ; 4B5D  786187     empty program, BAS_END := start + 1
 	dy                            ; 4B60  07         Y := start
 	lia   0xFF                    ; 4B61  02FF
-	cal   X131B                   ; 4B63  F31B       end mark at start + 1
+	cal   IYS_CARD                ; 4B63  F31B       end mark at start + 1
 	call  MERGE_RESET             ; 4B65  786166     one block: FFE8 b7 := 0, FFDB = FEF0 = start
 .append_line:
 	call  FAR_SIO_ADDLINE         ; 4B68  784133     append FB00 behind the program
@@ -2783,14 +2783,14 @@ DSK_LOADFILE:
 	jrnzp .error_1                ; 4BA1  2802
 	dx                            ; 4BA3  05         yes: error position on it
 .error_1:
-	cal   X10C0                   ; 4BA4  F0C0       ERROR 1
+	cal   ERR_1                   ; 4BA4  F0C0       ERROR 1
 .fail:
 	lidp  0x2CB0                  ; 4BA6  102CB0     2CB0 b7 := 0: no run
 	anid  0x7F                    ; 4BA9  D47F
 	sc                            ; 4BAB  D0
 	rtn                           ; 4BAC  37
 .error_9:
-	cal   X10E6                   ; 4BAD  F0E6       ERROR 9: not a program file
+	cal   ERR_9                   ; 4BAD  F0E6       ERROR 9: not a program file
 	jrm   .fail                   ; 4BAF  2D0A
 
 ; Binary program: the size must cover the 16-byte header and a byte.
@@ -2816,7 +2816,7 @@ DSK_LOADFILE:
 	lp    0x21                    ; 4BCF  A1
 	cpim  0x00                    ; 4BD0  6300       size 64 KB or more?
 	jrnzp DSK_LDDONE.error_6      ; 4BD2  28B8       yes: ERROR 6
-	cal   X116C                   ; 4BD4  F16C       2AB0 := text pointer
+	cal   SAVE_X                  ; 4BD4  F16C       2AB0 := text pointer
 	lp    0x08                    ; 4BD6  88         KL := size - 17: data bytes - 1
 	lia   0x11                    ; 4BD7  0211
 	lib   0x00                    ; 4BD9  0300
@@ -2862,7 +2862,7 @@ DSK_LOADFILE:
 .next_data:
 	call  FDD_RECVBYTE            ; 4C1E  7842B5     data byte
 	jrcp  .undo                   ; 4C21  3A11
-	cal   X131B                   ; 4C23  F31B       store it at ++Y
+	cal   IYS_CARD                ; 4C23  F31B       store it at ++Y
 	deck                          ; 4C25  49         KL - 1: last byte done?
 	jrncp .count_block            ; 4C26  2A04
 	decl                          ; 4C28  C9
@@ -2881,8 +2881,8 @@ DSK_LOADFILE:
 	jrnzp .restore_end            ; 4C38  2815       yes: back to the old end
 	call  EMPTY_PROG              ; 4C3A  786187     empty program
 .set_end:
-	call  X15B9                   ; 4C3D  7815B9     end mark FF at BAS_END
-	cal   X1179                   ; 4C40  F179       X := text pointer
+	call  SET_END_FF              ; 4C3D  7815B9     end mark FF at BAS_END
+	cal   REST_X                  ; 4C40  F179       X := text pointer
 .fdd_error:
 	lidp  0x2CB0                  ; 4C42  102CB0     2CB0 b7 := 0: no run
 	anid  0x7F                    ; 4C45  D47F
@@ -2912,7 +2912,7 @@ DSK_LOADFILE:
 	call  FDD_RECVSTAT            ; 4C6C  7842C5     status
 	jrcm  .undo                   ; 4C6F  3B3D
 	call  SET_BASEND_KEEPX        ; 4C71  786153     BAS_END := Y, the last byte (FF)
-	cal   X1179                   ; 4C74  F179       X := text pointer
+	cal   REST_X                  ; 4C74  F179       X := text pointer
 .loaded:
 	call  SET_FILE_PASS           ; 4C76  7851D6     password, if type 22/23
 
@@ -2944,9 +2944,9 @@ DSK_LDDONE:
 	rc                            ; 4C87  D1         NC: done (2CB0 b7 = ,R)
 	rtn                           ; 4C88  37
 .no_room:
-	cal   X1179                   ; 4C89  F179       X := text pointer
+	cal   REST_X                  ; 4C89  F179       X := text pointer
 .error_6:
-	cal   X10D7                   ; 4C8B  F0D7       ERROR 6
+	cal   ERR_6                   ; 4C8B  F0D7       ERROR 6
 	jrm   DSK_LOADFILE.fail       ; 4C8D  2DE8
 
 ; MERGE of a binary program: its first byte FF goes onto the end mark of the old one.
@@ -2958,7 +2958,7 @@ DSK_LDDONE:
 	dy                            ; 4C9A  07
 	jrm   DSK_LOADFILE.load_binary ; 4C9B  2DA8
 .not_a_program:
-	cal   X10E6                   ; 4C9D  F0E6       ERROR 9
+	cal   ERR_9                   ; 4C9D  F0E6       ERROR 9
 	jp    DSK_LOADFILE.fail       ; 4C9F  794BA6
 
 ; CHAIN: run from the line kept in FCD0-FCD7 (number, label, or (14) = FF: none), as the tape CHAIN
@@ -2971,18 +2971,18 @@ DSK_LDDONE:
 	lp    0x10                    ; 4CA5  90
 	lii   0x07                    ; 4CA6  0007
 	mvwd                          ; 4CA8  18
-	cal   X18CF                   ; 4CA9  F8CF       FOR and GOSUB stacks empty
+	cal   CLR_STACKS              ; 4CA9  F8CF       FOR and GOSUB stacks empty
 	lidp  PRT_EQ_LPRT             ; 4CAB  10FFE8
 	orid  0x02                    ; 4CAE  D502       FFE8 b1 := 1 *** tape sets FFE9 b1 (5F9A)
-	cal   X17A9                   ; 4CB0  F7A9       no error trap, DATA pointer to line 1
+	cal   RESET_TRAP_DATA         ; 4CB0  F7A9       no error trap, DATA pointer to line 1
 	lp    0x14                    ; 4CB2  94
 	cpim  0xFF                    ; 4CB3  63FF       no line given ((14) = FF)?
 	jrzp  .run_first_line         ; 4CB5  3839       yes: from the first line
-	cal   X18A3                   ; 4CB7  F8A3       a number?
+	cal   IS_STRING               ; 4CB7  F8A3       a number?
 	jrcp  .find_line              ; 4CB9  3A1F       yes: find the line number
-	cal   X1197                   ; 4CBB  F197       text pointer -> (38-39) for the search
+	cal   EX_X_R38                ; 4CBB  F197       text pointer -> (38-39) for the search
 	call  FAR_FIND_LABEL          ; 4CBD  784097     B2:FIND_LABEL: find the label
-	cal   X1197                   ; 4CC0  F197       X back
+	cal   EX_X_R38                ; 4CC0  F197       X back
 	jrcp  .ret                    ; 4CC2  3A15       label not found: C
 	lia   0x02                    ; 4CC4  0202
 	lib   0x00                    ; 4CC6  0300
@@ -2992,7 +2992,7 @@ DSK_LDDONE:
 	lp    0x38                    ; 4CCA  B8
 	liq   0x3A                    ; 4CCB  133A
 	mvb                           ; 4CCD  0A         (38-39) := (3A-3B)
-	cal   X1192                   ; 4CCE  F192       X := (38-39): run from there
+	cal   LD_X_R38                ; 4CCE  F192       X := (38-39): run from there
 	lidp  WAIT_FLAG               ; 4CD0  10FFE9
 	orid  0x01                    ; 4CD3  D501       FFE9 b0 := 1: run the chained program
 	lp    0x30                    ; 4CD5  B0
@@ -3003,7 +3003,7 @@ DSK_LDDONE:
 	lp    0x12                    ; 4CD9  92
 	cpim  0x00                    ; 4CDA  6300       line 0?
 	jrzp  .run_first_line         ; 4CDC  3812       yes: from the first line
-	cal   X0916                   ; 4CDE  E916       line number -> binary (18-19)
+	cal   BCD_TO_LINENO           ; 4CDE  E916       line number -> binary (18-19)
 	jrcm  .ret                    ; 4CE0  3B09       bad line number: C
 	call  FAR_FIND_LINE_NUM       ; 4CE2  78409B     find the line: (3A-3B)
 	jrcm  .ret                    ; 4CE5  3B0E       line not found: C
@@ -3013,7 +3013,7 @@ DSK_LDDONE:
 	adb                           ; 4CEC  14         (3A-3B) += 2: -> length byte
 	jrm   .run_from_line          ; 4CED  2D24
 .run_first_line:
-	cal   X11E5                   ; 4CEF  F1E5       X := (FEF0) + 3: length byte, first line
+	cal   LDX_PROGSTART           ; 4CEF  F1E5       X := (FEF0) + 3: length byte, first line
 	ix                            ; 4CF1  04
 	ix                            ; 4CF2  04
 	ix                            ; 4CF3  04
@@ -3021,41 +3021,41 @@ DSK_LDDONE:
 	orid  0x01                    ; 4CF7  D501       FFE9 b0 := 1: run the chained program
 	lp    0x30                    ; 4CF9  B0
 	orim  0x10                    ; 4CFA  6110       (30) b4 := 1: start the program
-	cal   X1188                   ; 4CFC  F188       (38-39) := X
+	cal   ST_X_R38                ; 4CFC  F188       (38-39) := X
 	rtn                           ; 4CFE  37
 
 ; MERGE: the new block starts at the old end (FF10). When every line of the previous block (2CB3) is
 ; below its first line, the FF between them is removed and the two become one block (as tape MERGE,
 ; B4:JOIN_BLOCKS).
 .merge_blocks:
-	cal   X116C                   ; 4CFF  F16C       2AB0 := text pointer
+	cal   SAVE_X                  ; 4CFF  F16C       2AB0 := text pointer
 	lp    0x06                    ; 4D01  86
 	lidp  0xFF10                  ; 4D02  10FF10     Y := old end (FF10)
 	mvbd                          ; 4D05  1A
 	lp    0x06                    ; 4D06  86
 	lidp  MERGE_TOP               ; 4D07  10FFDB
 	exbd                          ; 4D0A  1B         FFDB := it, the new block
-	cal   X11FC                   ; 4D0B  F1FC       FEF0 := FFDB
+	cal   SET_CUR_MERGE           ; 4D0B  F1FC       FEF0 := FFDB
 	lidp  PRT_EQ_LPRT             ; 4D0D  10FFE8
 	orid  0x80                    ; 4D10  D580       FFE8 b7 := 1: several blocks
 	lidp  MERGE_TOP               ; 4D12  10FFDB
 	lp    0x04                    ; 4D15  84
 	mvbd                          ; 4D16  1A         X := new block
-	cal   X12DB                   ; 4D17  F2DB       M := first line number, high byte
+	cal   IXL_CARD                ; 4D17  F2DB       M := first line number, high byte
 	lp    0x0A                    ; 4D19  8A
 	exam                          ; 4D1A  DB
-	cal   X12DB                   ; 4D1B  F2DB       N := low byte
+	cal   IXL_CARD                ; 4D1B  F2DB       N := low byte
 	lp    0x0B                    ; 4D1D  8B
 	exam                          ; 4D1E  DB
 	lidp  0x2CB3                  ; 4D1F  102CB3
 	lp    0x04                    ; 4D22  84
 	mvbd                          ; 4D23  1A         X := 2CB3, the previous block
-	cal   X12DB                   ; 4D24  F2DB       line number, high byte
+	cal   IXL_CARD                ; 4D24  F2DB       line number, high byte
 	cpia  0xFF                    ; 4D26  67FF       empty?
 	jrzp  .find_last              ; 4D28  3852
 .last_line:
 	exab                          ; 4D2A  DA
-	cal   X12DB                   ; 4D2B  F2DB       low byte
+	cal   IXL_CARD                ; 4D2B  F2DB       low byte
 	lp    0x0A                    ; 4D2D  8A
 	liq   0x02                    ; 4D2E  1302
 	exb                           ; 4D30  0B         M:N := this line, BA := new first line
@@ -3067,21 +3067,21 @@ DSK_LDDONE:
 	lp    0x0A                    ; 4D37  8A
 	liq   0x02                    ; 4D38  1302
 	exb                           ; 4D3A  0B         M:N := new first line again
-	cal   X12DB                   ; 4D3B  F2DB       line length
+	cal   IXL_CARD                ; 4D3B  F2DB       line length
 	lib   0x00                    ; 4D3D  0300
 	lp    0x04                    ; 4D3F  84
 	adb                           ; 4D40  14         X += line length
-	cal   X12DB                   ; 4D41  F2DB
+	cal   IXL_CARD                ; 4D41  F2DB
 	cpia  0xFF                    ; 4D43  67FF       end of the previous block?
 	jrnzm .last_line              ; 4D45  291C
 
 ; All lines lower: move the new block down over the FF between them.
-	cal   X112A                   ; 4D47  F12A       Y := X, the FF
+	cal   LD_Y_X                  ; 4D47  F12A       Y := X, the FF
 	dy                            ; 4D49  07         Y := X - 1
 	lp    0x08                    ; 4D4A  88
 	liq   0x04                    ; 4D4B  1304
 	mvb                           ; 4D4D  0A         (08-09) := X
-	cal   X11B1                   ; 4D4E  F1B1       BA := BAS_END
+	cal   LDBA_BASEND             ; 4D4E  F1B1       BA := BAS_END
 	lp    0x08                    ; 4D50  88
 	sbb                           ; 4D51  15         KL := X - end: count up to 0
 	call  COPY_UP_NEG_B5          ; 4D52  78612F     move the new block down by one byte
@@ -3098,9 +3098,9 @@ DSK_LDDONE:
 	lp    0x0A                    ; 4D67  8A
 	lidp  MERGE_TOP               ; 4D68  10FFDB
 	exbd                          ; 4D6B  1B         FFDB := it, the joined block
-	cal   X11FC                   ; 4D6C  F1FC       FEF0 := FFDB
-	cal   X11AB                   ; 4D6E  F1AB       BA := FFDB
-	cal   X11EB                   ; 4D70  F1EB       X := BASIC start
+	cal   SET_CUR_MERGE           ; 4D6C  F1FC       FEF0 := FFDB
+	cal   LDBA_MERGE              ; 4D6E  F1AB       BA := FFDB
+	cal   LDX_BASSTART            ; 4D70  F1EB       X := BASIC start
 	lp    0x04                    ; 4D72  84
 	sbb                           ; 4D73  15         only one block?
 	jrnzp .find_last              ; 4D74  2806
@@ -3114,7 +3114,7 @@ DSK_LDDONE:
 	call  FAR_SKIP_LINES          ; 4D7E  78409F     B2:SKIP_LINES: X -> FF that ends the block
 	call  NEXT_BLOCK_B5           ; 4D81  786170     BAS_END? else FFDB := X, FFE8 b7 := 1
 	jrcm  .next_block             ; 4D84  3B07       C: not the end, another block follows
-	cal   X1179                   ; 4D86  F179       X := text pointer
+	cal   REST_X                  ; 4D86  F179       X := text pointer
 	lp    0x30                    ; 4D88  B0
 	orim  0x20                    ; 4D89  6120       (30) b5 := 1: MERGE done
 	rtn                           ; 4D8B  37
@@ -3134,13 +3134,13 @@ DSK_LDDONE:
 ;                     and MERGE_LOAD
 ;------------------------------------------------------------------------------
 KW_MERGE:
-	cal   X19F1                   ; 4D8C  F9F1       memory protected (FFD6 b0)?
+	cal   TST_MEM_PROTECT         ; 4D8C  F9F1       memory protected (FFD6 b0)?
 	jrnzp .error_1                ; 4D8E  285A       yes: ERROR 1
-	cal   X12DB                   ; 4D90  F2DB
+	cal   IXL_CARD                ; 4D90  F2DB
 	dx                            ; 4D92  05
 	cpia  0x0D                    ; 4D93  670D       MERGE alone?
 	jpz   FAR_MERGE_LOAD          ; 4D95  7E40E3     yes: tape MERGE
-	cal   X116C                   ; 4D98  F16C       2AB0 := text pointer
+	cal   SAVE_X                  ; 4D98  F16C       2AB0 := text pointer
 	call  FNAME_EVAL              ; 4D9A  785E0C     "X:name.ext" -> 10-1D
 	jrcp  .tape                   ; 4D9D  3A46       bad name: tape MERGE
 	lp    0x10                    ; 4D9F  90
@@ -3153,13 +3153,13 @@ KW_MERGE:
 .check_name:
 	call  HAS_WILDCARD            ; 4DAC  78609B     '*' or '?' in the name?
 	jrcp  .error_1                ; 4DAF  3A39       yes: ERROR 1
-	cal   X12DB                   ; 4DB1  F2DB
+	cal   IXL_CARD                ; 4DB1  F2DB
 	cpia  0x0D                    ; 4DB3  670D       more text?
 	jrnzp .error_1                ; 4DB5  2833       yes: ERROR 1
 	lidp  0x2CB1                  ; 4DB7  102CB1
 	anid  0xF9                    ; 4DBA  D4F9       2CB1 b1 := 1, b2 := 0: MERGE
 	orid  0x02                    ; 4DBC  D502
-	cal   X11AB                   ; 4DBE  F1AB       2CB3 := FFDB, the previous block
+	cal   LDBA_MERGE              ; 4DBE  F1AB       2CB3 := FFDB, the previous block
 	lidp  0x2CB3                  ; 4DC0  102CB3
 	lp    0x02                    ; 4DC3  82
 	exbd                          ; 4DC4  1B
@@ -3182,10 +3182,10 @@ KW_MERGE:
 .load:
 	jp    DSK_LOADFILE            ; 4DE1  794A3B     open and load (DSK_LOADFILE)
 .tape:
-	cal   X1179                   ; 4DE4  F179       X := text pointer, then tape MERGE
+	cal   REST_X                  ; 4DE4  F179       X := text pointer, then tape MERGE
 	jp    FAR_MERGE_LOAD          ; 4DE6  7940E3
 .error_1:
-	cal   X10C0                   ; 4DE9  F0C0       ERROR 1
+	cal   ERR_1                   ; 4DE9  F0C0       ERROR 1
 	rtn                           ; 4DEB  37
 
 
@@ -3204,12 +3204,12 @@ KW_MERGE:
 ;                     expression, DSK_LOADFILE and CHAIN_LOAD
 ;------------------------------------------------------------------------------
 KW_CHAIN:
-	cal   X19F1                   ; 4DEC  F9F1       memory protected (FFD6 b0)?
+	cal   TST_MEM_PROTECT         ; 4DEC  F9F1       memory protected (FFD6 b0)?
 	jrnzp .error_1                ; 4DEE  285E       yes: ERROR 1
 	call  STMT_END_X_B5           ; 4DF0  785F57     no argument?
 	jpnc  FAR_CHAIN_LOAD          ; 4DF3  7D40E7     yes: tape CHAIN
 	dx                            ; 4DF6  05
-	cal   X116C                   ; 4DF7  F16C       2AB0 := text pointer
+	cal   SAVE_X                  ; 4DF7  F16C       2AB0 := text pointer
 	call  FNAME_EVAL              ; 4DF9  785E0C     "X:name.ext" -> 10-1D
 	jrcp  .tape                   ; 4DFC  3A4B       bad name: tape CHAIN
 	lp    0x10                    ; 4DFE  90
@@ -3256,10 +3256,10 @@ KW_CHAIN:
 	orid  0x04                    ; 4E43  D504       2CB1 b1 := 0, b2 := 1: CHAIN
 	jp    DSK_LOADFILE            ; 4E45  794A3B     open, load and run
 .tape:
-	cal   X1179                   ; 4E48  F179       X := text pointer, then tape CHAIN
+	cal   REST_X                  ; 4E48  F179       X := text pointer, then tape CHAIN
 	jp    FAR_CHAIN_LOAD          ; 4E4A  7940E7
 .error_1:
-	cal   X10C0                   ; 4E4D  F0C0       ERROR 1
+	cal   ERR_1                   ; 4E4D  F0C0       ERROR 1
 .ret_c:
 	sc                            ; 4E4F  D0
 	rtn                           ; 4E50  37
@@ -3335,7 +3335,7 @@ DSK_TOKLINE:
 	call  TST_TEXTMODE            ; 4E8A  7861E8     TEXT mode (FFEC b6)?
 	jrnzp .ret_nc                 ; 4E8D  2809       yes: keep the text
 	call  LDX_FB00_DEC            ; 4E8F  7860C6     X := FAFF
-	cal   X112A                   ; 4E92  F12A       Y := X
+	cal   LD_Y_X                  ; 4E92  F12A       Y := X
 	call  FAR_TOKENIZE            ; 4E94  784071     B0:TOKENIZE, in place
 .ret_nc:
 	rc                            ; 4E97  D1         *** C of TOKENIZE lost: FB00 is still text
@@ -3346,7 +3346,7 @@ DSK_TOKLINE:
 	jrzp  .error_6                ; 4E9C  3803       yes: ERROR 6
 	jrm   .next_byte              ; 4E9E  2D1A
 .error_6:
-	cal   X10D7                   ; 4EA0  F0D7       ERROR 6: line too long
+	cal   ERR_6                   ; 4EA0  F0D7       ERROR 6: line too long
 	rtn                           ; 4EA2  37
 
 
@@ -3360,7 +3360,7 @@ DSK_TOKLINE:
 ;   Error conditions: C and (34) = 1
 ;------------------------------------------------------------------------------
 SAVE_ERR_1:
-	cal   X10C0                   ; 4EA3  F0C0       ERROR 1
+	cal   ERR_1                   ; 4EA3  F0C0       ERROR 1
 	rtn                           ; 4EA5  37
 
 
@@ -3414,7 +3414,7 @@ KW_SAVE:
 	jrncp .check_program          ; 4ED9  2A13       yes: binary SAVE
 	cpia  0x2C                    ; 4EDB  672C       , else ERROR 1
 	jrnzp .error_1                ; 4EDD  287C
-	cal   X12DB                   ; 4EDF  F2DB       next character
+	cal   IXL_CARD                ; 4EDF  F2DB       next character
 	cpia  0x41                    ; 4EE1  6741       A?
 	jrnzp .syntax_error           ; 4EE3  2871       no: ERROR 1
 	call  STMT_END_X_B5           ; 4EE5  785F57     end of the statement?
@@ -3422,17 +3422,17 @@ KW_SAVE:
 	lp    0x1E                    ; 4EEA  9E
 	orim  0x80                    ; 4EEB  6180       (1E) b7 := 1: ASCII
 .check_program:
-	cal   X19F1                   ; 4EED  F9F1       memory protected (FFD6 b0)?
+	cal   TST_MEM_PROTECT         ; 4EED  F9F1       memory protected (FFD6 b0)?
 	jpnz  .ret_nc                 ; 4EEF  7C5001     yes: NC, nothing saved
 	call  TST_PASS_B5             ; 4EF2  7861EE     password set (FFEA b5)?
 	jpnz  .ret_nc                 ; 4EF5  7C5001     yes: NC, SAVE ignored
-	cal   X116C                   ; 4EF8  F16C       X -> 2AB0
+	cal   SAVE_X                  ; 4EF8  F16C       X -> 2AB0
 	lidp  MERGE_TOP               ; 4EFA  10FFDB     X := (FFDB), the last block
 	lp    0x04                    ; 4EFD  84
 	mvbd                          ; 4EFE  1A
-	cal   X12DB                   ; 4EFF  F2DB       first byte behind its leading FF
+	cal   IXL_CARD                ; 4EFF  F2DB       first byte behind its leading FF
 	push                          ; 4F01  34
-	cal   X1179                   ; 4F02  F179       X back
+	cal   REST_X                  ; 4F02  F179       X back
 	pop                           ; 4F04  5B
 	cpia  0xFF                    ; 4F05  67FF       FF: empty program?
 	jrzp  .ret_nc                 ; 4F07  38F9
@@ -3449,7 +3449,7 @@ KW_SAVE:
 	jrcp  .fdd_error              ; 4F1A  3A33
 	call  FDD_ENDFRAME            ; 4F1C  784376     sum out, status in (FF: ERROR 1)
 	jrcp  .fdd_error              ; 4F1F  3A2E
-	cal   X116C                   ; 4F21  F16C       X -> 2AB0
+	cal   SAVE_X                  ; 4F21  F16C       X -> 2AB0
 	lidp  MERGE_TOP               ; 4F23  10FFDB     X := (FFDB)
 	lp    0x04                    ; 4F26  84
 	mvbd                          ; 4F27  1A
@@ -3486,7 +3486,7 @@ KW_SAVE:
 	jrnzp .error_1                ; 4F57  2802
 	dx                            ; 4F59  05         yes: error position on it
 .error_1:
-	cal   X10C0                   ; 4F5A  F0C0       ERROR 1
+	cal   ERR_1                   ; 4F5A  F0C0       ERROR 1
 .ret_c:
 	sc                            ; 4F5C  D0
 	rtn                           ; 4F5D  37
@@ -3572,7 +3572,7 @@ KW_SAVE:
 .next_frame:
 	lii   0x00                    ; 4FDF  0000       next frames: 256 bytes
 .next_byte:
-	cal   X12DB                   ; 4FE1  F2DB       program byte
+	cal   IXL_CARD                ; 4FE1  F2DB       program byte
 	call  FDD_SENDBYTE            ; 4FE3  78422B
 	jrcp  .send_error             ; 4FE6  3A0F
 	deck                          ; 4FE8  49         KL - 1: last byte sent?
@@ -3585,18 +3585,18 @@ KW_SAVE:
 	call  FDD_ENDFRAME            ; 4FF1  784376
 	jrncm .next_frame             ; 4FF4  2B16       OK: next frame
 .send_error:
-	cal   X1179                   ; 4FF6  F179       X back
+	cal   REST_X                  ; 4FF6  F179       X back
 	jrm   .fdd_error              ; 4FF8  2DAB
 .close:
 	call  FDD_ENDFRAME            ; 4FFA  784376     last frame: sum out, status in
 	jrcm  .send_error             ; 4FFD  3B08
 .done:
-	cal   X1179                   ; 4FFF  F179       X back
+	cal   REST_X                  ; 4FFF  F179       X back
 .ret_nc:
 	rc                            ; 5001  D1         NC: done
 	rtn                           ; 5002  37
 .error_9:
-	cal   X10E6                   ; 5003  F0E6       ERROR 9: program too big
+	cal   ERR_9                   ; 5003  F0E6       ERROR 9: program too big
 	jrm   .send_error             ; 5005  2D10
 
 
@@ -3668,7 +3668,7 @@ FDD_WRLINE:
 ;                     wrong header; drive errors as FDD_* (8, 1 for status FF); BREAK: NC
 ;------------------------------------------------------------------------------
 K_LOADM_DSK:
-	cal   X19F1                   ; 503F  F9F1       memory protected (FFD6 b0)?
+	cal   TST_MEM_PROTECT         ; 503F  F9F1       memory protected (FFD6 b0)?
 	jpnz  .error_1                ; 5041  7C51CA     yes: ERROR 1
 	call  STMT_END_X_B5           ; 5044  785F57     end of the statement?
 	jpnc  .error_1                ; 5047  7D51CA     yes (no file name): ERROR 1
@@ -3700,10 +3700,10 @@ K_LOADM_DSK:
 	jpnz  .error_1                ; 5079  7C51CA
 	call  FAR_EVAL_EXPR           ; 507C  78406D     load address -> floatX
 	jpc   .ret_c                  ; 507F  7F51A9
-	cal   X116C                   ; 5082  F16C       X -> 2AB0
-	cal   X091D                   ; 5084  E91D       (18-19) := address
+	cal   SAVE_X                  ; 5082  F16C       X -> 2AB0
+	cal   BCD_TO_W16              ; 5084  E91D       (18-19) := address
 	jpc   .bad_address            ; 5086  7F51CE     out of range: ERROR 3 (string: 9)
-	cal   X1179                   ; 5089  F179       X back
+	cal   REST_X                  ; 5089  F179       X back
 	call  STMT_END_X_B5           ; 508B  785F57     end of the statement?
 	jpc   .error_1                ; 508E  7F51CA     no: ERROR 1
 	lidp  0x2CB1                  ; 5091  102CB1     2CB1 b0 := 1: load address given
@@ -3857,7 +3857,7 @@ K_LOADM_DSK:
 	lidp  0x2CA0                  ; 5183  102CA0     2CA0 := port F
 	lip   0x5E                    ; 5186  125E
 	mvdm                          ; 5188  53
-	cal   X13A3                   ; 5189  F3A3       card bank C0
+	cal   RAMBANK_C0              ; 5189  F3A3       card bank C0
 	iys                           ; 518B  26         store the byte
 	lidp  0x2CA0                  ; 518C  102CA0     port F back
 	lip   0x5E                    ; 518F  125E
@@ -3889,22 +3889,22 @@ K_LOADM_DSK:
 	lidp  0x2CB1                  ; 51B8  102CB1     CALL the entry (2CB1 b1)?
 	tsid  0x02                    ; 51BB  D602
 	jrzp  .ret_nc                 ; 51BD  380A
-	cal   X1212                   ; 51BF  F212       X -> 2AB4
+	cal   ST_X_2AB4               ; 51BF  F212       X -> 2AB4
 	call  CALL_JP                 ; 51C1  78FF0D     JP entry at FF0D
 	rc                            ; 51C4  D1
-	cal   X1217                   ; 51C5  F217       X back
+	cal   LD_X_2AB4               ; 51C5  F217       X back
 	rtn                           ; 51C7  37
 .ret_nc:
 	rc                            ; 51C8  D1
 	rtn                           ; 51C9  37
 .error_1:
-	cal   X10C0                   ; 51CA  F0C0       ERROR 1
+	cal   ERR_1                   ; 51CA  F0C0       ERROR 1
 	jrm   .ret_c                  ; 51CC  2D24
 .bad_address:
-	cal   X1179                   ; 51CE  F179       X back (BCD_TO_W16 set the error)
+	cal   REST_X                  ; 51CE  F179       X back (BCD_TO_W16 set the error)
 	jrm   .ret_c                  ; 51D0  2D28
 .error_9:
-	cal   X10E6                   ; 51D2  F0E6       ERROR 9
+	cal   ERR_9                   ; 51D2  F0E6       ERROR 9
 	jrm   .ret_c                  ; 51D4  2D2C
 
 
@@ -3958,7 +3958,7 @@ SET_FILE_PASS:
 ;                     status FF)
 ;------------------------------------------------------------------------------
 K_SAVEM_DSK:
-	cal   X19F1                   ; 51F3  F9F1       memory protected (FFD6 b0)?
+	cal   TST_MEM_PROTECT         ; 51F3  F9F1       memory protected (FFD6 b0)?
 	jpnz  .error_1                ; 51F5  7C536A     yes: ERROR 1
 	call  STMT_END_X_B5           ; 51F8  785F57     end of the statement?
 	jpnc  .error_1                ; 51FB  7D536A     yes (no file name): ERROR 1
@@ -3982,27 +3982,27 @@ K_SAVEM_DSK:
 	lp    0x10                    ; 521D  90
 	lii   0x0D                    ; 521E  000D
 	exwd                          ; 5220  19
-	cal   X12DB                   ; 5221  F2DB       next character
+	cal   IXL_CARD                ; 5221  F2DB       next character
 	cpia  0x2C                    ; 5223  672C       ","?
 	jpnz  .error_1                ; 5225  7C536A     no: ERROR 1
 	call  FAR_EVAL_EXPR           ; 5228  78406D     start -> floatX
 	jpc   .ret_c                  ; 522B  7F5368
-	cal   X116C                   ; 522E  F16C       X -> 2AB0
-	cal   X091D                   ; 5230  E91D       (18-19) := start
+	cal   SAVE_X                  ; 522E  F16C       X -> 2AB0
+	cal   BCD_TO_W16              ; 5230  E91D       (18-19) := start
 	jpc   .bad_address            ; 5232  7F5366     out of range: ERROR 3 (string: 9)
-	cal   X1179                   ; 5235  F179       X back
+	cal   REST_X                  ; 5235  F179       X back
 	lp    0x0C                    ; 5237  8C         (0C-0D) := start
 	liq   0x18                    ; 5238  1318
 	mvb                           ; 523A  0A
-	cal   X12DB                   ; 523B  F2DB
+	cal   IXL_CARD                ; 523B  F2DB
 	cpia  0x2C                    ; 523D  672C       ","?
 	jpnz  .error_1                ; 523F  7C536A
 	call  FAR_EVAL_EXPR           ; 5242  78406D     end -> floatX
 	jpc   .ret_c                  ; 5245  7F5368
-	cal   X116C                   ; 5248  F16C
-	cal   X091D                   ; 524A  E91D       (18-19) := end
+	cal   SAVE_X                  ; 5248  F16C
+	cal   BCD_TO_W16              ; 524A  E91D       (18-19) := end
 	jpc   .bad_address            ; 524C  7F5366
-	cal   X1179                   ; 524F  F179
+	cal   REST_X                  ; 524F  F179
 	liq   0x18                    ; 5251  1318       (0E-0F) := end
 	lp    0x0E                    ; 5253  8E
 	mvb                           ; 5254  0A
@@ -4026,10 +4026,10 @@ K_SAVEM_DSK:
 	jrnzp .error_1                ; 5272  28F7
 	call  FAR_EVAL_EXPR           ; 5274  78406D     entry -> floatX
 	jrcp  .ret_c                  ; 5277  3AF0
-	cal   X116C                   ; 5279  F16C
-	cal   X091D                   ; 527B  E91D       (18-19) := entry
+	cal   SAVE_X                  ; 5279  F16C
+	cal   BCD_TO_W16              ; 527B  E91D       (18-19) := entry
 	jrcp  .bad_address            ; 527D  3AE8
-	cal   X1179                   ; 527F  F179
+	cal   REST_X                  ; 527F  F179
 	call  STMT_END_X_B5           ; 5281  785F57     end of the statement?
 	jrcp  .error_1                ; 5284  3AE5       no: ERROR 1
 
@@ -4131,7 +4131,7 @@ K_SAVEM_DSK:
 	lp    0x08                    ; 5320  88         KL := length - 1
 	lidp  0xFB10                  ; 5321  10FB10
 	mvbd                          ; 5324  1A
-	cal   X116C                   ; 5325  F16C       X -> 2AB0
+	cal   SAVE_X                  ; 5325  F16C       X -> 2AB0
 	lidp  0xFB0E                  ; 5327  10FB0E     X := start - 1
 	lp    0x04                    ; 532A  84
 	mvbd                          ; 532B  1A
@@ -4145,7 +4145,7 @@ K_SAVEM_DSK:
 	lidp  0x2CA0                  ; 5331  102CA0     2CA0 := port F
 	lip   0x5E                    ; 5334  125E
 	mvdm                          ; 5336  53
-	cal   X13A3                   ; 5337  F3A3       card bank C0
+	cal   RAMBANK_C0              ; 5337  F3A3       card bank C0
 	ixl                           ; 5339  24         memory byte
 	lidp  0x2CA0                  ; 533A  102CA0
 	lip   0x5E                    ; 533D  125E       port F back
@@ -4165,7 +4165,7 @@ K_SAVEM_DSK:
 
 ; Error exits: BREAK ((35) b5) returns NC, otherwise C.
 .send_error:
-	cal   X1179                   ; 5354  F179       X back
+	cal   REST_X                  ; 5354  F179       X back
 .fdd_error:
 	call  FAR_TST_BRK             ; 5356  78412B     BREAK ((35) b5)?
 	jrzp  .ret_c                  ; 5359  380E       no: C
@@ -4173,20 +4173,20 @@ K_SAVEM_DSK:
 .close:
 	call  FDD_ENDFRAME            ; 535D  784376     checksum, status of the last frame
 	jrcm  .send_error             ; 5360  3B0D
-	cal   X1179                   ; 5362  F179       X back
+	cal   REST_X                  ; 5362  F179       X back
 .ret_nc:
 	rc                            ; 5364  D1         NC
 	rtn                           ; 5365  37
 .bad_address:
-	cal   X1179                   ; 5366  F179       X back (BCD_TO_W16 set the error)
+	cal   REST_X                  ; 5366  F179       X back (BCD_TO_W16 set the error)
 .ret_c:
 	sc                            ; 5368  D0
 	rtn                           ; 5369  37
 .error_1:
-	cal   X10C0                   ; 536A  F0C0       ERROR 1
+	cal   ERR_1                   ; 536A  F0C0       ERROR 1
 	jrm   .ret_c                  ; 536C  2D05
 .error_9:
-	cal   X10E6                   ; 536E  F0E6       ERROR 9
+	cal   ERR_9                   ; 536E  F0E6       ERROR 9
 	jrm   .ret_c                  ; 5370  2D09
 
 
@@ -4261,14 +4261,14 @@ KW_FILES:
 ;   Error conditions: C and (34): 1 syntax, bad name, drive status FF; 5 name string; 8 I/O
 ;------------------------------------------------------------------------------
 FILES_LIST:
-	cal   X12DB                   ; 5388  F2DB       next character
+	cal   IXL_CARD                ; 5388  F2DB       next character
 	cpia  0x0D                    ; 538A  670D       no file name (CR only)?
 	jrzp  .no_name                ; 538C  3828       yes: all files of the last drive
 	dx                            ; 538E  05
 	call  FNAME_EVAL              ; 538F  785E0C     file name -> 10-1D
 	jrcp  .drive_only             ; 5392  3A18       bad name, or "X:" alone?
 	call  EXT_DEFAULT             ; 5394  7860AE     no extension: "*" after a * name, else blank
-	cal   X12DB                   ; 5397  F2DB
+	cal   IXL_CARD                ; 5397  F2DB
 	cpia  0x0D                    ; 5399  670D       end of line (CR; ':' not accepted)?
 	jpnz  .error_1                ; 539B  7C55A4     no: ERROR 1
 	dx                            ; 539E  05
@@ -4410,7 +4410,7 @@ FILES_LIST:
 	call  FILES_SAVE_KN2          ; 5477  78560C     FCBC := K, L, M, N
 	lidp  0xFD13                  ; 547A  10FD13     FD13 := screen row (0, 1, ...)
 	std                           ; 547D  52
-	call  X146C                   ; 547E  78146C     10-27 <-> that row of the text screen
+	call  EX_LINE_ROW             ; 547E  78146C     10-27 <-> that row of the text screen
 	call  FILES_REST_KN2          ; 5481  785614     K, L, M, N back
 	inca                          ; 5484  42
 	jrm   .next_row               ; 5485  2D1D
@@ -4468,7 +4468,7 @@ FILES_LIST:
 	tsid  0x02                    ; 54E2  D602
 	jrzm  .key_loop               ; 54E4  3949       no: ignore the key
 	anid  0xDD                    ; 54E6  D4DD       2CB7 b1, b5 := 0
-	cal   X1745                   ; 54E8  F745       back to the normal screen, not drawn
+	cal   RESET_SCR_BLANK         ; 54E8  F745       back to the normal screen, not drawn
 	call  FILES_REST_X            ; 54EA  7855DD     X back
 	jrp   .done                   ; 54ED  2C75
 
@@ -4548,7 +4548,7 @@ FILES_LIST:
 	jrnzp .ignore_key             ; 5556  2809
 .cancel:
 	pop                           ; 5558  5B
-	cal   X1745                   ; 5559  F745       back to the normal screen, not drawn
+	cal   RESET_SCR_BLANK         ; 5559  F745       back to the normal screen, not drawn
 	call  FILES_REST_X            ; 555B  7855DD     X back
 	jrp   .done                   ; 555E  2C04
 .ignore_key:
@@ -4562,7 +4562,7 @@ FILES_LIST:
 	lidp  KEY_FLAGS               ; 5566  10287C     KEY_FLAGS b1 := 0
 	anid  0xFD                    ; 5569  D4FD
 .ret_nc:
-	call  X154B                   ; 556B  78154B     serial RS off
+	call  SIO_RS_OFF              ; 556B  78154B     serial RS off
 	rc                            ; 556E  D1
 	rtn                           ; 556F  37
 
@@ -4592,13 +4592,13 @@ FILES_LIST:
 	jrp   .ret_c                  ; 5598  2C0D
 .browse_break:
 	call  FILES_SAVE_X            ; 559A  7855CE     FCD0 := X
-	cal   X1745                   ; 559D  F745       blank screen, (35) := 00: BREAK flag off
+	cal   RESET_SCR_BLANK         ; 559D  F745       blank screen, (35) := 00: BREAK flag off
 	call  FILES_REST_X            ; 559F  7855DD     X back
 	jrm   .ret_nc                 ; 55A2  2D38
 .error_1:
-	cal   X10C0                   ; 55A4  F0C0       ERROR 1
+	cal   ERR_1                   ; 55A4  F0C0       ERROR 1
 .ret_c:
-	call  X154B                   ; 55A6  78154B     serial RS off
+	call  SIO_RS_OFF              ; 55A6  78154B     serial RS off
 	sc                            ; 55A9  D0
 	rtn                           ; 55AA  37
 
@@ -4960,23 +4960,23 @@ KW_LFILES:
 	call  FAR_PRT_INIT            ; 56DB  7840CB     B4: CE-126P there? FF0B b2
 	call  FAR_SIO_PROBE           ; 56DE  7840C3     B4: serial printer there? FF0B b3-b5
 	jrcp  .ret_c                  ; 56E1  3A14       ERROR 8
-	cal   X1517                   ; 56E3  F517       serial port open (FF30 b7)?
+	cal   TST_SIO_OPEN            ; 56E3  F517       serial port open (FF30 b7)?
 	jrnzp .check_width            ; 56E5  285C       yes: check the width
-	cal   X19EB                   ; 56E7  F9EB       CE-126P ready (FF0B b2)?
+	cal   TST_PRT_READY           ; 56E7  F9EB       CE-126P ready (FF0B b2)?
 	jrnzp .list                   ; 56E9  284C       yes: list
 	tsid  0x08                    ; 56EB  D608       serial printer (FF0B b3)?
 	jrnzp .serial_setup           ; 56ED  281E       yes: set it up
 	call  FAR_TST_SIO_ERR         ; 56EF  78412F     faulty serial printer (FF0B b5)?
 	jrzp  .no_printer             ; 56F2  3807       no printer at all: skip
-	cal   X10E1                   ; 56F4  F0E1       ERROR 8; never reached: b5 comes with C
+	cal   ERR_8                   ; 56F4  F0E1       ERROR 8; never reached: b5 comes with C
 .ret_c:
-	cal   X154B                   ; 56F6  F54B       serial RS low
+	cal   SIO_RS_OFF              ; 56F6  F54B       serial RS low
 	sc                            ; 56F8  D0
 	rtn                           ; 56F9  37
 .no_printer:
-	cal   X184E                   ; 56FA  F84E       CPU: skip the rest of the statement
+	cal   KW_AREAD_DATA           ; 56FA  F84E       CPU: skip the rest of the statement
 .ret_nc:
-	cal   X154B                   ; 56FC  F54B
+	cal   SIO_RS_OFF              ; 56FC  F54B
 	rc                            ; 56FE  D1
 	rtn                           ; 56FF  37
 
@@ -5014,7 +5014,7 @@ KW_LFILES:
 	orid  0x01                    ; 5739  D501
 	jp    FILES_LIST              ; 573B  795388     into FILES
 .error_3:
-	cal   X10C8                   ; 573E  F0C8       ERROR 3
+	cal   ERR_3                   ; 573E  F0C8       ERROR 3
 	jrm   .ret_c                  ; 5740  2D4B
 .check_width:
 	lidp  PRT_WIDTH               ; 5742  10FF34     width below 24?
@@ -5037,9 +5037,9 @@ KW_LFILES:
 ;   Error conditions: C and (34) = 8 from PRT_LINE (CE-126P)
 ;------------------------------------------------------------------------------
 LFILES_PRLINE:
-	cal   X1517                   ; 574C  F517       serial port open?
+	cal   TST_SIO_OPEN            ; 574C  F517       serial port open?
 	jrnzp .serial                 ; 574E  280E       yes: serial
-	cal   X19EB                   ; 5750  F9EB       CE-126P ready?
+	cal   TST_PRT_READY           ; 5750  F9EB       CE-126P ready?
 	jrzp  .serial                 ; 5752  380A       no: serial printer
 	lidp  PRT_EQ_LPRT             ; 5754  10FFE8     FFE8 b2, b5 := 0
 	anid  0xDB                    ; 5757  D4DB
@@ -5067,7 +5067,7 @@ LFILES_PRLINE:
 ; interface as there. Only caller LFILES_PRLINE.
 ;------------------------------------------------------------------------------
 SIO_SENDTXT_SO:
-	call  X1517                   ; 576F  781517     serial port open?
+	call  TST_SIO_OPEN            ; 576F  781517     serial port open?
 	jrnzp SIO_SENDTXT10           ; 5772  2816       yes: no shift code
 	lp    0x0F                    ; 5774  8F         8 data bits ((0F) b7)?
 	tsim  0x80                    ; 5775  6280
@@ -5121,9 +5121,9 @@ SIO_SENDTXT10:
 	lia   0x0F                    ; 57AB  020F       SI first
 	jrp   .send_shift             ; 57AD  2C52
 .eight_bits:
-	cal   X17CD                   ; 57AF  F7CD       first byte of a kanji?
+	cal   IS_SJIS_LEAD            ; 57AF  F7CD       first byte of a kanji?
 	jrncp .send_char              ; 57B1  2A54       no: one byte
-	call  X1517                   ; 57B3  781517     port open?
+	call  TST_SIO_OPEN            ; 57B3  781517     port open?
 	jrnzp .send_kanji             ; 57B6  280A       yes: no shift codes
 	push                          ; 57B8  34
 	lia   0x0F                    ; 57B9  020F       SI before the kanji
@@ -5140,7 +5140,7 @@ SIO_SENDTXT10:
 	ldm                           ; 57CB  59
 	call  FAR_SIO_SENDBYTE        ; 57CC  7840B3
 	jrcp  .ret                    ; 57CF  3A4C
-	call  X1517                   ; 57D1  781517     port open?
+	call  TST_SIO_OPEN            ; 57D1  781517     port open?
 	jrnzp .next                   ; 57D4  2811
 	push                          ; 57D6  34         only balances the POP at 57E3
 	lidp  0x2CB0                  ; 57D7  102CB0
@@ -5297,10 +5297,10 @@ KW_COPY:
 	call  FNAME_EVAL              ; 5872  785E0C     1st name -> (10-1D)
 	jpc   .ret_c                  ; 5875  7F59F6
 	call  EXT_DEFAULT             ; 5878  7860AE     no ext: '*' if the name has '*', else ' '
-	cal   X12DB                   ; 587B  F2DB       A := next byte of the line
+	cal   IXL_CARD                ; 587B  F2DB       A := next byte of the line
 	cpia  0xFE                    ; 587D  67FE       token prefix FE?
 	jpnz  .syntax_error           ; 587F  7C59EF
-	cal   X12DB                   ; 5882  F2DB
+	cal   IXL_CARD                ; 5882  F2DB
 	cpia  0x52                    ; 5884  6752       TO (FE 52)?
 	jpnz  .step_back              ; 5886  7C59F3
 	lp    0x10                    ; 5889  90
@@ -5310,7 +5310,7 @@ KW_COPY:
 	call  FNAME_EVAL              ; 5890  785E0C     2nd name -> (10-1D)
 	jpc   .ret_c                  ; 5893  7F59F6
 	call  EXT_DEFAULT             ; 5896  7860AE     same extension rule
-	cal   X12DB                   ; 5899  F2DB       A := next byte of the line
+	cal   IXL_CARD                ; 5899  F2DB       A := next byte of the line
 	cpia  0x0D                    ; 589B  670D       line end (0D)? ':' is not taken
 	jpnz  .error_1                ; 589D  7C59F4
 	dx                            ; 58A0  05
@@ -5408,7 +5408,7 @@ KW_COPY:
 	decm                          ; 591E  4B
 	lidp  0xFD13                  ; 591F  10FD13
 	std                           ; 5922  52
-	call  X146C                   ; 5923  78146C
+	call  EX_LINE_ROW             ; 5923  78146C
 	inca                          ; 5926  42
 
 ; The other rows of the text screen become blank; A = row.
@@ -5420,7 +5420,7 @@ KW_COPY:
 	pop                           ; 592E  5B
 	lidp  0xFD13                  ; 592F  10FD13
 	std                           ; 5932  52
-	call  X146C                   ; 5933  78146C
+	call  EX_LINE_ROW             ; 5933  78146C
 	inca                          ; 5936  42
 	jrm   .next_row               ; 5937  2D11
 .draw_screen:
@@ -5440,11 +5440,11 @@ KW_COPY:
 	lidp  KEY_FLAGS               ; 5951  10287C     b0: key held, no repeat, no cursor
 	anid  0xE0                    ; 5954  D4E0
 	orid  0x01                    ; 5956  D501
-	cal   X116C                   ; 5958  F16C       2AB0 := X
+	cal   SAVE_X                  ; 5958  F16C       2AB0 := X
 	call  FAR_KEY_GETCHAR         ; 595A  784065     B0: wait for a key, code in B
 	exab                          ; 595D  DA
 	push                          ; 595E  34
-	cal   X1179                   ; 595F  F179       X back
+	cal   REST_X                  ; 595F  F179       X back
 	pop                           ; 5961  5B
 	cpia  0x0D                    ; 5962  670D       ENTER?
 	jrzp  .disk_changed           ; 5964  382D
@@ -5459,7 +5459,7 @@ KW_COPY:
 	pop                           ; 5976  5B         drop the two letters
 	pop                           ; 5977  5B
 	call  FILES_SAVE_X            ; 5978  7855CE     keep X
-	cal   X1745                   ; 597B  F745       text screen reset, LCD not redrawn
+	cal   RESET_SCR_BLANK         ; 597B  F745       text screen reset, LCD not redrawn
 	call  FILES_REST_X            ; 597D  7855DD     X back
 	lp    0x35                    ; 5980  B5
 	orim  0x20                    ; 5981  6120       (35) b5 := 1: BRK, drive left waiting
@@ -5506,7 +5506,7 @@ KW_COPY:
 	pop                           ; 59BD  5B
 .reset_screen:
 	call  FILES_SAVE_X            ; 59BE  7855CE     keep X
-	cal   X1745                   ; 59C1  F745       text screen reset, LCD not redrawn
+	cal   RESET_SCR_BLANK         ; 59C1  F745       text screen reset, LCD not redrawn
 	call  FILES_REST_X            ; 59C3  7855DD     X back
 	jrp   .ret_nc                 ; 59C6  2C06
 
@@ -5518,7 +5518,7 @@ KW_COPY:
 	rc                            ; 59CD  D1
 	rtn                           ; 59CE  37
 .error_8:
-	cal   X10E1                   ; 59CF  F0E1       ERROR 8
+	cal   ERR_8                   ; 59CF  F0E1       ERROR 8
 	jrp   .ret_c                  ; 59D1  2C24
 .fdd_error:
 	call  FAR_TST_BRK             ; 59D3  78412B     BRK ((35) b5)?
@@ -5541,7 +5541,7 @@ KW_COPY:
 .step_back:
 	dx                            ; 59F3  05         X before the byte read
 .error_1:
-	cal   X10C0                   ; 59F4  F0C0       ERROR 1
+	cal   ERR_1                   ; 59F4  F0C0       ERROR 1
 .ret_c:
 	sc                            ; 59F6  D0
 	rtn                           ; 59F7  37
@@ -5577,22 +5577,22 @@ KW_OPEN:
 	call  FAR_EVAL_EXPR           ; 5A12  78406D     B0: evaluate the string
 	jrncp .check_name             ; 5A15  2A10       value found
 	dx                            ; 5A17  05
-	cal   X12DB                   ; 5A18  F2DB       stopped at the token FOR (FE 57)?
+	cal   IXL_CARD                ; 5A18  F2DB       stopped at the token FOR (FE 57)?
 	cpia  0xFE                    ; 5A1A  67FE
 	jrnzp .ret_c                  ; 5A1C  284A       no: error of the evaluator
-	cal   X12DB                   ; 5A1E  F2DB
+	cal   IXL_CARD                ; 5A1E  F2DB
 	cpia  0x57                    ; 5A20  6757
 	jrnzp .not_for                ; 5A22  2825       no: X back, error of the evaluator
 	dx                            ; 5A24  05         X before FOR
 	dx                            ; 5A25  05
 .check_name:
-	cal   X18A3                   ; 5A26  F8A3       string?
+	cal   IS_STRING               ; 5A26  F8A3       string?
 	jrcp  .error_9                ; 5A28  3A36       no: ERROR 9
-	cal   X1197                   ; 5A2A  F197       X <-> (38-39): text pointer saved
+	cal   EX_X_R38                ; 5A2A  F197       X <-> (38-39): text pointer saved
 	lp    0x06                    ; 5A2C  86
 	liq   0x15                    ; 5A2D  1315
 	mvb                           ; 5A2F  0A         Y := string address (15-16)
-	call  X112F                   ; 5A30  78112F     X := string address
+	call  LD_X_Y                  ; 5A30  78112F     X := string address
 	lp    0x17                    ; 5A33  97
 	ldm                           ; 5A34  59         A = length (17)
 	cpia  0x02                    ; 5A35  6702       shorter than 2 characters?
@@ -5601,7 +5601,7 @@ KW_OPEN:
 	adm                           ; 5A3A  44         Y low + length: end of the string
 	cpim  0xAF                    ; 5A3B  63AF       at xxAF or above?
 	jrncp .error_5                ; 5A3D  2A25       yes: ERROR 5
-	cal   X12DB                   ; 5A3F  F2DB       A := second character
+	cal   IXL_CARD                ; 5A3F  F2DB       A := second character
 	dx                            ; 5A41  05         X := string address again
 	cpia  0x3A                    ; 5A42  673A       ':' (drive given)?
 	jrnzp .serial_text            ; 5A44  2810       no: serial conditions
@@ -5610,22 +5610,22 @@ KW_OPEN:
 	dx                            ; 5A48  05
 	jrp   .ret_c                  ; 5A49  2C1D
 .no_argument:
-	call  X1517                   ; 5A4B  781517     serial port open already?
+	call  TST_SIO_OPEN            ; 5A4B  781517     serial port open already?
 	jpz   FAR_SIO_OPENCMD         ; 5A4E  7E40EF     no: B4 opens it and returns to the caller
 .error_8:
-	cal   X10E1                   ; 5A51  F0E1       ERROR 8: the port is open
+	cal   ERR_8                   ; 5A51  F0E1       ERROR 8: the port is open
 	jrp   .ret_c                  ; 5A53  2C13
 .serial_text:
-	call  X1517                   ; 5A55  781517     serial port open already?
+	call  TST_SIO_OPEN            ; 5A55  781517     serial port open already?
 	jpz   FAR_SIO_OPENPARM        ; 5A58  7E40F3     no: B4 takes the conditions, opens it
-	cal   X1197                   ; 5A5B  F197       X := text pointer; ERROR 8
+	cal   EX_X_R38                ; 5A5B  F197       X := text pointer; ERROR 8
 	jrm   .error_8                ; 5A5D  2D0D
 .error_9:
-	cal   X10E6                   ; 5A5F  F0E6       ERROR 9: not a string
+	cal   ERR_9                   ; 5A5F  F0E6       ERROR 9: not a string
 	jrp   .ret_c                  ; 5A61  2C05
 .error_5:
-	cal   X1197                   ; 5A63  F197       X := text pointer; ERROR 5
-	cal   X10D2                   ; 5A65  F0D2
+	cal   EX_X_R38                ; 5A63  F197       X := text pointer; ERROR 5
+	cal   ERR_5                   ; 5A65  F0D2
 .ret_c:
 	sc                            ; 5A67  D0
 	rtn                           ; 5A68  37
@@ -5719,7 +5719,7 @@ KW_OPEN:
 .open_step_back:
 	dx                            ; 5B09  05         X before the byte read
 .open_error_1:
-	cal   X10C0                   ; 5B0A  F0C0       ERROR 1
+	cal   ERR_1                   ; 5B0A  F0C0       ERROR 1
 .open_ret_c:
 	sc                            ; 5B0C  D0
 	rtn                           ; 5B0D  37
@@ -5741,18 +5741,18 @@ KW_CLOSE:
 	jrcp  .check_number           ; 5B11  3A05       no: C, A = character
 	jrp   FDD_CLOSEALL            ; 5B13  2C6F       none: close everything
 .next_number:
-	cal   X12DB                   ; 5B15  F2DB
+	cal   IXL_CARD                ; 5B15  F2DB
 .check_number:
 	cpia  0x23                    ; 5B17  6723       '#'?
 	jrnzp .error_1                ; 5B19  2833
-	cal   X12DB                   ; 5B1B  F2DB
+	cal   IXL_CARD                ; 5B1B  F2DB
 	cpia  0x31                    ; 5B1D  6731       file number below '1'?
 	jrcp  .syntax_error           ; 5B1F  3A28
 	cpia  0x38                    ; 5B21  6738       '8' or above?
 	jrncp .error_1                ; 5B23  2A29
 	sbia  0x30                    ; 5B25  7530
 	exab                          ; 5B27  DA         B := file number
-	cal   X12DB                   ; 5B28  F2DB       next byte of the line
+	cal   IXL_CARD                ; 5B28  F2DB       next byte of the line
 	cpia  0x2C                    ; 5B2A  672C       ',': another number follows?
 	jrnzp .last_number            ; 5B2C  280E
 	exab                          ; 5B2E  DA
@@ -5776,7 +5776,7 @@ KW_CLOSE:
 	jrnzp .error_1                ; 5B4A  2802
 	dx                            ; 5B4C  05         X before the CR
 .error_1:
-	cal   X10C0                   ; 5B4D  F0C0       ERROR 1
+	cal   ERR_1                   ; 5B4D  F0C0       ERROR 1
 .ret_c:
 	sc                            ; 5B4F  D0
 	rtn                           ; 5B50  37
@@ -5900,10 +5900,10 @@ KW_NAME:
 .old_wildcard:
 	call  HAS_WILDCARD            ; 5BB5  78609B     '*' or '?' in the old name?
 	jrcp  .error_1                ; 5BB8  3A7B       yes: ERROR 1
-	cal   X12DB                   ; 5BBA  F2DB       next byte of the line
+	cal   IXL_CARD                ; 5BBA  F2DB       next byte of the line
 	cpia  0xFE                    ; 5BBC  67FE       token prefix FE?
 	jrnzp .syntax_error           ; 5BBE  2870
-	cal   X12DB                   ; 5BC0  F2DB
+	cal   IXL_CARD                ; 5BC0  F2DB
 	cpia  0x73                    ; 5BC2  6773       AS (FE 73)?
 	jrnzp .step_back              ; 5BC4  286E       no: ERROR 1
 	lp    0x10                    ; 5BC6  90
@@ -5919,7 +5919,7 @@ KW_NAME:
 .new_wildcard:
 	call  HAS_WILDCARD            ; 5BD9  78609B     '*' or '?' in the new name?
 	jrcp  .error_1                ; 5BDC  3A57       yes: ERROR 1
-	cal   X12DB                   ; 5BDE  F2DB       next byte of the line
+	cal   IXL_CARD                ; 5BDE  F2DB       next byte of the line
 	cpia  0x0D                    ; 5BE0  670D       line end (0D)? ':' is not taken
 	jrnzp .error_1                ; 5BE2  2851
 	dx                            ; 5BE4  05
@@ -5980,7 +5980,7 @@ KW_NAME:
 .step_back:
 	dx                            ; 5C33  05         X before the byte read
 .error_1:
-	cal   X10C0                   ; 5C34  F0C0       ERROR 1
+	cal   ERR_1                   ; 5C34  F0C0       ERROR 1
 .ret_c:
 	sc                            ; 5C36  D0
 	rtn                           ; 5C37  37
@@ -5997,7 +5997,7 @@ KW_NAME:
 ;   Error conditions: as BCMD_SET or B3:KW_SET_MEM
 ;------------------------------------------------------------------------------
 KW_SET:
-	cal   X12DB                   ; 5C38  F2DB       next byte of the line
+	cal   IXL_CARD                ; 5C38  F2DB       next byte of the line
 	cpia  0x22                    ; 5C3A  6722       '"'?
 	jpnz  FAR_KW_SET_MEM          ; 5C3C  7C40AC     no: B3, SET MEM
 	dx                            ; 5C3F  05
@@ -6024,13 +6024,13 @@ BCMD_SET:
 	tsim  0x80                    ; 5C46  6280       no drive given?
 	jrnzp .error_1                ; 5C48  286D       yes: ERROR 1
 	call  EXT_DEFAULT             ; 5C4A  7860AE     no ext: '*' if the name has '*', else ' '
-	cal   X12DB                   ; 5C4D  F2DB       next byte of the line
+	cal   IXL_CARD                ; 5C4D  F2DB       next byte of the line
 	cpia  0x2C                    ; 5C4F  672C       ','?
 	jrnzp .syntax_error           ; 5C51  285F
-	cal   X12DB                   ; 5C53  F2DB
+	cal   IXL_CARD                ; 5C53  F2DB
 	cpia  0x22                    ; 5C55  6722       '"'?
 	jrnzp .syntax_error           ; 5C57  2859
-	cal   X12DB                   ; 5C59  F2DB
+	cal   IXL_CARD                ; 5C59  F2DB
 	cpia  0x49                    ; 5C5B  6749       "I"?
 	jrzp  .closing_quote          ; 5C5D  3809
 	cpia  0x50                    ; 5C5F  6750       "P"?
@@ -6039,10 +6039,10 @@ BCMD_SET:
 	jrnzp .syntax_error           ; 5C65  284B
 .closing_quote:
 	exab                          ; 5C67  DA         B := attribute character
-	cal   X12DB                   ; 5C68  F2DB
+	cal   IXL_CARD                ; 5C68  F2DB
 	cpia  0x22                    ; 5C6A  6722       closing '"'?
 	jrnzp .syntax_error           ; 5C6C  2844
-	cal   X12DB                   ; 5C6E  F2DB
+	cal   IXL_CARD                ; 5C6E  F2DB
 	cpia  0x0D                    ; 5C70  670D       line end (0D)? ':' is not taken
 	jrnzp .error_1                ; 5C72  2843       no: ERROR 1
 	dx                            ; 5C74  05
@@ -6088,7 +6088,7 @@ BCMD_SET:
 	jrnzp .error_1                ; 5CB3  2802
 	dx                            ; 5CB5  05         X before the CR
 .error_1:
-	cal   X10C0                   ; 5CB6  F0C0       ERROR 1
+	cal   ERR_1                   ; 5CB6  F0C0       ERROR 1
 .ret_c:
 	sc                            ; 5CB8  D0
 	rtn                           ; 5CB9  37
@@ -6118,7 +6118,7 @@ KW_KILL:
 .wildcard:
 	call  HAS_WILDCARD            ; 5CCB  78609B     '*' or '?' in the name?
 	jrcp  .error_1                ; 5CCE  3A22       yes: ERROR 1
-	cal   X12DB                   ; 5CD0  F2DB       next byte of the line
+	cal   IXL_CARD                ; 5CD0  F2DB       next byte of the line
 	cpia  0x0D                    ; 5CD2  670D       line end (0D)? ':' is not taken
 	jrnzp .error_1                ; 5CD4  281C
 	dx                            ; 5CD6  05
@@ -6138,7 +6138,7 @@ KW_KILL:
 	sc                            ; 5CEF  D0
 	rtn                           ; 5CF0  37
 .error_1:
-	cal   X10C0                   ; 5CF1  F0C0       ERROR 1
+	cal   ERR_1                   ; 5CF1  F0C0       ERROR 1
 .ret:
 	rtn                           ; 5CF3  37
 
@@ -6156,10 +6156,10 @@ KW_KILL:
 ;                     8: handshake; NC after BRK ((35) b5)
 ;------------------------------------------------------------------------------
 KW_INIT:
-	cal   X12DB                   ; 5CF4  F2DB
+	cal   IXL_CARD                ; 5CF4  F2DB
 	cpia  0x22                    ; 5CF6  6722       '"'?
 	jrnzp .error_1                ; 5CF8  2852
-	cal   X12DB                   ; 5CFA  F2DB       drive letter
+	cal   IXL_CARD                ; 5CFA  F2DB       drive letter
 	cpia  0x58                    ; 5CFC  6758       X?
 	jrzp  .drive_given            ; 5CFE  380F
 	cpia  0x59                    ; 5D00  6759       Y?
@@ -6172,13 +6172,13 @@ KW_INIT:
 	ania  0xDF                    ; 5D0C  64DF
 .drive_given:
 	exab                          ; 5D0E  DA         B := drive letter
-	cal   X12DB                   ; 5D0F  F2DB
+	cal   IXL_CARD                ; 5D0F  F2DB
 	cpia  0x3A                    ; 5D11  673A       ':'?
 	jrnzp .error_1                ; 5D13  2837
-	cal   X12DB                   ; 5D15  F2DB
+	cal   IXL_CARD                ; 5D15  F2DB
 	cpia  0x22                    ; 5D17  6722       closing '"'?
 	jrnzp .error_1                ; 5D19  2831
-	cal   X12DB                   ; 5D1B  F2DB
+	cal   IXL_CARD                ; 5D1B  F2DB
 	cpia  0x0D                    ; 5D1D  670D       line end (0D)? ':' is not taken
 	jrnzp .error_1                ; 5D1F  282B
 	dx                            ; 5D21  05
@@ -6209,7 +6209,7 @@ KW_INIT:
 	sc                            ; 5D49  D0
 	rtn                           ; 5D4A  37
 .error_1:
-	cal   X10C0                   ; 5D4B  F0C0       ERROR 1
+	cal   ERR_1                   ; 5D4B  F0C0       ERROR 1
 	rtn                           ; 5D4D  37
 
 
@@ -6437,10 +6437,10 @@ FNAME_EVAL:
 	call  FAR_EVAL_EXPR           ; 5E11  78406D
 	jrncp .check_string           ; 5E14  2A18       NC: value in floatX
 	dx                            ; 5E16  05
-	cal   X12DB                   ; 5E17  F2DB       stopped (C): at a two-byte token?
+	cal   IXL_CARD                ; 5E17  F2DB       stopped (C): at a two-byte token?
 	cpia  0xFE                    ; 5E19  67FE
 	jrnzp .ret_c                  ; 5E1B  280C
-	cal   X12DB                   ; 5E1D  F2DB       its second byte
+	cal   IXL_CARD                ; 5E1D  F2DB       its second byte
 	cpia  0x73                    ; 5E1F  6773       AS?
 	jrzp  .at_token               ; 5E21  3809
 	cpia  0x52                    ; 5E23  6752       or TO?
@@ -6453,13 +6453,13 @@ FNAME_EVAL:
 	dx                            ; 5E2B  05         back before the token
 	dx                            ; 5E2C  05
 .check_string:
-	cal   X18A3                   ; 5E2D  F8A3       string?
+	cal   IS_STRING               ; 5E2D  F8A3       string?
 	jrcp  FNAME_PARSE.not_a_string ; 5E2F  3A93       no: ERROR 1
-	cal   X1197                   ; 5E31  F197       X <-> (38-39): program pointer saved
+	cal   EX_X_R38                ; 5E31  F197       X <-> (38-39): program pointer saved
 	lp    0x06                    ; 5E33  86
 	liq   0x15                    ; 5E34  1315
 	mvb                           ; 5E36  0A         Y := string address (15-16)
-	cal   X112F                   ; 5E37  F12F       X := Y: the string
+	cal   LD_X_Y                  ; 5E37  F12F       X := Y: the string
 	lp    0x17                    ; 5E39  97
 	ldm                           ; 5E3A  59         A = length (17)
 	cpia  0x00                    ; 5E3B  6700       empty?
@@ -6491,16 +6491,16 @@ FNAME_PARSE:
 	exam                          ; 5E4E  DB
 	dy                            ; 5E4F  07         00 after the string
 	lia   0x00                    ; 5E50  0200
-	cal   X131B                   ; 5E52  F31B
+	cal   IYS_CARD                ; 5E52  F31B
 	lp    0x10                    ; 5E54  90         (10) := A0: no drive yet
 	orim  0x80                    ; 5E55  6180
 	dx                            ; 5E57  05
-	cal   X12DB                   ; 5E58  F2DB       1st character
+	cal   IXL_CARD                ; 5E58  F2DB       1st character
 	lp    0x10                    ; 5E5A  90
 	cpia  0x00                    ; 5E5B  6700       empty string?
 	jrzp  .error_1                ; 5E5D  384A
 	exab                          ; 5E5F  DA         B := 1st character
-	cal   X12DB                   ; 5E60  F2DB
+	cal   IXL_CARD                ; 5E60  F2DB
 	lp    0x10                    ; 5E62  90
 	cpia  0x3A                    ; 5E63  673A       2nd ':': drive given?
 	jrnzp .no_drive               ; 5E65  2837
@@ -6539,7 +6539,7 @@ FNAME_PARSE:
 	cpia  0x00                    ; 5E95  6700       string end?
 	jrnzp .error_1                ; 5E97  2810       no: ERROR 1
 .ret_nc:
-	cal   X1197                   ; 5E99  F197       X := program pointer again
+	cal   EX_X_R38                ; 5E99  F197       X := program pointer again
 	rc                            ; 5E9B  D1         NC: name parsed
 	rtn                           ; 5E9C  37
 .no_drive:
@@ -6552,8 +6552,8 @@ FNAME_PARSE:
 	cpia  0x00                    ; 5EA4  6700       string end?
 	jrzm  .ret_nc                 ; 5EA6  390E
 .error_1:
-	cal   X1197                   ; 5EA8  F197       X back; ERROR 1
-	cal   X10C0                   ; 5EAA  F0C0
+	cal   EX_X_R38                ; 5EA8  F197       X back; ERROR 1
+	cal   ERR_1                   ; 5EAA  F0C0
 	rtn                           ; 5EAC  37
 .empty_name:
 	exab                          ; 5EAD  DA
@@ -6568,11 +6568,11 @@ FNAME_PARSE:
 	orid  0x80                    ; 5EBF  D580
 	jrm   .error_1                ; 5EC1  2D1A       ERROR 1 all the same
 .not_a_string:
-	cal   X10C0                   ; 5EC3  F0C0       ERROR 1: not a string
+	cal   ERR_1                   ; 5EC3  F0C0       ERROR 1: not a string
 	jrp   .ret                    ; 5EC5  2C05
 .error_5:
-	cal   X1197                   ; 5EC7  F197       X back; ERROR 5
-	cal   X10D2                   ; 5EC9  F0D2
+	cal   EX_X_R38                ; 5EC7  F197       X back; ERROR 5
+	cal   ERR_5                   ; 5EC9  F0D2
 .ret:
 	rtn                           ; 5ECB  37
 
@@ -6602,14 +6602,14 @@ FNAME_COPY:
 .skip_long:
 	call  FNAME_CHAR              ; 5ED6  785EFB     skip the rest of a long name
 	jrncm .skip_long              ; 5ED9  2B04
-	cal   X17CD                   ; 5EDB  F7CD       first byte of a kanji?
+	cal   IS_SJIS_LEAD            ; 5EDB  F7CD       first byte of a kanji?
 	jrncp .ret                    ; 5EDD  2A04       no: A = stopper
 	ixl                           ; 5EDF  24         yes: skip the second byte too
 	jrm   .skip_long              ; 5EE0  2D0B
 .ret:
 	rtn                           ; 5EE2  37
 .not_single:
-	cal   X17CD                   ; 5EE3  F7CD       first byte of a kanji?
+	cal   IS_SJIS_LEAD            ; 5EE3  F7CD       first byte of a kanji?
 	jrncp .stopper                ; 5EE5  2A0A       no: A = stopper
 	rc                            ; 5EE7  D1
 	exam                          ; 5EE8  DB         store the first byte
@@ -6644,7 +6644,7 @@ FNAME_COPY:
 ;------------------------------------------------------------------------------
 FNAME_CHAR:
 	ixl                           ; 5EFB  24
-	cal   X17E8                   ; 5EFC  F7E8       FD, FE or first byte of a kanji?
+	cal   IS_2BYTE_CODE           ; 5EFC  F7E8       FD, FE or first byte of a kanji?
 	jrcp  .invalid                ; 5EFE  3A41
 	cpia  0xE0                    ; 5F00  67E0       E0 and above: invalid
 	jrncp .invalid                ; 5F02  2A3D
@@ -6704,9 +6704,9 @@ LCD_CLRLINE:
 	lp    0x10                    ; 5F44  90
 	lii   0x17                    ; 5F45  0017
 	film                          ; 5F47  1E
-	cal   X116C                   ; 5F48  F16C       X aside in 2AB0
+	cal   SAVE_X                  ; 5F48  F16C       X aside in 2AB0
 	call  FAR_ROWBUF_DRAW         ; 5F4A  784082
-	cal   X1179                   ; 5F4D  F179       X back
+	cal   REST_X                  ; 5F4D  F179       X back
 	rtn                           ; 5F4F  37
 
 
@@ -6739,7 +6739,7 @@ CLR_R10_24:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 STMT_END_X_B5:
-	cal   X12DB                   ; 5F57  F2DB
+	cal   IXL_CARD                ; 5F57  F2DB
 
 
 
@@ -6780,7 +6780,7 @@ CHK_FILENO:
 	cpia  0x02                    ; 5F74  6702       2-7: NC
 	jrncp .ret                    ; 5F76  2A03
 .err_2:
-	cal   X10B9                   ; 5F78  F0B9
+	cal   ERR_2                   ; 5F78  F0B9
 .ret:
 	rtn                           ; 5F7A  37
 
@@ -6802,7 +6802,7 @@ CHK_DRIVENO:
 	cpia  0x01                    ; 5F84  6701       1-2: NC
 	jrncp .ret                    ; 5F86  2A03
 .err_2:
-	cal   X10B9                   ; 5F88  F0B9
+	cal   ERR_2                   ; 5F88  F0B9
 .ret:
 	rtn                           ; 5F8A  37
 
@@ -7290,7 +7290,7 @@ POP_X_B5:
 ;   Error conditions: C and (34) = 9 (string) or 3 (out of range)
 ;------------------------------------------------------------------------------
 BCD_TO_BYTE:
-	cal   X090E                   ; 612B  E90E       CPU: (18-19) := X, range 0-255
+	cal   BCD_TO_W0C              ; 612B  E90E       CPU: (18-19) := X, range 0-255
 	lp    0x18                    ; 612D  98
 	rtn                           ; 612E  37
 
@@ -7307,8 +7307,8 @@ BCD_TO_BYTE:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 COPY_UP_NEG_B5:
-	cal   X12DB                   ; 612F  F2DB
-	cal   X131B                   ; 6131  F31B
+	cal   IXL_CARD                ; 612F  F2DB
+	cal   IYS_CARD                ; 6131  F31B
 	inck                          ; 6133  48         count low byte up
 	jrncm COPY_UP_NEG_B5          ; 6134  2B06
 	incl                          ; 6136  C8         count high byte up
@@ -7331,10 +7331,10 @@ NEWVAR_HEAD:
 	dy                            ; 613D  07
 	lp    0x0A                    ; 613E  8A         first name byte (K)
 	ldm                           ; 613F  59
-	cal   X131B                   ; 6140  F31B
+	cal   IYS_CARD                ; 6140  F31B
 	lp    0x0B                    ; 6142  8B         second (L)
 	ldm                           ; 6143  59
-	cal   X131B                   ; 6144  F31B
+	cal   IYS_CARD                ; 6144  F31B
 	rtn                           ; 6146  37
 
 
@@ -7404,8 +7404,8 @@ SET_BASEND_KEEPX:
 MERGE_RESET:
 	lidp  PRT_EQ_LPRT             ; 6166  10FFE8
 	anid  0x7F                    ; 6169  D47F       FFE8 b7 := 0: no merged blocks
-	cal   X11F1                   ; 616B  F1F1       FFDB := BASIC start
-	cal   X11FC                   ; 616D  F1FC       FEF0 := FFDB
+	cal   SET_MERGE_BAS           ; 616B  F1F1       FFDB := BASIC start
+	cal   SET_CUR_MERGE           ; 616D  F1FC       FEF0 := FFDB
 	rtn                           ; 616F  37
 
 
@@ -7422,10 +7422,10 @@ MERGE_RESET:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 NEXT_BLOCK_B5:
-	cal   X112A                   ; 6170  F12A       Y := X
+	cal   LD_Y_X                  ; 6170  F12A       Y := X
 	call  CMP_Y_BASEND            ; 6172  7861AE     Z: Y = BAS_END
 	jrnzp .another                ; 6175  2805
-	cal   X11FC                   ; 6177  F1FC       last block: FEF0 := FFDB
+	cal   SET_CUR_MERGE           ; 6177  F1FC       last block: FEF0 := FFDB
 	rc                            ; 6179  D1
 	rtn                           ; 617A  37
 .another:
@@ -7591,7 +7591,7 @@ LDBA_BASSTART:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LDX_CUR_MERGE:
-	cal   X11FC                   ; 61D9  F1FC       FEF0 := FFDB
+	cal   SET_CUR_MERGE           ; 61D9  F1FC       FEF0 := FFDB
 	lidp  MERGE_CUR               ; 61DB  10FEF0
 	lp    0x04                    ; 61DE  84
 	mvbd                          ; 61DF  1A         X := FEF0
@@ -7607,7 +7607,7 @@ LDX_CUR_MERGE:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SKIP_SPACES_B5:
-	cal   X12DB                   ; 61E1  F2DB
+	cal   IXL_CARD                ; 61E1  F2DB
 	cpia  0x20                    ; 61E3  6720
 	jrzm  SKIP_SPACES_B5          ; 61E5  3905
 	rtn                           ; 61E7  37
@@ -7667,10 +7667,10 @@ FDD_DETOKEN:
 .next_byte:
 	deck                          ; 61FA  49         K bytes done?
 	jrcp  .end_text               ; 61FB  3A29       yes: end
-	cal   X12DB                   ; 61FD  F2DB
-	call  X17E8                   ; 61FF  7817E8     FD, FE or first byte of a kanji?
+	cal   IXL_CARD                ; 61FD  F2DB
+	call  IS_2BYTE_CODE           ; 61FF  7817E8     FD, FE or first byte of a kanji?
 	jrncp .token                  ; 6202  2A33       no: single byte
-	call  X17CD                   ; 6204  7817CD     first byte of a kanji?
+	call  IS_SJIS_LEAD            ; 6204  7817CD     first byte of a kanji?
 	jrncp .token_2                ; 6207  2A61       no: FD or FE, a token
 	iy                            ; 6209  06         room for two bytes?
 	lp    0x06                    ; 620A  86
@@ -7680,7 +7680,7 @@ FDD_DETOKEN:
 	deck                          ; 6210  49         second byte there?
 	jrcp  .half_kanji             ; 6211  3A1E       no: drop the first one
 	iys                           ; 6213  26         first byte
-	cal   X12DB                   ; 6214  F2DB       A := second byte
+	cal   IXL_CARD                ; 6214  F2DB       A := second byte
 .plain_char:
 	lp    0x33                    ; 6216  B3         (33) b0 := 0: last was a character
 	anim  0xFE                    ; 6217  60FE
@@ -7771,7 +7771,7 @@ FDD_DETOKEN:
 	orim  0x01                    ; 6277  6101
 	deck                          ; 6279  49         prefix as the last byte: end
 	jrcm  .end_text               ; 627A  3B56
-	cal   X12DB                   ; 627C  F2DB       A := t
+	cal   IXL_CARD                ; 627C  F2DB       A := t
 .put_name:
 	lp    0x2D                    ; 627E  AD         (2D-2E) := X
 	liq   0x04                    ; 627F  1304
@@ -7781,7 +7781,7 @@ FDD_DETOKEN:
 	lp    0x04                    ; 6287  84         X back into the string
 	liq   0x2D                    ; 6288  132D
 	mvb                           ; 628A  0A
-	cal   X12DB                   ; 628B  F2DB       CR behind the keyword?
+	cal   IXL_CARD                ; 628B  F2DB       CR behind the keyword?
 	cpia  0x0D                    ; 628D  670D
 	jrzm  .end_text               ; 628F  396B       yes: end
 	dx                            ; 6291  05         no: X back, space after the keyword
@@ -7827,10 +7827,10 @@ DSK_FMTLINE:
 	jrcp  .end_text               ; 62B5  3A58
 	lidp  0x2CB0                  ; 62B7  102CB0     2CB0 b1 := 0: single byte
 	anid  0xFD                    ; 62BA  D4FD
-	cal   X12DB                   ; 62BC  F2DB
-	cal   X17E8                   ; 62BE  F7E8       FD, FE or first byte of a kanji?
+	cal   IXL_CARD                ; 62BC  F2DB
+	cal   IS_2BYTE_CODE           ; 62BE  F7E8       FD, FE or first byte of a kanji?
 	jrncp .single_byte            ; 62C0  2A51       no: single byte
-	cal   X17CD                   ; 62C2  F7CD       first byte of a kanji?
+	cal   IS_SJIS_LEAD            ; 62C2  F7CD       first byte of a kanji?
 	jrncp .token_2                ; 62C4  2A80       no: FD or FE, a token
 	iy                            ; 62C6  06         room for two bytes?
 	lp    0x06                    ; 62C7  86
@@ -7842,7 +7842,7 @@ DSK_FMTLINE:
 	iys                           ; 62D0  26         first byte
 	lidp  0x2CB0                  ; 62D1  102CB0     2CB0 b1 := 1: second byte follows
 	orid  0x02                    ; 62D4  D502
-	cal   X12DB                   ; 62D6  F2DB       A := second byte
+	cal   IXL_CARD                ; 62D6  F2DB       A := second byte
 .plain_char:
 	lp    0x33                    ; 62D8  B3         (33) b0 := 0: last was a character
 	anim  0xFE                    ; 62D9  60FE
@@ -7945,7 +7945,7 @@ DSK_FMTLINE:
 	lp    0x33                    ; 6352  B3         (33) b0 := 1: last was a keyword
 	orim  0x01                    ; 6353  6101
 	deck                          ; 6355  49         (the limit is not tested here)
-	cal   X12DB                   ; 6356  F2DB       A := t
+	cal   IXL_CARD                ; 6356  F2DB       A := t
 .put_name:
 	lp    0x2D                    ; 6358  AD         (2D-2E) := X
 	liq   0x04                    ; 6359  1304
@@ -7955,7 +7955,7 @@ DSK_FMTLINE:
 	lp    0x04                    ; 6361  84         X back into the line
 	liq   0x2D                    ; 6362  132D
 	mvb                           ; 6364  0A
-	cal   X12DB                   ; 6365  F2DB       CR behind the keyword?
+	cal   IXL_CARD                ; 6365  F2DB       CR behind the keyword?
 	cpia  0x0D                    ; 6367  670D
 	jrzm  .store                  ; 6369  398F       yes: store it, no space
 	dx                            ; 636B  05         no: X back, space after the keyword
@@ -7976,7 +7976,7 @@ IXL_KEEP_P_B5:
 	ldp                           ; 6370  20         2CBD := P
 	lidp  0x2CBD                  ; 6371  102CBD
 	std                           ; 6374  52
-	cal   X12DB                   ; 6375  F2DB
+	cal   IXL_CARD                ; 6375  F2DB
 	push                          ; 6377  34
 	lidp  0x2CBD                  ; 6378  102CBD     P := 2CBD
 	ldd                           ; 637B  57
@@ -8000,7 +8000,7 @@ IYS_KEEP_P_B5:
 	lidp  0x2CBD                  ; 6381  102CBD
 	std                           ; 6384  52
 	pop                           ; 6385  5B
-	cal   X131B                   ; 6386  F31B
+	cal   IYS_CARD                ; 6386  F31B
 	lidp  0x2CBD                  ; 6388  102CBD     P := 2CBD
 	ldd                           ; 638B  57
 	stp                           ; 638C  30

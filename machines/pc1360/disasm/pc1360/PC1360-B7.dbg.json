@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 1.0.0",
+  "tool": "cuasm 1.2.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1360-B7.asm", "md5": "bb2879294e05f9e231d297b516202003"}
+    {"id": 0, "path": "PC1360-B7.asm", "md5": "8ae51f708aedea0ed47f232edfb8be1f"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1360-B7.bin", "start": 16384, "size": 16384, "md5": "f77fc00bad6f519a7337ffadf4e193e7"}
@@ -6894,20 +6894,20 @@
   ],
   "phases": [],
   "symbols": [
-    {"name": "X0139", "value": 313, "bank": null, "output": null, "kind": "const", "source": 0, "line": 5},
-    {"name": "X0281", "value": 641, "bank": null, "output": null, "kind": "const", "source": 0, "line": 6},
-    {"name": "X034C", "value": 844, "bank": null, "output": null, "kind": "const", "source": 0, "line": 7},
-    {"name": "X1108", "value": 4360, "bank": null, "output": null, "kind": "const", "source": 0, "line": 8},
-    {"name": "X1118", "value": 4376, "bank": null, "output": null, "kind": "const", "source": 0, "line": 9},
-    {"name": "X111E", "value": 4382, "bank": null, "output": null, "kind": "const", "source": 0, "line": 10},
-    {"name": "X1124", "value": 4388, "bank": null, "output": null, "kind": "const", "source": 0, "line": 11},
-    {"name": "X112A", "value": 4394, "bank": null, "output": null, "kind": "const", "source": 0, "line": 12},
-    {"name": "X112F", "value": 4399, "bank": null, "output": null, "kind": "const", "source": 0, "line": 13},
-    {"name": "X1283", "value": 4739, "bank": null, "output": null, "kind": "const", "source": 0, "line": 14},
-    {"name": "X13CA", "value": 5066, "bank": null, "output": null, "kind": "const", "source": 0, "line": 15},
-    {"name": "X17CD", "value": 6093, "bank": null, "output": null, "kind": "const", "source": 0, "line": 16},
-    {"name": "X18F6", "value": 6390, "bank": null, "output": null, "kind": "const", "source": 0, "line": 17},
-    {"name": "X19FD", "value": 6653, "bank": null, "output": null, "kind": "const", "source": 0, "line": 18},
+    {"name": "OFF_KEY_TEST", "value": 313, "bank": null, "output": null, "kind": "const", "source": 0, "line": 5},
+    {"name": "JIS_TO_SJIS", "value": 641, "bank": null, "output": null, "kind": "const", "source": 0, "line": 6},
+    {"name": "BCD2_TO_BIN", "value": 844, "bank": null, "output": null, "kind": "const", "source": 0, "line": 7},
+    {"name": "LD_Y_BA", "value": 4360, "bank": null, "output": null, "kind": "const", "source": 0, "line": 8},
+    {"name": "LDY_BA_INC", "value": 4376, "bank": null, "output": null, "kind": "const", "source": 0, "line": 9},
+    {"name": "LD_X_BA1", "value": 4382, "bank": null, "output": null, "kind": "const", "source": 0, "line": 10},
+    {"name": "LD_Y_BA1", "value": 4388, "bank": null, "output": null, "kind": "const", "source": 0, "line": 11},
+    {"name": "LD_Y_X", "value": 4394, "bank": null, "output": null, "kind": "const", "source": 0, "line": 12},
+    {"name": "LD_X_Y", "value": 4399, "bank": null, "output": null, "kind": "const", "source": 0, "line": 13},
+    {"name": "BANKCALL", "value": 4739, "bank": null, "output": null, "kind": "const", "source": 0, "line": 14},
+    {"name": "SET_CTRL", "value": 5066, "bank": null, "output": null, "kind": "const", "source": 0, "line": 15},
+    {"name": "IS_SJIS_LEAD", "value": 6093, "bank": null, "output": null, "kind": "const", "source": 0, "line": 16},
+    {"name": "PORTS_RESET", "value": 6390, "bank": null, "output": null, "kind": "const", "source": 0, "line": 17},
+    {"name": "MARK_SLEEP", "value": 6653, "bank": null, "output": null, "kind": "const", "source": 0, "line": 18},
     {"name": "KEY_FLAGS", "value": 10364, "bank": null, "output": null, "kind": "const", "source": 0, "line": 19},
     {"name": "WAIT_TIME", "value": 10366, "bank": null, "output": null, "kind": "const", "source": 0, "line": 20},
     {"name": "KEY_REPEAT", "value": 10812, "bank": null, "output": null, "kind": "const", "source": 0, "line": 21},

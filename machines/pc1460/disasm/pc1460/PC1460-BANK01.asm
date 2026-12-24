@@ -3305,7 +3305,12 @@ FMT_VALUE:
 	jrm   .done                   ; 503E  2D32
 
 ; A string: B characters from (15-16), cut to 12 after "," (two-column PRINT) and to the
-; "&" width of the USING mask, padded with blanks to that width.
+; "&" width w of the USING mask, padded with blanks to that width. *** ROM bugs in the padding (seen on the
+;   PC-1403):
+; - The count (5074) uses the uncut length: above w it wraps, the blanks run to column 4F and the second
+;   item is lost: PRINT USING "&&&&&&&&&&&&";AB$,"X" with 13 characters shows only the first 12.
+; - The room is counted in characters, but a kana takes two bytes (FE xx): 30 kana with w = 60 write
+;   blanks beyond FEFF, FF01-FF03 = 20: the program is lost.
 .string:
 	call  FAR_STR_CHARCNT         ; 5040  7840C0     (17) := characters to the 00 (B00:STR_CHARCNT)
 	lp    0x17                    ; 5043  97         B := length
@@ -10390,6 +10395,7 @@ DO_COLOR:
 ; Sends "Mx,y" and a CR. A figure kept for PAINT is forgotten (FBFE b1).
 ; *** An error in y that comes up at the ")" is lost: GLCURSOR (10,1/0) goes to (10,0) [seen in Calc-U]. The PC-1360 tests for
 ; ERROR 1 and empty stacks (EVAL_LAST_ARG) and gives ERROR 2.
+; So an expression that breaks off is accepted too: (10,2*3+) goes to (10,2) (seen on the PC-1425).
 ;
 ;   Entry parameters: X -> last byte of the statement word
 ; Modified registers: as DO_LTEXT; also floatX, Y, FD00-FD03 = x and y, text from FD79, FBFE b0-b5 and b7,

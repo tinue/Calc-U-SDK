@@ -2,50 +2,50 @@
 ; Image: PC-1403-ROM/dumps/pc1360/b3-1360.rom  (16384 bytes at 4000), MD5 ef24af2d80fb762e125b3509d98e0ef8
 ; Assembler: cuasm (Calc-U-Asm): cuasm <file>
         .cpu     sc61860
-X00B5            = 0x00B5
-X0139            = 0x0139
-X014C            = 0x014C
-X0A74            = 0x0A74
-X0B0A            = 0x0B0A
-X0C42            = 0x0C42
-X10BF            = 0x10BF
-X10C0            = 0x10C0
-X10E1            = 0x10E1
-X10E6            = 0x10E6
-X10EA            = 0x10EA
-X1108            = 0x1108
-X110D            = 0x110D
-X111E            = 0x111E
-X1124            = 0x1124
-X112A            = 0x112A
-X112F            = 0x112F
-X119C            = 0x119C
-X11F1            = 0x11F1
-X11FC            = 0x11FC
-X1265            = 0x1265
-X1283            = 0x1283
-X12C7            = 0x12C7
-X12DB            = 0x12DB
-X12FC            = 0x12FC
-X131B            = 0x131B
-X133C            = 0x133C
-X13A3            = 0x13A3
-X13A9            = 0x13A9
-X13CA            = 0x13CA
-X1517            = 0x1517
-X153D            = 0x153D
-X154B            = 0x154B
-X15C5            = 0x15C5
-X16A5            = 0x16A5
-X175D            = 0x175D
-X17B6            = 0x17B6
-X17E8            = 0x17E8
-X184E            = 0x184E
-X18A7            = 0x18A7
-X18F6            = 0x18F6
-X19F7            = 0x19F7
-X19FD            = 0x19FD
-X1A04            = 0x1A04
+KEY_SCAN         = 0x00B5   ; in PC1360-CPU
+OFF_KEY_TEST     = 0x0139   ; in PC1360-CPU
+WAIT_KEY_DISP    = 0x014C   ; in PC1360-CPU
+MV_Y_TO_X        = 0x0A74   ; in PC1360-CPU
+RND_SEED_SET     = 0x0B0A   ; in PC1360-CPU
+LD_180PI_Y       = 0x0C42   ; in PC1360-CPU
+ERR_1_DX         = 0x10BF   ; in PC1360-CPU
+ERR_1            = 0x10C0   ; in PC1360-CPU
+ERR_8            = 0x10E1   ; in PC1360-CPU
+ERR_9            = 0x10E6   ; in PC1360-CPU
+SYSRAM_SAVE      = 0x10EA   ; in PC1360-CPU
+LD_Y_BA          = 0x1108   ; in PC1360-CPU
+LD_X_BA          = 0x110D   ; in PC1360-CPU
+LD_X_BA1         = 0x111E   ; in PC1360-CPU
+LD_Y_BA1         = 0x1124   ; in PC1360-CPU
+LD_Y_X           = 0x112A   ; in PC1360-CPU
+LD_X_Y           = 0x112F   ; in PC1360-CPU
+EX_X_BA          = 0x119C   ; in PC1360-CPU
+SET_MERGE_BAS    = 0x11F1   ; in PC1360-CPU
+SET_CUR_MERGE    = 0x11FC   ; in PC1360-CPU
+CLR_ANSWER       = 0x1265   ; in PC1360-CPU
+BANKCALL         = 0x1283   ; in PC1360-CPU
+BANKJUMP         = 0x12C7   ; in PC1360-CPU
+IXL_CARD         = 0x12DB   ; in PC1360-CPU
+DXL_CARD         = 0x12FC   ; in PC1360-CPU
+IYS_CARD         = 0x131B   ; in PC1360-CPU
+DYS_CARD         = 0x133C   ; in PC1360-CPU
+RAMBANK_C0       = 0x13A3   ; in PC1360-CPU
+RAMBANK_C1       = 0x13A9   ; in PC1360-CPU
+SET_CTRL         = 0x13CA   ; in PC1360-CPU
+TST_SIO_OPEN     = 0x1517   ; in PC1360-CPU
+SIO_RS_ON        = 0x153D   ; in PC1360-CPU
+SIO_RS_OFF       = 0x154B   ; in PC1360-CPU
+CLR_PRTBUF       = 0x15C5   ; in PC1360-CPU
+GCURSOR_RESET    = 0x16A5   ; in PC1360-CPU
+RESET_SCREEN     = 0x175D   ; in PC1360-CPU
+CLR_ERR_TRAP     = 0x17B6   ; in PC1360-CPU
+IS_2BYTE_CODE    = 0x17E8   ; in PC1360-CPU
+KW_AREAD_DATA    = 0x184E   ; in PC1360-CPU
+CLR_307C_B5      = 0x18A7   ; in PC1360-CPU
+PORTS_RESET      = 0x18F6   ; in PC1360-CPU
+CLR_WORD_P       = 0x19F7   ; in PC1360-CPU
+MARK_SLEEP       = 0x19FD   ; in PC1360-CPU
+CALL_B1_FROM_B3  = 0x1A04   ; in PC1360-CPU
 KEY_FLAGS        = 0x287C
 WAIT_TIME        = 0x287E
 KEY_REPEAT       = 0x2A3C
@@ -154,7 +154,7 @@ V03_16:
 V03_17:
 	jp    CLR_RESERVE_B3          ; 4046  794583
 V03_18:
-	jp    X1A04                   ; 4049  791A04
+	jp    CALL_B1_FROM_B3         ; 4049  791A04
 
 
 
@@ -259,7 +259,7 @@ FAR_TOKNAME_CHAR:
 ;------------------------------------------------------------------------------
 FAR_B3_B0:
 	liq   0x30                    ; 4072  1330       return bank 3, target bank 0
-	jp    X1283                   ; 4074  791283
+	jp    BANKCALL                ; 4074  791283
 
 
 
@@ -272,7 +272,7 @@ FAR_B3_B0:
 ;------------------------------------------------------------------------------
 JP_B3_B0:
 	liq   0x30                    ; 4077  1330       target bank 0; the high nibble is unused
-	jp    X12C7                   ; 4079  7912C7
+	jp    BANKJUMP                ; 4079  7912C7
 
 
 
@@ -310,7 +310,7 @@ FAR_INPUT_ROW:
 ;------------------------------------------------------------------------------
 FAR_B3_B1:
 	liq   0x31                    ; 4086  1331       return bank 3, target bank 1
-	jp    X1283                   ; 4088  791283
+	jp    BANKCALL                ; 4088  791283
 
 
 
@@ -348,7 +348,7 @@ FAR_NEW_COLD:
 ;------------------------------------------------------------------------------
 FAR_B3_B2:
 	liq   0x32                    ; 4095  1332       return bank 3, target bank 2
-	jp    X1283                   ; 4097  791283
+	jp    BANKCALL                ; 4097  791283
 
 
 
@@ -414,7 +414,7 @@ FAR_SIO_SENDBYTE:
 ;------------------------------------------------------------------------------
 FAR_B3_B4:
 	liq   0x34                    ; 40B2  1334       return bank 3, target bank 4
-	jp    X1283                   ; 40B4  791283
+	jp    BANKCALL                ; 40B4  791283
 
 
 
@@ -443,7 +443,7 @@ FAR_STMT_END_X_B5:
 ;------------------------------------------------------------------------------
 FAR_B3_B5:
 	liq   0x35                    ; 40BD  1335       return bank 3, target bank 5
-	jp    X1283                   ; 40BF  791283
+	jp    BANKCALL                ; 40BF  791283
 
 
 
@@ -472,7 +472,7 @@ FAR_KANJI_RAM_INIT_2:
 ;------------------------------------------------------------------------------
 FAR_B3_B7:
 	liq   0x37                    ; 40C8  1337       return bank 3, target bank 7
-	jp    X1283                   ; 40CA  791283
+	jp    BANKCALL                ; 40CA  791283
 
 
 
@@ -602,7 +602,7 @@ TST_PRO_B3:
 ;   Error conditions: without a usable card only an "*" is shown (4FAB)
 ;------------------------------------------------------------------------------
 COLDSTART:
-	cal   X0139                   ; 412D  E139       OFF key down?
+	cal   OFF_KEY_TEST            ; 412D  E139       OFF key down?
 	jrnzp .off_key                ; 412F  2841       yes: switch off again
 	lia   0x00                    ; 4131  0200       output latches PO1-PO8 := low
 	lidp  PORT_U                  ; 4133  103800
@@ -634,7 +634,7 @@ COLDSTART:
 	jpc   START_RESUME            ; 4164  7F42B9     yes: go on where it was
 	jrp   START_NORMAL            ; 4167  2C89
 .no_mark:
-	cal   X00B5                   ; 4169  E0B5       any key held?
+	cal   KEY_SCAN                ; 4169  E0B5       any key held?
 	jpnc  START_CLEAR             ; 416B  7D431F     no: clear the card, after a question
 	jp    START_KEY_HELD          ; 416E  794298     yes: keep the contents
 .off_key:
@@ -718,7 +718,7 @@ READ_SELFTEST_KEYS:
 ;------------------------------------------------------------------------------
 CARD_AUTOSTART:
 	call  SLOTREG_04              ; 41B3  784DA6
-	cal   X13A3                   ; 41B6  F3A3       slot 1
+	cal   RAMBANK_C0              ; 41B6  F3A3       slot 1
 	lidp  0x8000                  ; 41B8  108000
 	lp    0x02                    ; 41BB  82
 	mvbd                          ; 41BC  1A         A := (8000), B := (8001)
@@ -813,7 +813,7 @@ START_NORMAL:
 	lp    0x04                    ; 4212  84
 	mvb                           ; 4213  0A         X := (FFD7), start of the program
 	dx                            ; 4214  05         the next IXL_CARD reads that byte
-	cal   X12DB                   ; 4215  F2DB
+	cal   IXL_CARD                ; 4215  F2DB
 	cpia  0xFF                    ; 4217  67FF       FF before the first line?
 	jrnzp .damaged                ; 4219  2877
 	liq   0x13                    ; 421B  1313
@@ -821,13 +821,13 @@ START_NORMAL:
 	mvb                           ; 421E  0A         X := end of the program
 	dx                            ; 421F  05         back to the byte before the end mark
 	dx                            ; 4220  05
-	cal   X12DB                   ; 4221  F2DB
+	cal   IXL_CARD                ; 4221  F2DB
 	cpia  0x0D                    ; 4223  670D       CR of the last line?
 	jrzp  .end_mark               ; 4225  3805
 	cpia  0xFF                    ; 4227  67FF       or the start mark, without a program?
 	jrnzp .damaged                ; 4229  2867
 .end_mark:
-	cal   X12DB                   ; 422B  F2DB
+	cal   IXL_CARD                ; 422B  F2DB
 	cpia  0xFF                    ; 422D  67FF       FF at the end?
 	jrnzp .damaged                ; 422F  2861
 
@@ -857,17 +857,17 @@ START_NORMAL:
 	liq   0x06                    ; 424D  1306
 	lp    0x02                    ; 424F  82
 	mvb                           ; 4250  0A
-	cal   X119C                   ; 4251  F19C       BA := X, X := Y
+	cal   EX_X_BA                 ; 4251  F19C       BA := X, X := Y
 	lp    0x04                    ; 4253  84
 	sbb                           ; 4254  15         end - X: flags only, X is restored
-	cal   X119C                   ; 4255  F19C
+	cal   EX_X_BA                 ; 4255  F19C
 	jrzp  .valid                  ; 4257  3816       reached exactly: list is right
 	jrcp  .damaged                ; 4259  3A37       passed it: damaged
 	ix                            ; 425B  04         skip the two bytes of the name
 	ix                            ; 425C  04
-	cal   X12DB                   ; 425D  F2DB       B := length, high byte
+	cal   IXL_CARD                ; 425D  F2DB       B := length, high byte
 	exab                          ; 425F  DA
-	cal   X12DB                   ; 4260  F2DB       A := length, low byte
+	cal   IXL_CARD                ; 4260  F2DB       A := length, low byte
 	cpia  0x00                    ; 4262  6700       length 0?
 	jrnzp .skip_data              ; 4264  2805
 	lp    0x03                    ; 4266  83
@@ -964,7 +964,7 @@ START_RESUME:
 	exwd                          ; 42E0  19         283C-283F as before
 	lidp  0xFFF4                  ; 42E1  10FFF4
 	anid  0x00                    ; 42E4  D400       sleep mark := 00
-	cal   X10EA                   ; 42E6  F0EA       system cells -> card header
+	cal   SYSRAM_SAVE             ; 42E6  F0EA       system cells -> card header
 	lidp  0x303D                  ; 42E8  10303D
 	lia   0x08                    ; 42EB  0208       303D := 08: resumed
 	std                           ; 42ED  52
@@ -1065,7 +1065,7 @@ START_CLEAR:
 ;------------------------------------------------------------------------------
 START_CLEARED:
 	call  FAR_NEW_COLD            ; 4345  784093     as NEW, with the system cells
-	cal   X11F1                   ; 4348  F1F1       one program block
+	cal   SET_MERGE_BAS           ; 4348  F1F1       one program block
 
 
 
@@ -1091,7 +1091,7 @@ START_NEW_DATA:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 INIT_SYSTEM:
-	cal   X11FC                   ; 434D  F1FC       current block := last block
+	cal   SET_CUR_MERGE           ; 434D  F1FC       current block := last block
 	lidp  0xFD07                  ; 434F  10FD07
 	lia   0x18                    ; 4352  0218       24 characters per row
 	std                           ; 4354  52
@@ -1123,9 +1123,9 @@ INIT_SYSTEM:
 ;------------------------------------------------------------------------------
 START_COMMON:
 	call  DETECT_MODEL            ; 4377  78458F     K or J model, FD07, FD08
-	cal   X18A7                   ; 437A  F8A7       no ERROR message on the screen
+	cal   CLR_307C_B5             ; 437A  F8A7       no ERROR message on the screen
 	call  CHK_KANJI_RAM           ; 437C  7843CD     kanji RAM valid?
-	cal   X1265                   ; 437F  F265       ANSWER := 0
+	cal   CLR_ANSWER              ; 437F  F265       ANSWER := 0
 	lidp  0x3090                  ; 4381  103090
 	lii   0x0F                    ; 4384  000F
 	lia   0x00                    ; 4386  0200
@@ -1151,7 +1151,7 @@ START_COMMON:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 START_RESET_SCREEN:
-	cal   X175D                   ; 439C  F75D
+	cal   RESET_SCREEN            ; 439C  F75D
 	lidp  0xFFF9                  ; 439E  10FFF9
 	ldd                           ; 43A1  57
 	exab                          ; 43A2  DA         B := high byte of the memory end
@@ -1159,7 +1159,7 @@ START_RESET_SCREEN:
 	lidp  0xFF2E                  ; 43A5  10FF2E
 	lp    0x02                    ; 43A8  82
 	exbd                          ; 43A9  1B         (FF2E) := FF3E, before the reserve area
-	cal   X10EA                   ; 43AA  F0EA       system cells -> card header
+	cal   SYSRAM_SAVE             ; 43AA  F0EA       system cells -> card header
 	jrp   START_SCREEN            ; 43AC  2C2F
 
 
@@ -1248,18 +1248,18 @@ START_SCREEN:
 	anid  0x00                    ; 43F5  D400       FEFB := 0, first column
 	lidp  0x2CB0                  ; 43F7  102CB0
 	anid  0xDF                    ; 43FA  D4DF       no LPRINT; pending on the serial line
-	cal   X15C5                   ; 43FC  F5C5       clears the text kept by LPRINT, 2A98-2AAF
-	cal   X17B6                   ; 43FE  F7B6       no ON ERROR trap
+	cal   CLR_PRTBUF              ; 43FC  F5C5       clears the text kept by LPRINT, 2A98-2AAF
+	cal   CLR_ERR_TRAP            ; 43FE  F7B6       no ON ERROR trap
 	lidp  0x303D                  ; 4400  10303D
 	tsid  0x10                    ; 4403  D610       after SET MEM?
 	jrnzp .set_mem                ; 4405  281B
-	cal   X0C42                   ; 4407  EC42       floatY := 180/pi
-	cal   X0A74                   ; 4409  EA74
-	cal   X0B0A                   ; 440B  EB0A       RND seed := 180/pi
+	cal   LD_180PI_Y              ; 4407  EC42       floatY := 180/pi
+	cal   MV_Y_TO_X               ; 4409  EA74
+	cal   RND_SEED_SET            ; 440B  EB0A       RND seed := 180/pi
 	lidp  0x303C                  ; 440D  10303C
 	anid  0x00                    ; 4410  D400       all marks in the display off
 	call  RUN_ON_B3               ; 4412  7840CD     RUN mode
-	cal   X16A5                   ; 4415  F6A5
+	cal   GCURSOR_RESET           ; 4415  F6A5
 	call  FAR_RUN_TITLE           ; 4417  784080     shows "RUN MODE"
 	lidp  PORT_SHADOW             ; 441A  102CBE
 	anid  0x00                    ; 441D  D400       shadow of the output latches := 00
@@ -1336,10 +1336,10 @@ START_FINISH:
 	call  FAR_SHOW_EDIT_OR_INP    ; 447B  78407C
 .lcd_on:
 	lia   0x00                    ; 447E  0200
-	cal   X13CA                   ; 4480  F3CA       LCD off
+	cal   SET_CTRL                ; 4480  F3CA       LCD off
 	wait  0xE0                    ; 4482  4EE0
 	lia   0x01                    ; 4484  0201
-	cal   X13CA                   ; 4486  F3CA       LCD on
+	cal   SET_CTRL                ; 4486  F3CA       LCD on
 
 ; The start is complete: 303D := 0. Only its value 04 goes on to ARUN.
 	lia   0x00                    ; 4488  0200
@@ -1349,11 +1349,11 @@ START_FINISH:
 	jrnzp .key_loop               ; 4490  2869       yes: key loop
 	call  TST_RUN_B3              ; 4492  78410D
 	jrzp  .key_loop               ; 4495  3864       not in RUN mode: key loop
-	cal   X11FC                   ; 4497  F1FC       current block := last block
+	cal   SET_CUR_MERGE           ; 4497  F1FC       current block := last block
 	lidp  MERGE_CUR               ; 4499  10FEF0
 	lp    0x04                    ; 449C  84
 	mvbd                          ; 449D  1A         X := start of the block (its FF)
-	cal   X12DB                   ; 449E  F2DB       line number, high byte
+	cal   IXL_CARD                ; 449E  F2DB       line number, high byte
 	cpia  0xFF                    ; 44A0  67FF       no program?
 	jrzp  .key_loop               ; 44A2  3857
 	ix                            ; 44A4  04         skip the low byte and the length
@@ -1362,7 +1362,7 @@ START_FINISH:
 	jrcp  .key_loop               ; 44A9  3A50       nothing but a label
 	cpia  0xFE                    ; 44AB  67FE       two-byte token?
 	jrnzp .key_loop               ; 44AD  284C
-	cal   X12DB                   ; 44AF  F2DB
+	cal   IXL_CARD                ; 44AF  F2DB
 	lib   0x2B                    ; 44B1  032B       token of GOTO
 	cpia  0x75                    ; 44B3  6775       FE 75: AUTOGOTO?
 	jrzp  .build_line             ; 44B5  3807
@@ -1383,10 +1383,10 @@ START_FINISH:
 	exab                          ; 44C8  DA         A := second byte, 2B or 10
 .copy:
 	iys                           ; 44C9  26
-	cal   X12DB                   ; 44CA  F2DB
+	cal   IXL_CARD                ; 44CA  F2DB
 	cpia  0x1F                    ; 44CC  671F       binary line number, 1F + 2 bytes?
 	jrzp  .line_no                ; 44CE  3823
-	cal   X17E8                   ; 44D0  F7E8       two-byte code?
+	cal   IS_2BYTE_CODE           ; 44D0  F7E8       two-byte code?
 	jrcp  .second_byte            ; 44D2  3A22
 	cpia  0x0D                    ; 44D4  670D       end of the line?
 	jrnzm .copy                   ; 44D6  290E
@@ -1408,10 +1408,10 @@ START_FINISH:
 	jp    JP_RUN_AUTOSTART        ; 44EF  794064     B0:RUN_AUTOSTART carries it out
 .line_no:
 	iys                           ; 44F2  26
-	cal   X12DB                   ; 44F3  F2DB
+	cal   IXL_CARD                ; 44F3  F2DB
 .second_byte:
 	iys                           ; 44F5  26
-	cal   X12DB                   ; 44F6  F2DB
+	cal   IXL_CARD                ; 44F6  F2DB
 	jrm   .copy                   ; 44F8  2D30
 .key_loop:
 	jp    FAR_KEY_LOOP            ; 44FA  79405C     does not come back
@@ -1431,12 +1431,12 @@ START_FINISH:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 CARD_COPY_KEY:
-	cal   X00B5                   ; 44FD  E0B5
+	cal   KEY_SCAN                ; 44FD  E0B5
 	jrncp .ret                    ; 44FF  2A62       no key
 	cpia  0x2C                    ; 4501  672C       key code 2C, matrix of C?
 	jrnzp .ret                    ; 4503  285E
 	wait  0xF4                    ; 4505  4EF4       debounce
-	cal   X00B5                   ; 4507  E0B5       read again: the same key?
+	cal   KEY_SCAN                ; 4507  E0B5       read again: the same key?
 	jrncp .ret                    ; 4509  2A58
 	cpia  0x2C                    ; 450B  672C
 	jrnzp .ret                    ; 450D  2854
@@ -1501,8 +1501,8 @@ CARD_COPY_32K:
 	call  SLOTREG_04              ; 4563  784DA6     each card in a bank of its own
 	lia   0xFF                    ; 4566  02FF
 	lib   0x7F                    ; 4568  037F       X, Y := 7FFF
-	cal   X110D                   ; 456A  F10D
-	cal   X1108                   ; 456C  F108
+	cal   LD_X_BA                 ; 456A  F10D
+	cal   LD_Y_BA                 ; 456C  F108
 	lia   0xFF                    ; 456E  02FF
 	lp    0x08                    ; 4570  88
 	exam                          ; 4571  DB         L:K := 7FFF: 8000 bytes
@@ -1510,9 +1510,9 @@ CARD_COPY_32K:
 	lp    0x09                    ; 4574  89
 	exam                          ; 4575  DB
 .copy:
-	cal   X13A3                   ; 4576  F3A3       slot 1
+	cal   RAMBANK_C0              ; 4576  F3A3       slot 1
 	ixl                           ; 4578  24
-	cal   X13A9                   ; 4579  F3A9       slot 2
+	cal   RAMBANK_C1              ; 4579  F3A9       slot 2
 	iys                           ; 457B  26
 	deck                          ; 457C  49
 	jrncm .copy                   ; 457D  2B08
@@ -1684,7 +1684,7 @@ CHK_SAME_CARDS:
 CMP_CARD_CELLS:
 	lib   0x2C                    ; 462E  032C
 	lia   0x80                    ; 4630  0280
-	cal   X111E                   ; 4632  F11E       X := 2C7F
+	cal   LD_X_BA1                ; 4632  F11E       X := 2C7F
 	lii   0x1E                    ; 4634  001E       31 bytes: FFD6-FFF4
 	lp    0x10                    ; 4636  90
 .cmp_low:
@@ -1942,7 +1942,7 @@ CHECK_CARDS:
 MAP_OLD_CARD:
 	lia   0x00                    ; 4767  0200       structure "C": slot 1 alone
 	push                          ; 4769  34
-	cal   X13A3                   ; 476A  F3A3       card bank C0
+	cal   RAMBANK_C0              ; 476A  F3A3       card bank C0
 	call  SLOTREG_04              ; 476C  784DA6
 	jrp   MAP_MEMORY.one_card     ; 476F  2C0E
 
@@ -1971,7 +1971,7 @@ MAP_MEMORY:
 	push                          ; 4771  34
 	cpia  0x00                    ; 4772  6700       structure "C"?
 	jrnzp .two_cards              ; 4774  2815       no: two cards
-	cal   X13A3                   ; 4776  F3A3       card bank C0: slot 1
+	cal   RAMBANK_C0              ; 4776  F3A3       card bank C0: slot 1
 	call  SLOTREG_04              ; 4778  784DA6
 	call  SYS_CELLS_BORROW        ; 477B  78489F
 .one_card:
@@ -1987,7 +1987,7 @@ MAP_MEMORY:
 	jrzp  .writable               ; 478D  38A1       no
 
 ; Slot 1 is a read-only card, taken as 32 KB: logical 0000-7FFF, slot 2 behind it.
-	cal   X13A9                   ; 478F  F3A9       card bank C1: slot 2
+	cal   RAMBANK_C1              ; 478F  F3A9       card bank C1: slot 2
 	call  SLOTREG_04              ; 4791  784DA6
 	call  SYS_CELLS_BORROW        ; 4794  78489F
 	call  SET_MEM_START_0         ; 4797  784AA1     283C := 0000
@@ -2119,7 +2119,7 @@ MAP_MEMORY:
 	jrncp .two_banks              ; 483C  2A20       yes: one bank per card
 	exab                          ; 483E  DA         A := sum
 	push                          ; 483F  34
-	cal   X13A3                   ; 4840  F3A3       card bank C0
+	cal   RAMBANK_C0              ; 4840  F3A3       card bank C0
 	lidp  SLOTMAP                 ; 4842  103C00
 	lp    0x0F                    ; 4845  8F
 	ldm                           ; 4846  59
@@ -2137,7 +2137,7 @@ MAP_MEMORY:
 	call  SET_MEM_END_FFFF        ; 4858  784AB8     283E := FFFF
 	jrm   .move_pointers          ; 485B  2DBF
 .two_banks:
-	cal   X13A9                   ; 485D  F3A9       card bank C1: slot 2
+	cal   RAMBANK_C1              ; 485D  F3A9       card bank C1: slot 2
 	call  SLOTREG_04              ; 485F  784DA6
 	call  SYS_CELLS_BORROW        ; 4862  78489F
 	lp    0x0C                    ; 4865  8C
@@ -2543,7 +2543,7 @@ WR_CARD_HEADER:
 	lii   0x05                    ; 4A75  0005
 	lia   0x20                    ; 4A77  0220       signature 20 21 22 23 24 25
 .signature:
-	cal   X131B                   ; 4A79  F31B
+	cal   IYS_CARD                ; 4A79  F31B
 	inca                          ; 4A7B  42
 	deci                          ; 4A7C  41
 	jrncm .signature              ; 4A7D  2B05
@@ -2553,7 +2553,7 @@ WR_CARD_HEADER:
 	ldp                           ; 4A82  20
 	push                          ; 4A83  34         P aside, IYS_CARD changes it
 	ldm                           ; 4A84  59
-	cal   X131B                   ; 4A85  F31B
+	cal   IYS_CARD                ; 4A85  F31B
 	pop                           ; 4A87  5B
 	stp                           ; 4A88  30
 	incp                          ; 4A89  50
@@ -2699,7 +2699,7 @@ SET_MEM_END_0E:
 ;------------------------------------------------------------------------------
 CARD_INIT_C0:
 	push                          ; 4AC7  34
-	cal   X13A3                   ; 4AC8  F3A3
+	cal   RAMBANK_C0              ; 4AC8  F3A3
 	call  SLOTREG_04              ; 4ACA  784DA6
 	pop                           ; 4ACD  5B
 	call  CARD_FILL_00            ; 4ACE  784AE1
@@ -2720,7 +2720,7 @@ CARD_INIT_C0:
 ;------------------------------------------------------------------------------
 CARD_INIT_C1:
 	push                          ; 4ADA  34
-	cal   X13A9                   ; 4ADB  F3A9
+	cal   RAMBANK_C1              ; 4ADB  F3A9
 	call  SLOTREG_04              ; 4ADD  784DA6
 	pop                           ; 4AE0  5B
 
@@ -2771,7 +2771,7 @@ INIT_SIO:
 	orid  0x01                    ; 4AFF  D501       CONSOLE ...,1: SI before serial print text
 	lia   0x30                    ; 4B01  0230
 	lib   0xFF                    ; 4B03  03FF
-	cal   X1124                   ; 4B05  F124       Y := FF2F
+	cal   LD_Y_BA1                ; 4B05  F124       Y := FF2F
 	lia   0x00                    ; 4B07  0200       FF30 := 00: serial port closed
 	iys                           ; 4B09  26
 	lia   0x1A                    ; 4B0A  021A       FF31 := 1A: end-of-text code
@@ -2817,7 +2817,7 @@ PROBE_S1:
 	lidp  0x2C80                  ; 4B2A  102C80
 	lii   0x29                    ; 4B2D  0029
 	exwd                          ; 4B2F  19         2C80-2CA9 := cells of slot 2
-	cal   X13A3                   ; 4B30  F3A3
+	cal   RAMBANK_C0              ; 4B30  F3A3
 	jrp   PROBE_CARD              ; 4B32  2C0B
 
 
@@ -2849,7 +2849,7 @@ PROBE_S2:
 	lp    0x08                    ; 4B39  88
 	anim  0xFD                    ; 4B3A  60FD       K b1 := 0: mark A5 or 5A needed
 .slot_2:
-	cal   X13A9                   ; 4B3C  F3A9
+	cal   RAMBANK_C1              ; 4B3C  F3A9
 
 
 
@@ -3500,10 +3500,10 @@ SHOW_START_MSG:
 	lidp  0x303C                  ; 4DB6  10303C
 	anid  0x00                    ; 4DB9  D400       status symbols off
 	lia   0x00                    ; 4DBB  0200
-	cal   X13CA                   ; 4DBD  F3CA       LCD off
+	cal   SET_CTRL                ; 4DBD  F3CA       LCD off
 	wait  0xE0                    ; 4DBF  4EE0
 	lia   0x01                    ; 4DC1  0201
-	cal   X13CA                   ; 4DC3  F3CA       LCD on
+	cal   SET_CTRL                ; 4DC3  F3CA       LCD on
 	call  SAVE_R04_0F             ; 4DC5  784E41     (04-0F) aside
 	pop                           ; 4DC8  5B
 	lib   0x00                    ; 4DC9  0300       BA := 4 * message
@@ -3752,7 +3752,7 @@ WAIT_OFF:
 	lidp  KEY_FLAGS               ; 4FB3  10287C
 	anid  0x00                    ; 4FB6  D400       no repeat, no cursor
 .next_key:
-	cal   X014C                   ; 4FB8  E14C
+	cal   WAIT_KEY_DISP           ; 4FB8  E14C
 	cpia  0x0A                    ; 4FBA  670A       OFF key: switch off
 	jpz   OFF_LOOP                ; 4FBC  7E596A
 	cpia  0xFF                    ; 4FBF  67FF       auto power off due
@@ -3778,7 +3778,7 @@ ASK_YES:
 	anid  0x00                    ; 4FCC  D400
 	orid  0x01                    ; 4FCE  D501       as if a key were held: it must go up first
 	call  SAVE_R04_0F             ; 4FD0  784E41     (04-0F) aside
-	cal   X014C                   ; 4FD3  E14C
+	cal   WAIT_KEY_DISP           ; 4FD3  E14C
 	call  LD_R04_0F               ; 4FD5  784E48     and back
 	cpia  0x0A                    ; 4FD8  670A       OFF key: switch off
 	jpz   OFF_LOOP                ; 4FDA  7E596A
@@ -3897,7 +3897,7 @@ CONV_CARD_1350:
 ; only lets CONV_LINE test whether the output overtakes the old text once that stands at the top. (In the
 ; second pass X is 100 (hex) closer to Y; the limit F9D0 at 5090 makes up for that.)
 	lp    0x0E                    ; 5033  8E
-	cal   X19F7                   ; 5034  F9F7       new length := 0
+	cal   CLR_WORD_P              ; 5034  F9F7       new length := 0
 	lidp  0x2881                  ; 5036  102881     X := TEXT_TOP, the FF before the text
 	lp    0x04                    ; 5039  84
 	mvbd                          ; 503A  1A
@@ -4023,7 +4023,7 @@ CONV_CARD_1350:
 	call  SHOW_START_MSG          ; 50DE  784DAD
 	call  SET_APO_11MIN           ; 50E1  784FF4     11 minutes until power off
 	call  SAVE_R04_0F             ; 50E4  784E41     (04-0F) kept at 2A80
-	cal   X014C                   ; 50E7  E14C       any key or the power-off time ends it
+	cal   WAIT_KEY_DISP           ; 50E7  E14C       any key or the power-off time ends it
 	call  LD_R04_0F               ; 50E9  784E48     (04-0F) back
 
 ; Several merged blocks: look for the last one, MERGE_TOP has changed.
@@ -4083,7 +4083,7 @@ CONV_CARD_1350:
 	lp    0x31                    ; 5137  B1
 	mvdm                          ; 5138  53
 	call  WR_CARD_HEADERS         ; 5139  784A4A     cells and card header written
-	cal   X11FC                   ; 513C  F1FC       FEF0 := MERGE_TOP
+	cal   SET_CUR_MERGE           ; 513C  F1FC       FEF0 := MERGE_TOP
 	jp    START_NEW_DATA          ; 513E  79434A     clear the reserve area, go on starting
 
 ; Not possible: FF0D-FF0F and the halves of the card back, then the question whether to clear it.
@@ -5012,7 +5012,7 @@ BUSY_MARK_2:
 MARK_1_OFF_IF_ON:
 	lia   0x77                    ; 554B  0277       X := 3077 - 1
 	lib   0x30                    ; 554D  0330
-	cal   X111E                   ; 554F  F11E
+	cal   LD_X_BA1                ; 554F  F11E
 	ixl                           ; 5551  24         compare with the five columns of "*"
 	cpia  0x14                    ; 5552  6714
 	jrnzp MARK_RET                ; 5554  2826
@@ -5093,30 +5093,30 @@ MARK_RET:
 ;------------------------------------------------------------------------------
 KW_SET_MEM:
 	dx                            ; 557C  05
-	cal   X12DB                   ; 557D  F2DB       MEM = FE AF
+	cal   IXL_CARD                ; 557D  F2DB       MEM = FE AF
 	cpia  0xFE                    ; 557F  67FE
-	jpnz  X10C0                   ; 5581  7C10C0
-	cal   X12DB                   ; 5584  F2DB
+	jpnz  ERR_1                   ; 5581  7C10C0
+	cal   IXL_CARD                ; 5584  F2DB
 	cpia  0xAF                    ; 5586  67AF
-	jpnz  X10BF                   ; 5588  7C10BF
+	jpnz  ERR_1_DX                ; 5588  7C10BF
 	lp    0x36                    ; 558B  B6
 	tsim  0x02                    ; 558C  6202       (36) b1: direct command?
-	jpz   X10BF                   ; 558E  7E10BF     no: ERROR 1
-	cal   X12DB                   ; 5591  F2DB
+	jpz   ERR_1_DX                ; 558E  7E10BF     no: ERROR 1
+	cal   IXL_CARD                ; 5591  F2DB
 	cpia  0x22                    ; 5593  6722       '"'
-	jpnz  X10C0                   ; 5595  7C10C0
-	cal   X12DB                   ; 5598  F2DB
+	jpnz  ERR_1                   ; 5595  7C10C0
+	cal   IXL_CARD                ; 5598  F2DB
 	cpia  0x42                    ; 559A  6742       B, C or D?
-	jpc   X10C0                   ; 559C  7F10C0     below B
+	jpc   ERR_1                   ; 559C  7F10C0     below B
 	cpia  0x45                    ; 559F  6745
-	jpnc  X10C0                   ; 55A1  7D10C0     above D
+	jpnc  ERR_1                   ; 55A1  7D10C0     above D
 	exab                          ; 55A4  DA         B := the letter
-	cal   X12DB                   ; 55A5  F2DB
+	cal   IXL_CARD                ; 55A5  F2DB
 	cpia  0x22                    ; 55A7  6722       closing '"'
-	jpnz  X10C0                   ; 55A9  7C10C0
-	cal   X12DB                   ; 55AC  F2DB
+	jpnz  ERR_1                   ; 55A9  7C10C0
+	cal   IXL_CARD                ; 55AC  F2DB
 	cpia  0x0D                    ; 55AE  670D       nothing may follow
-	jpnz  X10C0                   ; 55B0  7C10C0
+	jpnz  ERR_1                   ; 55B0  7C10C0
 	dx                            ; 55B3  05
 	lidp  0xFFEB                  ; 55B4  10FFEB
 	exab                          ; 55B7  DA         A := letter
@@ -5161,14 +5161,14 @@ KW_SET_MEM:
 	mvbd                          ; 55F1  1A
 	lp    0x0A                    ; 55F2  8A
 	sbb                           ; 55F3  15
-	jpnc  X10E6                   ; 55F4  7D10E6     variables begin on slot 1: ERROR 9
+	jpnc  ERR_9                   ; 55F4  7D10E6     variables begin on slot 1: ERROR 9
 	call  LD_R0A_R0C              ; 55F7  785801     (0A-0B) := last address of slot 1
 	lidp  TEXT_END                ; 55FA  10FFD9
 	lp    0x02                    ; 55FD  82
 	mvbd                          ; 55FE  1A
 	lp    0x0A                    ; 55FF  8A
 	sbb                           ; 5600  15
-	jpc   X10E6                   ; 5601  7F10E6     program ends on slot 2: ERROR 9
+	jpc   ERR_9                   ; 5601  7F10E6     program ends on slot 2: ERROR 9
 	call  LD_R0A_R0C              ; 5604  785801     (0A-0B) := last address of slot 1
 	lidp  0x283E                  ; 5607  10283E     283E, lower limit of the variables
 	lp    0x0A                    ; 560A  8A
@@ -5188,7 +5188,7 @@ KW_SET_MEM:
 ; From "D" to "B": the free room becomes one.
 .d_to_b:
 	call  TST_S1_WRITE            ; 5621  785820     slot 1 writable?
-	jpc   X10E6                   ; 5624  7F10E6     no: ERROR 9
+	jpc   ERR_9                   ; 5624  7F10E6     no: ERROR 9
 	lidp  VAR_PTR                 ; 5627  10FFDD
 	lp    0x02                    ; 562A  82
 	mvbd                          ; 562B  1A
@@ -5208,10 +5208,10 @@ KW_SET_MEM:
 ; From "B" or "D" to "C": everything must fit on slot 1.
 .two_to_c:
 	call  TST_S1_WRITE            ; 5643  785820     slot 1 writable?
-	jpc   X10E6                   ; 5646  7F10E6     no: ERROR 9
+	jpc   ERR_9                   ; 5646  7F10E6     no: ERROR 9
 	lidp  0xFFD6                  ; 5649  10FFD6
 	tsid  0x01                    ; 564C  D601       FFD6 b0: memory protected?
-	jpnz  X10E6                   ; 564E  7C10E6     yes: ERROR 9
+	jpnz  ERR_9                   ; 564E  7C10E6     yes: ERROR 9
 	lidp  0xFFF8                  ; 5651  10FFF8     (0A-0B) := end of the memory
 	lp    0x0A                    ; 5654  8A
 	mvbd                          ; 5655  1A
@@ -5228,7 +5228,7 @@ KW_SET_MEM:
 	call  S1_LAST_ADDR            ; 5664  7857E8     BA := last address of slot 1
 	lp    0x0A                    ; 5667  8A
 	sbb                           ; 5668  15
-	jpnc  X10E6                   ; 5669  7D10E6     not below it: ERROR 9
+	jpnc  ERR_9                   ; 5669  7D10E6     not below it: ERROR 9
 	call  BUSY_MARK_1             ; 566C  78552C     "*" marks: busy
 	call  BUSY_MARK_2             ; 566F  78553F
 
@@ -5270,7 +5270,7 @@ KW_SET_MEM:
 	lidp  0xFFF5                  ; 56A0  10FFF5     FFF5: size of slot 2
 	ldd                           ; 56A3  57
 	call  CARD_INIT_C1            ; 56A4  784ADA     select slot 2, fill it with 00
-	cal   X13A3                   ; 56A7  F3A3       slot 1
+	cal   RAMBANK_C0              ; 56A7  F3A3       slot 1
 	call  SLOTREG_04              ; 56A9  784DA6
 	lidp  0x8025                  ; 56AC  108025     its size, from its header
 	ldd                           ; 56AF  57
@@ -5295,13 +5295,13 @@ KW_SET_MEM:
 	anim  0xFE                    ; 56CF  60FE
 .split:
 	call  TST_C1_RAM              ; 56D1  78583B     RAM in slot 2?
-	jpc   X10E6                   ; 56D4  7F10E6     no: ERROR 9
+	jpc   ERR_9                   ; 56D4  7F10E6     no: ERROR 9
 	call  TST_S2_PROTECT          ; 56D7  78585D     formatted and protected?
-	jpnz  X10E6                   ; 56DA  7C10E6     yes: ERROR 9
-	cal   X13A9                   ; 56DD  F3A9       slot 2
+	jpnz  ERR_9                   ; 56DA  7C10E6     yes: ERROR 9
+	cal   RAMBANK_C1              ; 56DD  F3A9       slot 2
 	call  CARD_SIZE               ; 56DF  784C22     A := its size in 2-KB units
-	cal   X13A3                   ; 56E2  F3A3       slot 1 again, C kept
-	jpc   X10E6                   ; 56E4  7F10E6     size not recognised: ERROR 9
+	cal   RAMBANK_C0              ; 56E2  F3A3       slot 1 again, C kept
+	jpc   ERR_9                   ; 56E4  7F10E6     size not recognised: ERROR 9
 	lp    0x0E                    ; 56E7  8E         (0E) := size of slot 2
 	exam                          ; 56E8  DB
 	lp    0x33                    ; 56E9  B3         "D"?
@@ -5327,7 +5327,7 @@ KW_SET_MEM:
 	lia   0x00                    ; 5701  0200
 	lp    0x0A                    ; 5703  8A
 	sbb                           ; 5704  15
-	jpnc  X10E6                   ; 5705  7D10E6     does not fit: ERROR 9
+	jpnc  ERR_9                   ; 5705  7D10E6     does not fit: ERROR 9
 .move:
 	call  BUSY_MARK_1             ; 5708  78552C     "*" marks: busy
 	call  BUSY_MARK_2             ; 570B  78553F
@@ -5335,7 +5335,7 @@ KW_SET_MEM:
 	ldm                           ; 570F  59
 	call  CARD_INIT_C1            ; 5710  784ADA     select slot 2, fill it with 00
 	call  CELLS_S1_TO_S2          ; 5713  78590F     FFD0-FFFF of slot 1 to slot 2
-	cal   X13A3                   ; 5716  F3A3       slot 1
+	cal   RAMBANK_C0              ; 5716  F3A3       slot 1
 	lidp  0xFFD0                  ; 5718  10FFD0     its signature at the end := 00
 	lii   0x05                    ; 571B  0005
 	lia   0x00                    ; 571D  0200
@@ -5393,7 +5393,7 @@ KW_SET_MEM:
 	lib   0x00                    ; 5765  0300
 	lp    0x06                    ; 5767  86
 	sbb                           ; 5768  15
-	cal   X112F                   ; 5769  F12F       X := Y
+	cal   LD_X_Y                  ; 5769  F12F       X := Y
 	lp    0x0E                    ; 576B  8E         size of slot 2
 	ldm                           ; 576C  59
 	rc                            ; 576D  D1
@@ -5420,7 +5420,7 @@ KW_SET_MEM:
 
 ; All cases: start again with the new memory.
 .restart:
-	cal   X11FC                   ; 5791  F1FC       FEF0 := MERGE_TOP
+	cal   SET_CUR_MERGE           ; 5791  F1FC       FEF0 := MERGE_TOP
 	lidp  0x303D                  ; 5793  10303D     303D: b4 SET MEM, b2 normal start
 	lia   0x14                    ; 5796  0214
 	std                           ; 5798  52
@@ -5434,7 +5434,7 @@ KW_SET_MEM:
 ; SET MEM, two cards of more than 32 KB together: each fills a card bank of its own, the memory is logical,
 ; 0000-7FFF in slot 1 and 8000-FFFF in slot 2.
 .two_banks:
-	cal   X13A9                   ; 57A5  F3A9       slot 2 at 8000-FFFF
+	cal   RAMBANK_C1              ; 57A5  F3A9       slot 2 at 8000-FFFF
 	lp    0x0E                    ; 57A7  8E
 	tsim  0x10                    ; 57A8  6210       slot 2 of 32 KB?
 	jrnzp .slot2_32k              ; 57AA  2809       yes
@@ -5591,17 +5591,17 @@ TST_S1_WRITE:
 	lidp  0xFFF6                  ; 5823  10FFF6     X := start of the memory
 	lp    0x04                    ; 5826  84
 	mvbd                          ; 5827  1A
-	cal   X112A                   ; 5828  F12A       Y := X
-	cal   X12DB                   ; 582A  F2DB       old byte of the header
+	cal   LD_Y_X                  ; 5828  F12A       Y := X
+	cal   IXL_CARD                ; 582A  F2DB       old byte of the header
 	push                          ; 582C  34
 	lia   0x55                    ; 582D  0255
-	cal   X131B                   ; 582F  F31B       55 in its place
+	cal   IYS_CARD                ; 582F  F31B       55 in its place
 	ix                            ; 5831  04
-	cal   X12FC                   ; 5832  F2FC       read it again
+	cal   DXL_CARD                ; 5832  F2FC       read it again
 	exab                          ; 5834  DA
 	pop                           ; 5835  5B
 	iy                            ; 5836  06
-	cal   X133C                   ; 5837  F33C       old byte back
+	cal   DYS_CARD                ; 5837  F33C       old byte back
 	jrp   CMP_B_55                ; 5839  2C19
 
 
@@ -5617,7 +5617,7 @@ TST_S1_WRITE:
 ;------------------------------------------------------------------------------
 TST_C1_RAM:
 	call  EX_X_R0A                ; 583B  78581B     X aside
-	cal   X13A9                   ; 583E  F3A9
+	cal   RAMBANK_C1              ; 583E  F3A9
 	lia   0xAA                    ; 5840  02AA
 	lib   0x55                    ; 5842  0355
 	lidp  0x8000                  ; 5844  108000
@@ -5626,7 +5626,7 @@ TST_C1_RAM:
 	lidl  0x00                    ; 5849  1100       DP back to 8000
 	lp    0x02                    ; 584B  82
 	exbd                          ; 584C  1B         old bytes back, BA := bytes read
-	cal   X13A3                   ; 584D  F3A3
+	cal   RAMBANK_C0              ; 584D  F3A3
 	cpia  0xAA                    ; 584F  67AA
 	jrnzp CMP_B_55.fail           ; 5851  2806
 
@@ -5662,7 +5662,7 @@ TST_S2_PROTECT:
 	liq   0x04                    ; 585D  1304       X aside
 	lp    0x0A                    ; 585F  8A
 	mvb                           ; 5860  0A
-	cal   X13A9                   ; 5861  F3A9
+	cal   RAMBANK_C1              ; 5861  F3A9
 	call  TST_HDR_8000            ; 5863  784D8E     20-25 at 8000?
 	jrncp .formatted              ; 5866  2A10
 	call  TST_HDR_FFD0            ; 5868  784D75     20-25 at FFD0?
@@ -5673,7 +5673,7 @@ TST_S2_PROTECT:
 	jrcp  .not_formatted          ; 5875  3A0B
 .formatted:
 	ixl                           ; 5877  24         byte behind the signature: FFD6
-	cal   X13A3                   ; 5878  F3A3
+	cal   RAMBANK_C0              ; 5878  F3A3
 	tsia  0x01                    ; 587A  6601       b0: protected?
 .restore_x:
 	liq   0x0A                    ; 587C  130A
@@ -5681,7 +5681,7 @@ TST_S2_PROTECT:
 	mvb                           ; 587F  0A
 	rtn                           ; 5880  37
 .not_formatted:
-	cal   X13A3                   ; 5881  F3A3
+	cal   RAMBANK_C0              ; 5881  F3A3
 	rc                            ; 5883  D1         Z: not protected
 	jrm   .restore_x              ; 5884  2D09
 
@@ -5808,12 +5808,12 @@ CELLS_S1_TO_S2:
 	call  SLOTREG_04              ; 590F  784DA6     each card in a bank of its own
 	lii   0x2F                    ; 5912  002F       48 bytes
 	lp    0x04                    ; 5914  84
-	cal   X19F7                   ; 5915  F9F7       X := Y := 0000, from FFFF down
-	cal   X112A                   ; 5917  F12A
+	cal   CLR_WORD_P              ; 5915  F9F7       X := Y := 0000, from FFFF down
+	cal   LD_Y_X                  ; 5917  F12A
 .next_byte:
-	cal   X13A3                   ; 5919  F3A3
+	cal   RAMBANK_C0              ; 5919  F3A3
 	dxl                           ; 591B  25         read slot 1
-	cal   X13A9                   ; 591C  F3A9
+	cal   RAMBANK_C1              ; 591C  F3A9
 	dys                           ; 591E  27         write slot 2
 	deci                          ; 591F  41
 	jrncm .next_byte              ; 5920  2B08
@@ -5856,12 +5856,12 @@ EX_START_283C:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 OFF_BY_KEY:
-	cal   X18A7                   ; 5933  F8A7       no ERROR message on the screen any more
+	cal   CLR_307C_B5             ; 5933  F8A7       no ERROR message on the screen any more
 	call  FAR_FDD_POWER_OFF       ; 5935  7840B7     serial port closed, CE-140F code 45
 	lidp  0xFFF4                  ; 5938  10FFF4
 	lia   0xA5                    ; 593B  02A5       how it was switched off: OFF key
 	std                           ; 593D  52
-	cal   X10EA                   ; 593E  F0EA       header of the card := FFD6-FFFF
+	cal   SYSRAM_SAVE             ; 593E  F0EA       header of the card := FFD6-FFFF
 
 
 
@@ -5874,7 +5874,7 @@ OFF_BY_KEY:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 OFF_MARKED:
-	cal   X19FD                   ; 5940  F9FD
+	cal   MARK_SLEEP              ; 5940  F9FD
 
 
 
@@ -5891,11 +5891,11 @@ POWER_DOWN:
 	std                           ; 5947  52
 	lidp  PORT_L                  ; 5948  103A00
 	std                           ; 594B  52
-	cal   X18F6                   ; 594C  F8F6       tone, 11-pin outputs, key strobes off
+	cal   PORTS_RESET             ; 594C  F8F6       tone, 11-pin outputs, key strobes off
 	lia   0x08                    ; 594E  0208       control port b3: power off
-	cal   X13CA                   ; 5950  F3CA
+	cal   SET_CTRL                ; 5950  F3CA
 	lia   0x08                    ; 5952  0208       once more
-	cal   X13CA                   ; 5954  F3CA
+	cal   SET_CTRL                ; 5954  F3CA
 .ret:
 	rtn                           ; 5956  37
 
@@ -5912,14 +5912,14 @@ POWER_DOWN:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 OFF_AUTO:
-	cal   X19FD                   ; 5957  F9FD
+	cal   MARK_SLEEP              ; 5957  F9FD
 	test  0x08                    ; 5959  6B08       BRK held?
 	jrnzm POWER_DOWN.ret          ; 595B  2906       yes: stay on
 	call  FAR_FDD_POWER_OFF       ; 595D  7840B7     serial port closed, CE-140F code 45
 	lidp  0xFFF4                  ; 5960  10FFF4
 	lia   0x5A                    ; 5963  025A       how it was switched off: resume possible
 	std                           ; 5965  52
-	cal   X10EA                   ; 5966  F0EA       header of the card := FFD6-FFFF
+	cal   SYSRAM_SAVE             ; 5966  F0EA       header of the card := FFD6-FFFF
 	jrm   POWER_DOWN              ; 5968  2D27
 
 
@@ -6050,7 +6050,7 @@ SIO_STATUS:
 	call  FAR_TST_BRK             ; 5998  7840A6     BRK pressed?
 	lia   0x01                    ; 599B  0201
 	jrnzp .ret_nc                 ; 599D  2810       yes: *** A = 01 (PC-1403: FE)
-	cal   X1517                   ; 599F  F517       serial port open?
+	cal   TST_SIO_OPEN            ; 599F  F517       serial port open?
 	lia   0x01                    ; 59A1  0201
 	jrnzp .ret_nc                 ; 59A3  280A       yes: A = 01
 	lidp  0xFF0B                  ; 59A5  10FF0B     serial printer found?
@@ -6080,7 +6080,7 @@ SIO_STATUS:
 ;   Error conditions: C: BRK while waiting for CS, (35) b5 := 1
 ;------------------------------------------------------------------------------
 SIO_SEND_BLK:
-	cal   X153D                   ; 59B9  F53D       RS high
+	cal   SIO_RS_ON               ; 59B9  F53D       RS high
 	call  FAR_SIO_SETTINGS        ; 59BB  7840AA     (0D-0F) := SIO settings
 	lp    0x0F                    ; 59BE  8F
 	tsim  0x80                    ; 59BF  6280       8-bit word?
@@ -6094,7 +6094,7 @@ SIO_SEND_BLK:
 	jrnzm .next_7bit              ; 59CC  290A
 	rc                            ; 59CE  D1
 .rs_off:
-	cal   X154B                   ; 59CF  F54B       RS low
+	cal   SIO_RS_OFF              ; 59CF  F54B       RS low
 	rtn                           ; 59D1  37
 .next_8bit:
 	ixl                           ; 59D2  24
@@ -6104,7 +6104,7 @@ SIO_SEND_BLK:
 	jrnzm .next_8bit              ; 59D9  2908
 	rc                            ; 59DB  D1
 .rs_off_8bit:
-	cal   X154B                   ; 59DC  F54B       RS low
+	cal   SIO_RS_OFF              ; 59DC  F54B       RS low
 	rtn                           ; 59DE  37
 
 
@@ -10264,7 +10264,7 @@ DO_CROTATE:
 ;   Error conditions: always ERROR 8
 ;------------------------------------------------------------------------------
 PLOT_ERR_8:
-	call  X10E1                   ; 6BA7  7810E1
+	call  ERR_8                   ; 6BA7  7810E1
 	jrp   PLOT_LEAVE              ; 6BAA  2C1A
 
 
@@ -10277,7 +10277,7 @@ PLOT_ERR_8:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 PLOT_NO_PRINTER:
-	call  X184E                   ; 6BAC  78184E     X to the end of the statement, NC
+	call  KW_AREAD_DATA           ; 6BAC  78184E     X to the end of the statement, NC
 
 
 
@@ -10320,10 +10320,10 @@ PLOT_BRK:
 ;   Error conditions: always ERROR 1
 ;------------------------------------------------------------------------------
 PLOT_ERR_1:
-	call  X10C0                   ; 6BB7  7810C0     (34) := 01, C
+	call  ERR_1                   ; 6BB7  7810C0     (34) := 01, C
 	sl                            ; 6BBA  5A         keep C as b0 of A
 	push                          ; 6BBB  34
-	cal   X12FC                   ; 6BBC  F2FC       byte before
+	cal   DXL_CARD                ; 6BBC  F2FC       byte before
 	cpia  0xFE                    ; 6BBE  67FE       first byte of a token?
 	jrzp  .restore_carry          ; 6BC0  3802       yes: X stays on it
 	ix                            ; 6BC2  04         no: X as before

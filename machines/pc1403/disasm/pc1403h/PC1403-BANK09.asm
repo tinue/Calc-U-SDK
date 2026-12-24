@@ -2369,7 +2369,9 @@ PCM_TILDE:
 
 ;------------------------------------------------------------------------------
 ; $4BA8 - Probes a device on the serial port lines and sets FF57 b3-b5
-; Called through V09_22 right after PRT_INIT, and by LLIST, LPRINT and PRINT=LPRINT. Raises
+; Called through V09_22 by bank 08 (5A35, 63BC, 6845, 68B9, 7333: after PRT_INIT) and bank 0A
+; (4CF2, 50D8, 50F2, 5155, 78D2: serial SAVE, LOAD, OPEN, CLOSE, PRINT#; LFILES), and here by
+; LLIST, LPRINT, PRINT=LPRINT and SIO_STATUS (5C7C). Raises
 ; DOUT (3A00 b2, PRQ?) and needs IA b7 (PAK?) high 100 us and 200 us later. Then receives
 ; bytes on RD (IB b3, SIO_RECV at 1200 baud, 8 bits) into FD00 until one has b6 set. A reply
 ; "!{" is answered on SD (FO b3), after RS on and CS high, with "b" (serial port open: FF57 b4)
@@ -3302,7 +3304,11 @@ FMT_VALUE:
 	jrm   .done                   ; 503E  2D32
 
 ; A string: B characters from (15-16), cut to 12 after "," (two-column PRINT) and to the
-; "&" width of the USING mask, padded with blanks to that width.
+; "&" width w of the USING mask, padded with blanks to that width. *** ROM bugs in the padding (Calc-U):
+; - The count (5074) uses the uncut length: above w it wraps, the blanks run to column 4F and the second
+;   item is lost: PRINT USING "&&&&&&&&&&&&";AB$,"X" with 13 characters shows only the first 12.
+; - The room is counted in characters, but a kana takes two bytes (FE xx): 30 kana with w = 60 write
+;   blanks beyond FEFF, FF01-FF03 = 20: the program is lost.
 .string:
 	call  FAR_STR_CHARCNT         ; 5040  7840C0     (17) := characters to the 00 (B08:STR_CHARCNT)
 	lp    0x17                    ; 5043  97         B := length
