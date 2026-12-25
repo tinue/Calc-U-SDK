@@ -12,7 +12,8 @@
 //   machines     what "Debug current file" needs per machine, by its
 //                `.machine` name: its label and the CPUs a source for it
 //                names with `.cpu` (`sdk`, its folder in machines/, is for
-//                tools/check). The name is also its presets' extension, and
+//                tools/check); `source`, where it differs, the `.machine`
+//                name its sources have (the PC-1350J takes the PC-1350's). The name is also its presets' extension, and
 //                presets/debug-<name>.<name> the bundled one
 //   sources      the source files "Debug current file" takes (a RegExp)
 //   cuasm        the product's cuasm, running inside the extension
@@ -137,7 +138,7 @@ function debuggerExtension(product) {
     function editorMachineIds() {
         const ids = Object.keys(product.machines);
         const names = editorMachineNames();
-        if (names.length) return ids.filter(id => names.includes(id));
+        if (names.length) return ids.filter(id => names.includes(product.machines[id].source || id));
         const cpus = editorDirective('cpu');
         const fitting = ids.filter(id => product.machines[id].cpus.some(c => cpus.includes(c)));
         return fitting.length ? fitting : ids;
@@ -296,13 +297,15 @@ function debuggerExtension(product) {
 
     // The machine F5 debugs the file in the editor on without asking: of
     // those its `.machine` names, the one whose preset the project has, else
-    // the only one.
+    // the only one that has such a name itself.
     function machineForEditor() {
         const file = editorSource();
         if (!file) return undefined;
         const ids = editorMachineIds();
         const own = ids.filter(id => projectPresetFor(file, id));
-        return own.length === 1 ? own[0] : ids.length === 1 ? ids[0] : undefined;
+        if (own.length === 1) return own[0];
+        const named = ids.filter(id => !product.machines[id].source);
+        return named.length === 1 ? named[0] : undefined;
     }
 
     // A preset's own debug: block decides what is loaded (a ROM extension

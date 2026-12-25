@@ -217,7 +217,7 @@ source and to say that the include lacks it, not to invent a name or an address.
 | Names from the include | every ROM routine, system RAM address and I/O port comes from `machines/<machine>/include/` |
 | PC-1403H, PC-1403 | `.include "PC1403.inc"`; it also names the CPU's internal RAM: `lp XREG`, not `lp 0x10` |
 | PC-1401/1402, PC-1421, PC-1460 | `PC1401.inc`, `PC1421.inc`, `PC1460.inc` |
-| PC-1350, PC-1360, PC-1261/1260/1262 | `PC1350.inc` (ROM version 1), `PC1360.inc` (both ROM versions), `PC1261.inc` |
+| PC-1350, PC-1360, PC-1261/1260/1262 | `PC1350.inc` (ROM version 1) or `PC1350-V0.inc` (version 0), never both; `PC1360.inc` (both ROM versions), `PC1261.inc` |
 | PC-1500, PC-1500A | `.cpu lh5801`; `PC1500.inc` (names shared by the ROMs A01, A03, A04) or one revision's file, never both; `CE150.inc`, `CE158.inc` |
 | PC-1600 | `PC1600.inc` (shared by the NEW and OLD ROM) or `PC1600-NEW.inc` / `-OLD.inc` for the Z80; `PC1600-LH5803*.inc` for the LH5803 |
 | Other assemblers | a source of another assembler is converted first: `cuasm convert --from sc61\|sdas\|tasm\|zasm X.asm -o Y.asm` |

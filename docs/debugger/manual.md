@@ -9,7 +9,7 @@ commented source.
 
 | Machine | CPU | Emulator |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | SC61860 | Calc-U-1600 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J, PC-1261 | SC61860 | Calc-U-1600 |
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
 
@@ -104,6 +104,7 @@ doesn't work along the way, go to [Troubleshooting](#a-troubleshooting).
 | You write for | Install | At least version |
 |---|---|---|
 | PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | Calc-U-1600 | 1.1.0 |
+| PC-1421, PC-1460, PC-1350, PC-1350J, PC-1261 | Calc-U-1600 | 1.2.0 |
 | PC-1500, PC-1500A, PC-1600 | Calc-U-1600 | 1.1.0 |
 
 Download the desktop app from [calc-u.org](https://calc-u.org) or the
@@ -447,7 +448,7 @@ undefined symbol `PROMPT_LDC`  cuasm  [Ln 40, Col 16]
   [Find your way in VS Code](#5-find-your-way-in-vs-code).
 - To write a program of your own, see [Start a new project](#11-start-a-new-project) and
   [Call ROM routines by name](#13-call-rom-routines-by-name).
-- To run a program on the PC-1403, PC-1401, PC-1402 or PC-1360, see
+- To run a program on another model, see
   [Choose the machine a program runs on](#12-choose-the-machine-a-program-runs-on).
 - To test the program automatically, see the
   [Calc-U Testkit Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/testkit/manual.md).
@@ -890,7 +891,8 @@ A session keeps the machine it started on until you stop it with **Shift+F5**, e
 `.machine` now says. After you change `.machine`, stop the session, then press **F5**.
 
 If the program needs a memory module, name it in the source: `.mem ce155` puts a CE-155 into the PC-1500's slot,
-`.mem1` and `.mem2` fill slots 1 and 2 of the PC-1600 and the PC-1360 (its RAM cards: `.mem1 card8k`). The debugger
+`.mem1` and `.mem2` fill slots 1 and 2 of the PC-1600 and the PC-1360 (its RAM cards: `.mem1 card8k`), `.mem1` the one slot of the PC-1460
+and the PC-1350. The debugger
 plugs the module in before the machine starts. Where a directive lists several modules (`.mem ce163f, ce1638`), it
 plugs in the first.
 
@@ -1063,8 +1065,7 @@ Put a preset next to the source, with the source's name and the model as its ext
 
 Keep three things from the clean start:
 
-- The `keys:` that set up BASIC. On the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360 they move BASIC behind your program's
-  memory.
+- The `keys:` that set up BASIC. On the SC61860 models they move BASIC behind your program's memory.
 - RUN mode at the end, because the debugger types the program's `CALL` there.
 - No line for your own machine code. The debugger loads the source itself.
 
@@ -1074,10 +1075,10 @@ These are the usual additions:
 |---|---|---|
 | the CE-150 printer | `printer: CE-150` | PC-1500, PC-1500A |
 | the CE-1600P plotter and floppy drive | `printer: CE-1600P` | PC-1600 |
-| the CE-126P printer | `printer: CE-126P` | the PC-14xx models, PC-1360 |
-| the CE-140F disk drive | `disk-drive: CE-140F` | PC-1403H, PC-1403 |
+| the CE-126P printer | `printer: CE-126P` | every SC61860 model |
+| the CE-140F disk drive | `disk-drive: CE-140F` | PC-1403H, PC-1403, PC-1460, PC-1360 |
 | a disk in the drive | the step `- floppy: { file: … }`, in `keys:` | with one of the two drives |
-| a folder of your computer as a drive | `host-drive: { folder: … }` | PC-1600, PC-1403H, PC-1403 |
+| a folder of your computer as a drive | `host-drive: { folder: … }` | PC-1600, PC-1403H, PC-1403, PC-1460, PC-1360 |
 | a BASIC program | `program:` with `text:`, or with `file:` and a `.bas` | all |
 
 Paths start at the preset's folder. An empty, formatted disk for the PC-1600 is `- floppy: { name: Formatted }`.
@@ -1235,16 +1236,20 @@ machines/pc1401/            PC-1401 and PC-1402, SC61860
 machines/pc1421/            PC-1421, SC61860
   disasm/pc1421/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1421.inc
-machines/pc1460/            PC-1460, SC61860; only the test kit runs it
+  templates/                pc1421-program
+machines/pc1460/            PC-1460, SC61860
   disasm/pc1460/            the commented ROM: internal ROM and banks 00-03
   include/                  PC1460.inc
-machines/pc1261/            PC-1261 (PC-1260, PC-1262), SC61860; only the test kit runs it
+  templates/                pc1460-program
+machines/pc1261/            PC-1261 (PC-1260, PC-1262), SC61860
   disasm/pc1261/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1261.inc
-machines/pc1350/            PC-1350, SC61860; only the test kit runs it
+  templates/                pc1261-program
+machines/pc1350/            PC-1350 and PC-1350J, SC61860
   disasm/pc1350/            the commented ROM, version 1: internal ROM and BASIC ROM
   disasm/pc1350v0/          the BASIC ROM of version 0
-  include/                  PC1350.inc
+  include/                  PC1350.inc, PC1350-V0.inc
+  templates/                pc1350-program
 machines/pc1360/            PC-1360, SC61860
   disasm/pc1360/            the commented ROM, version 5: internal ROM and banks 0-7
   disasm/pc1360v2/          version 2: the banks that differ (its internal ROM and bank 6 are version 5's)
@@ -1275,6 +1280,10 @@ The `.vsix` carries `machines/` and the assembler, so the extension needs nothin
 | PC-1403 | `sc61860` | `pc1403` | Calc-U-1600 | &E030 to &E82F |
 | PC-1401 | `sc61860` | `pc1401` | Calc-U-1600 | &3800 to &3FFF |
 | PC-1402 | `sc61860` | `pc1402` | Calc-U-1600 | &2000 to &27FF |
+| PC-1421 | `sc61860` | `pc1421` | Calc-U-1600 | &3800 to &3FFF |
+| PC-1460 | `sc61860` | `pc1460` | Calc-U-1600 | &8030 to &882F; with another card, see below |
+| PC-1350, PC-1350J | `sc61860` | `pc1350` | Calc-U-1600 | &6030 to &682F; with a card, see below |
+| PC-1261 | `sc61860` | `pc1261` | Calc-U-1600 | &4080 to &487F |
 | PC-1360 | `sc61860` | `pc1360` | Calc-U-1600 | &8030 to &882F; with another card in slot 1, see below |
 | PC-1500A | `lh5801` | `pc1500a` | Calc-U-1600 | from &7C01 |
 | PC-1500 | `lh5801` | `pc1500` | Calc-U-1600 | from &40C5; from &0112 with `.mem ce163f` |
@@ -1283,18 +1292,23 @@ The `.vsix` carries `machines/` and the assembler, so the extension needs nothin
 The *clean start* is the [bundled preset](#351-the-bundled-presets) that F5 uses when the project has none of its
 own:
 
-- **PC-1403H, PC-1403, PC-1401, PC-1402:** a cold start with no printer and no drive, then BASIC moved 2 KB up, behind
+- **PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1261:** a cold start with no printer and no drive, then BASIC moved 2 KB up, behind
   the free area, in RUN mode. The debugger loads the program and types its `CALL`.
 - **PC-1360:** the same, with a 32 KB RAM card in slot 1. The cards `.mem1` and `.mem2` name (`card2k`, `card4k`,
   `card8k`, `card16k`, `card32k`) are plugged into slots 1 and 2. The 2 KB free for code start where the card in slot 1
   puts them: &F030 with 4 KB, &E030 with 8 KB, &C030 with 16 KB, &8030 with 32 KB. A 2 KB card in slot 1 is too small
   for this clean start: it needs [a preset beside the source](#182-advanced-a-preset-beside-the-source).
+- **PC-1460:** as the PC-1360, with one slot: `.mem1` names its card.
+- **PC-1350, PC-1350J:** the same without a RAM card, in the machine's own memory. With a card named by `.mem1`, the
+  2 KB start at &4030 (`card8k`) or &2030 (`card16k`). A source for `pc1350` runs on both; F5 takes the PC-1350. To
+  debug on the PC-1350J, set `"currentFile": "pc1350j"` in a launch configuration, or put a preset `<name>.pc1350j`
+  beside the source.
 - **PC-1500, PC-1500A:** no memory module, `NEW0`, RUN mode. The module the source names with `.mem` is plugged in.
 - **PC-1600:** no CE-1600P and no memory modules, `NEW0`, RUN mode. The modules `.mem1` and `.mem2` name are plugged
   in.
 
-The PC-1421, PC-1460, PC-1350, PC-1261, PC-1260 and PC-1262 have `.machine` names (`pc1421`, `pc1460`, …), and the editor checks
-their sources, but they have no debug target: the app doesn't show them. F5 on such a source says that Calc-U-1600
+The PC-1260 and PC-1262 have `.machine` names (`pc1260`, `pc1262`), and the editor checks
+their sources, but they have no debug target: the app doesn't have them. Add `pc1261` to `.machine` to debug on the PC-1261. F5 on such a source says that Calc-U-1600
 debugs it on the models of the table.
 
 ### 26 Keys and the Debug toolbar
@@ -1488,8 +1502,8 @@ any value but `onEdit` works as `onSave`.
 
 An entry of `romListings` or `romSymbols` is a path, or an object with the path and where the code lives:
 
-- PC-1403H, PC-1403, PC-1360: `{path, bank}`, the ROM bank at 4000-7FFF: `"0x08"` to `"0x0b"` on the PC-1403H and
-  PC-1403, 0 to 7 on the PC-1360.
+- PC-1403H, PC-1403, PC-1460, PC-1360: `{path, bank}`, the ROM bank at 4000-7FFF: `"0x08"` to `"0x0b"` on the PC-1403H
+  and PC-1403, 0 to 3 on the PC-1460, 0 to 7 on the PC-1360.
 - PC-1500, PC-1500A, PC-1600: `{path, cpu, bank, me, pu, pv}`. `cpu` is `lh5801`, `z80` or `lh5803`. `bank` is the
   Z80's page bank, 0 to 7. Page B's (4000-7FFF) bank 3 is one ROM chip with two halves, `"3a"` (P1-B3) and `"3b"` (the
   hidden P1-B3B); a plain `3` there is refused.
@@ -1504,7 +1518,7 @@ extension:
 |---|---|
 | `type` | `c1600` |
 | `sdkVersion` | the format of the configuration, written by the extension; a missing or older one is offered for deleting |
-| `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1360`, `pc1600`, `pc1500a`, `pc1500` |
+| `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1421`, `pc1460`, `pc1360`, `pc1350`, `pc1350j`, `pc1261`, `pc1600`, `pc1500a`, `pc1500` |
 | `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart. `{"compiler": "sdcc", "makefile": …}`: build a C program |
 | `buildTask` | the name of a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if not the `port` setting |
@@ -1557,7 +1571,7 @@ with examples.
 
 A preset is a file that describes a machine: the model, its modules, its memory, and what to load at start. The
 emulator's help describes the format (chapter *Presets*, **Help** menu). Its extension names the model: `.pc1403h`,
-`.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1500`, `.pc1500a`, `.pc1600`.
+`.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1350`, `.pc1350j`, `.pc1261`, `.pc1500`, `.pc1500a`, `.pc1600`.
 
 For **Debug current file**, the debugger takes the first of these that exists, for the model it debugs on:
 
@@ -1580,7 +1594,11 @@ The extension brings one preset per model, the *clean start*, in its `presets/` 
 |---|---|
 | PC-1403H, PC-1403 | `debug-pc1403h.pc1403h`, `debug-pc1403.pc1403` |
 | PC-1401, PC-1402 | `debug-pc1401.pc1401`, `debug-pc1402.pc1402` |
+| PC-1421 | `debug-pc1421.pc1421` |
+| PC-1460 | `debug-pc1460.pc1460` |
 | PC-1360 | `debug-pc1360.pc1360` |
+| PC-1350, PC-1350J | `debug-pc1350.pc1350`, `debug-pc1350j.pc1350j` |
+| PC-1261 | `debug-pc1261.pc1261` |
 | PC-1500A, PC-1500 | `debug-pc1500a.pc1500a`, `debug-pc1500.pc1500` |
 | PC-1600 | `debug-pc1600.pc1600` |
 
@@ -1643,6 +1661,10 @@ them to every session:
 |---|---|---|
 | PC-1403H | **PC-1403H program** | SC61860 code at &8030 that shows HELLO, WORLD! until a key is pressed |
 | PC-1401 | **PC-1401 program** | the same at &3800, with the PC-1401's ROM routines |
+| PC-1421 | **PC-1421 program** | the same at &3800, with the PC-1421's ROM routines |
+| PC-1460 | **PC-1460 program** | the same at &8030, on a 32 KB RAM card |
+| PC-1350 | **PC-1350 program** | the same at &6030, on the four-line display; also for the PC-1350J |
+| PC-1261 | **PC-1261 program** | the same at &4080, on the two-line display |
 | PC-1360 | **PC-1360 program** | the same at &8030, on the PC-1360's four-line display |
 | PC-1600 | **PC-1600 program** | Z80 code at C0C5H that shows HELLO, WORLD! until a key is pressed |
 | PC-1600 | **PC-1600 program in C** | Z80 code at D000H that shows HELLO, WORLD! until a key is pressed: `main.c`, a `Makefile`, and in the workspace's `.vscode/` the files that tell Microsoft's C/C++ extension about SDCC |
@@ -1715,7 +1737,7 @@ Messages from the extension:
 | Message | Cause |
 |---|---|
 | `Build: <file>: <n> error(s); see the Problems view` | the source doesn't assemble. On F5 no session starts; on Restart the session goes on with the old program |
-| `<file> is for the PC-1421; Calc-U-1600 debugs it on the PC-1403H, …` | the source's `.machine` names no model of this app |
+| `<file> is for the PC-1262; Calc-U-1600 debugs it on the PC-1403H, …` | the source's `.machine` names no model of this app |
 | `Open the .asm file to debug in the editor first.` | F5 or a *Debug current file* configuration without a source in the editor |
 | `Calc-U-1600 <version> names no debug protocol version; this extension needs 1.0. Update the app …` | the app is too old; the session ends |
 | `Calc-U-1600 <version> speaks debug protocol <n>; this extension needs 1.0. Update …` | the app and the extension don't fit together; the session ends. The message names the one to update |
@@ -2109,7 +2131,7 @@ Debugger** in the Extensions view, reload the window and install the `.vsix` aga
 | `… this extension needs 1.0. Update the app …` | Old app: install the current one from [calc-u.org](https://calc-u.org) |
 | `… this extension needs 1.0. Update the Calc-U SDK.` | Old extension: install the current one ([Update](#23-update-or-uninstall)) |
 | `Build: main.asm: 1 error; see the Problems view` | The source doesn't assemble: fix the errors the Problems view lists |
-| `<file> is for the PC-1421; Calc-U-1600 debugs it on …` | The app doesn't have that model: check `.machine` ([Machines](#25-machines)) |
+| `<file> is for the PC-1262; Calc-U-1600 debugs it on …` | The app doesn't have that model: check `.machine` ([Machines](#25-machines)) |
 | After a change to `.machine`, the program runs on the old model and fails | The session keeps its machine: press **Shift+F5**, then **F5** ([Choose the machine](#12-choose-the-machine-a-program-runs-on)) |
 | `Calc-U-1600 already has a debugger attached.` | Another session holds the app: stop it with **Shift+F5**, or **Disconnect** in the app's **Settings ▸ Debugger** |
 
