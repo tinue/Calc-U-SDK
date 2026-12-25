@@ -19,7 +19,7 @@ def test_every_model_starts_in_run_mode(tmp_path, model):
     machine = Machine(tmp_path, model=model)
     four_lines = ["RUN MODE", ">", "", ""]
     assert machine.lcd == {"PC-1360": four_lines, "PC-1350": four_lines, "PC-1350J": four_lines,
-                           "PC-1261": [">", ""]}.get(model, [">"])
+                           "PC-1261": [">", ""], "PC-1475": [">", ""]}.get(model, [">"])
     assert "RUN" in machine.indicators
     assert machine.about()["model"] == model
     assert "42." in [row.strip() for row in machine.type("6*7").lcd]
@@ -100,7 +100,7 @@ def test_machine_code_is_loaded_and_called(tmp_path):
 
 
 @pytest.mark.parametrize("model, pro, run", [("PC-1421", "basic", "basic"), ("PC-1261", "pro", "run"),
-                                             ("PC-1460", "basic", "basic"), ("PC-1350J", "mode", "mode")])
+                                             ("PC-1460", "basic", "basic"), ("PC-1475", "basic", "basic"), ("PC-1350J", "mode", "mode")])
 def test_listings_of_the_models_with_their_own_basic(tmp_path, model, pro, run):
     lines = ["10 A=6", "20 PRINT 6*7"]
     machine = Machine(tmp_path / "a", model=model, printer="CE-126P")
@@ -150,6 +150,12 @@ def test_pc1360_takes_the_disk_drive_and_the_host_drive(tmp_path):
     machine.floppy(name="Formatted").key("mode").type("10 PRINT 5").key("mode")
     machine.type('SAVE "X:P.BAS"').type('SAVE "Y:P.BAS"').not_expect("ERROR").run()
     assert (tmp_path / "y" / "P.BAS").is_file()
+
+
+def test_pc1475_64_kb_card_is_the_ram_disk(tmp_path):
+    machine = Machine(tmp_path, model="PC-1475", slot_2="RAM card 64 KB")
+    machine.type('SET MEM "1"').type('INIT "F:"')
+    assert "58624." in [row.strip() for row in machine.type("DSKF 3").lcd]
 
 
 def test_options_the_model_does_not_take(tmp_path):

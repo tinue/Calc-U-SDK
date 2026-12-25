@@ -54,6 +54,7 @@ _MODELS = {
     "PC-1421": _Model(),
     "PC-1261": _Model(cal_mode=False),
     "PC-1460": _Model(drive=True, card_slots=1, default_card=DEFAULT_CARD),
+    "PC-1475": _Model(drive=True, card_slots=2, default_card=DEFAULT_CARD, cal_mode=False),
     "PC-1350": _Model(card_slots=1, cal_mode=False),
     "PC-1350J": _Model(card_slots=1, cal_mode=False),
 }
@@ -74,9 +75,9 @@ class Machine(Session):
                  slot_2: Slot = None, project=None, paths=None):
         """model: one of MODELS.
         printer: CE-126P, with its cassette recorder. disk_drive: CE-140F, drives X: and Y:
-        (PC-1403H, PC-1403, PC-1360, PC-1460). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
-        the disk_drive (the same models). slot_1, slot_2: the RAM cards of the PC-1360, slot_1 the PC-1460's, PC-1350's and PC-1350J's: a fresh one by
-        name (`RAM card 8 KB`; 2, 4, 8, 16 or 32 KB; the PC-1350 and PC-1350J take 8 and 16 KB) or a card file: a Path, or a str ending in
+        (PC-1403H, PC-1403, PC-1360, PC-1460, PC-1475). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
+        the disk_drive (the same models). slot_1, slot_2: the RAM cards of the PC-1360 and PC-1475, slot_1 the PC-1460's, PC-1350's and PC-1350J's: a fresh one by
+        name (`RAM card 8 KB`; 2, 4, 8, 16 or 32 KB, on the PC-1475 also 64 KB; the PC-1350 and PC-1350J take 8 and 16 KB) or a card file: a Path, or a str ending in
         .ramcard.yaml or holding a /; without slot_1, a fresh 32 KB card is in slot 1,
         on the PC-1350 and PC-1350J none. project, paths: see Session.path()."""
         super().__init__(workdir, PRODUCT, project, paths)

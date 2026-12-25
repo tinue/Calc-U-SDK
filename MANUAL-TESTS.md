@@ -30,7 +30,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `.entry`. Steps: F5. Expected: the Debug Console says "with the source's .mem1 card8k"; the program stops at its entry;
   after it has ended, a BASIC line typed in PRO mode is kept.
 - [ ] **The new clean starts.** F5 on a `.machine pc1401` program at `&3800` (`pc1402` at `&2000`, `pc1403` at
-  `&E030`, `pc1360` and `pc1460` at `&8030`, `pc1421` at `&3800`, `pc1350` at `&6030`, `pc1261` at `&4080`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
+  `&E030`, `pc1360`, `pc1460` and `pc1475` at `&8030`, `pc1421` at `&3800`, `pc1350` at `&6030`, `pc1261` at `&4080`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
 - [ ] **The PC-1350J.** Setup: the PC-1350 template's `main.asm`. Steps: F5; then a launch configuration with
   `"currentFile": "pc1350j"`. Expected: F5 starts on the PC-1350 without asking, the configuration on the PC-1350J; both
   stop at `START`.
@@ -97,7 +97,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `tools/check` names the ROM repositories it did not find once and has 0 failures.
 - [ ] **Each template, F5.** Setup: Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
   Steps: in an empty folder, *Create Debug Project…* for each target, open its `main.asm`, F5. Expected:
-  - *PC-1403H, PC-1401, PC-1421, PC-1460, PC-1360, PC-1350, PC-1261, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
+  - *PC-1403H, PC-1401, PC-1421, PC-1460, PC-1360, PC-1475, PC-1350, PC-1261, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
     key is pressed on the calculator, then BASIC. The source has `.entry` and `.usage "CALL &{…}"`, not red.
   - *PC-1600 ROM extension*: with a breakpoint in `MODRESET`, F5 powers on and stops there.
   - *PC-1500 ROM extension*: the machine types `RENUM 100,,10`; MODE, `LIST` shows the lines from 100 in steps of 10,

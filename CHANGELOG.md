@@ -3,6 +3,7 @@
 ## [1.4.0] - work in progress
 
 - **Debugger, PC-1421, PC-1460, PC-1350, PC-1350J and PC-1261:** F5, the clean starts, launch configurations and a project template each (the PC-1350's also for the PC-1350J). It needs Calc-U-1600 1.2.0.
+- **PC-1475:** its commented ROM (`machines/pc1475/disasm/`), its include `PC1475.inc`, F5, a clean start and a project template, and the testkit's model `PC-1475` with cards up to 64 KB. It needs Calc-U-1600 1.2.0.
 - **Testkit:** the model `PC-1350J`; `listing()`, `save_basic()` and `load_basic()` work on the PC-1421, PC-1261 and PC-1460 too.
 
 ## [1.3.0] - 2026-12-24

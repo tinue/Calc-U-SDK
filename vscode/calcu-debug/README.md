@@ -5,7 +5,7 @@ registers and memory, edits that go into the running machine, and a step into th
 
 | Machine | CPU | Emulator |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J, PC-1261 | SC61860 | Calc-U-1600 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1475, PC-1350, PC-1350J, PC-1261 | SC61860 | Calc-U-1600 |
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
 

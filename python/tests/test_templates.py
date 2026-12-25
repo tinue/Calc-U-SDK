@@ -20,6 +20,7 @@ CASES = [
     ("pc1421/templates/pc1421-program", "PC-1421", {}, 0x3800),
     ("pc1460/templates/pc1460-program", "PC-1460", {}, 0x8030),
     ("pc1360/templates/pc1360-program", "PC-1360", {}, 0x8030),
+    ("pc1475/templates/pc1475-program", "PC-1475", {}, 0x8030),
     ("pc1350/templates/pc1350-program", "PC-1350", {}, 0x6030),
     ("pc1350/templates/pc1350-program", "PC-1350J", {}, 0x6030),
     ("pc1261/templates/pc1261-program", "PC-1261", {}, 0x4080),

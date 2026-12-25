@@ -9,7 +9,7 @@ commented source.
 
 | Machine | CPU | Emulator |
 |---|---|---|
-| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J, PC-1261 | SC61860 | Calc-U-1600 |
+| PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1475, PC-1350, PC-1350J, PC-1261 | SC61860 | Calc-U-1600 |
 | PC-1500, PC-1500A | LH5801 | Calc-U-1600 |
 | PC-1600 | Z80 (SC7852) and LH5803 | Calc-U-1600 |
 
@@ -104,7 +104,7 @@ doesn't work along the way, go to [Troubleshooting](#a-troubleshooting).
 | You write for | Install | At least version |
 |---|---|---|
 | PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 | Calc-U-1600 | 1.1.0 |
-| PC-1421, PC-1460, PC-1350, PC-1350J, PC-1261 | Calc-U-1600 | 1.2.0 |
+| PC-1421, PC-1460, PC-1475, PC-1350, PC-1350J, PC-1261 | Calc-U-1600 | 1.2.0 |
 | PC-1500, PC-1500A, PC-1600 | Calc-U-1600 | 1.1.0 |
 
 Download the desktop app from [calc-u.org](https://calc-u.org) or the
@@ -891,7 +891,7 @@ A session keeps the machine it started on until you stop it with **Shift+F5**, e
 `.machine` now says. After you change `.machine`, stop the session, then press **F5**.
 
 If the program needs a memory module, name it in the source: `.mem ce155` puts a CE-155 into the PC-1500's slot,
-`.mem1` and `.mem2` fill slots 1 and 2 of the PC-1600 and the PC-1360 (its RAM cards: `.mem1 card8k`), `.mem1` the one slot of the PC-1460
+`.mem1` and `.mem2` fill slots 1 and 2 of the PC-1600, and of the PC-1360 and the PC-1475 (their RAM cards: `.mem1 card8k`), `.mem1` the one slot of the PC-1460
 and the PC-1350. The debugger
 plugs the module in before the machine starts. Where a directive lists several modules (`.mem ce163f, ce1638`), it
 plugs in the first.
@@ -1076,9 +1076,9 @@ These are the usual additions:
 | the CE-150 printer | `printer: CE-150` | PC-1500, PC-1500A |
 | the CE-1600P plotter and floppy drive | `printer: CE-1600P` | PC-1600 |
 | the CE-126P printer | `printer: CE-126P` | every SC61860 model |
-| the CE-140F disk drive | `disk-drive: CE-140F` | PC-1403H, PC-1403, PC-1460, PC-1360 |
+| the CE-140F disk drive | `disk-drive: CE-140F` | PC-1403H, PC-1403, PC-1460, PC-1360, PC-1475 |
 | a disk in the drive | the step `- floppy: { file: … }`, in `keys:` | with one of the two drives |
-| a folder of your computer as a drive | `host-drive: { folder: … }` | PC-1600, PC-1403H, PC-1403, PC-1460, PC-1360 |
+| a folder of your computer as a drive | `host-drive: { folder: … }` | PC-1600, PC-1403H, PC-1403, PC-1460, PC-1360, PC-1475 |
 | a BASIC program | `program:` with `text:`, or with `file:` and a `.bas` | all |
 
 Paths start at the preset's folder. An empty, formatted disk for the PC-1600 is `- floppy: { name: Formatted }`.
@@ -1255,6 +1255,10 @@ machines/pc1360/            PC-1360, SC61860
   disasm/pc1360v2/          version 2: the banks that differ (its internal ROM and bank 6 are version 5's)
   include/                  PC1360.inc
   templates/                pc1360-program
+machines/pc1475/            PC-1475, SC61860
+  disasm/pc1475/            the commented ROM: internal ROM and banks 0-7
+  include/                  PC1475.inc
+  templates/                pc1475-program
 machines/pc1500/            PC-1500 and PC-1500A, LH5801
   disasm/                   a01, a03, a04 (the ROM revisions), ce150, ce158
   include/                  PC1500.inc, PC1500-A01/A03/A04.inc, CE150.inc, CE158.inc
@@ -1285,6 +1289,7 @@ The `.vsix` carries `machines/` and the assembler, so the extension needs nothin
 | PC-1350, PC-1350J | `sc61860` | `pc1350` | Calc-U-1600 | &6030 to &682F; with a card, see below |
 | PC-1261 | `sc61860` | `pc1261` | Calc-U-1600 | &4080 to &487F |
 | PC-1360 | `sc61860` | `pc1360` | Calc-U-1600 | &8030 to &882F; with another card in slot 1, see below |
+| PC-1475 | `sc61860` | `pc1475` | Calc-U-1600 | &8030 to &882F; with another card in slot 1, see below |
 | PC-1500A | `lh5801` | `pc1500a` | Calc-U-1600 | from &7C01 |
 | PC-1500 | `lh5801` | `pc1500` | Calc-U-1600 | from &40C5; from &0112 with `.mem ce163f` |
 | PC-1600 | `z80` | `pc1600` | Calc-U-1600 | from C0C5H |
@@ -1298,6 +1303,7 @@ own:
   `card8k`, `card16k`, `card32k`) are plugged into slots 1 and 2. The 2 KB free for code start where the card in slot 1
   puts them: &F030 with 4 KB, &E030 with 8 KB, &C030 with 16 KB, &8030 with 32 KB. A 2 KB card in slot 1 is too small
   for this clean start: it needs [a preset beside the source](#182-advanced-a-preset-beside-the-source).
+- **PC-1475:** as the PC-1360, with `card64k` too; in slot 1 it counts as 32 KB.
 - **PC-1460:** as the PC-1360, with one slot: `.mem1` names its card.
 - **PC-1350, PC-1350J:** the same without a RAM card, in the machine's own memory. With a card named by `.mem1`, the
   2 KB start at &4030 (`card8k`) or &2030 (`card16k`). A source for `pc1350` runs on both; F5 takes the PC-1350. To
@@ -1502,8 +1508,8 @@ any value but `onEdit` works as `onSave`.
 
 An entry of `romListings` or `romSymbols` is a path, or an object with the path and where the code lives:
 
-- PC-1403H, PC-1403, PC-1460, PC-1360: `{path, bank}`, the ROM bank at 4000-7FFF: `"0x08"` to `"0x0b"` on the PC-1403H
-  and PC-1403, 0 to 3 on the PC-1460, 0 to 7 on the PC-1360.
+- PC-1403H, PC-1403, PC-1460, PC-1360, PC-1475: `{path, bank}`, the ROM bank at 4000-7FFF: `"0x08"` to `"0x0b"` on the PC-1403H
+  and PC-1403, 0 to 3 on the PC-1460, 0 to 7 on the PC-1360 and the PC-1475.
 - PC-1500, PC-1500A, PC-1600: `{path, cpu, bank, me, pu, pv}`. `cpu` is `lh5801`, `z80` or `lh5803`. `bank` is the
   Z80's page bank, 0 to 7. Page B's (4000-7FFF) bank 3 is one ROM chip with two halves, `"3a"` (P1-B3) and `"3b"` (the
   hidden P1-B3B); a plain `3` there is refused.
@@ -1518,7 +1524,7 @@ extension:
 |---|---|
 | `type` | `c1600` |
 | `sdkVersion` | the format of the configuration, written by the extension; a missing or older one is offered for deleting |
-| `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1421`, `pc1460`, `pc1360`, `pc1350`, `pc1350j`, `pc1261`, `pc1600`, `pc1500a`, `pc1500` |
+| `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1421`, `pc1460`, `pc1360`, `pc1475`, `pc1350`, `pc1350j`, `pc1261`, `pc1600`, `pc1500a`, `pc1500` |
 | `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart. `{"compiler": "sdcc", "makefile": …}`: build a C program |
 | `buildTask` | the name of a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if not the `port` setting |
@@ -1571,7 +1577,7 @@ with examples.
 
 A preset is a file that describes a machine: the model, its modules, its memory, and what to load at start. The
 emulator's help describes the format (chapter *Presets*, **Help** menu). Its extension names the model: `.pc1403h`,
-`.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1350`, `.pc1350j`, `.pc1261`, `.pc1500`, `.pc1500a`, `.pc1600`.
+`.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1475`, `.pc1350`, `.pc1350j`, `.pc1261`, `.pc1500`, `.pc1500a`, `.pc1600`.
 
 For **Debug current file**, the debugger takes the first of these that exists, for the model it debugs on:
 
@@ -1597,6 +1603,7 @@ The extension brings one preset per model, the *clean start*, in its `presets/` 
 | PC-1421 | `debug-pc1421.pc1421` |
 | PC-1460 | `debug-pc1460.pc1460` |
 | PC-1360 | `debug-pc1360.pc1360` |
+| PC-1475 | `debug-pc1475.pc1475` |
 | PC-1350, PC-1350J | `debug-pc1350.pc1350`, `debug-pc1350j.pc1350j` |
 | PC-1261 | `debug-pc1261.pc1261` |
 | PC-1500A, PC-1500 | `debug-pc1500a.pc1500a`, `debug-pc1500.pc1500` |
@@ -1616,6 +1623,7 @@ All of them are in the SDK's `machines/<machine>/include/` and built into cuasm.
 | `PC1403.inc` | the PC-1403H: ROM routines (banked ones through their far-call slots), system RAM, the CPU's internal RAM |
 | `PC1401.inc`, `PC1421.inc` | the PC-1401/1402 and the PC-1421: ROM routines of the internal and the BASIC ROM, system RAM, display RAM, the CPU's internal RAM |
 | `PC1360.inc` | the PC-1360, both ROM versions: ROM routines (banked ones through their slots and stubs), display RAM, gate array, system RAM, the CPU's internal RAM |
+| `PC1475.inc` | the PC-1475: the same, with the display's work RAM |
 | `PC1460.inc`, `PC1350.inc`, `PC1261.inc` | the PC-1460, the PC-1350 with ROM version 1, and the PC-1261 with the PC-1260 and PC-1262: ROM routines, system RAM, display RAM, the CPU's internal RAM |
 | `PC1500.inc` | the PC-1500 and PC-1500A names that are the same in the ROM revisions A01, A03 and A04 |
 | `PC1500-A01.inc`, `-A03.inc`, `-A04.inc` | all names of one ROM revision |
@@ -1646,6 +1654,7 @@ them to every session:
 | PC-1460 | `pc1460/disasm/pc1460/`: internal ROM, banks 00 to 03 |
 | PC-1350 | `pc1350/disasm/`: version 1 in `pc1350`, the BASIC ROM of version 0 in `pc1350v0` |
 | PC-1360 | `pc1360/disasm/`: version 5 in `pc1360`, the banks that differ in version 2 in `pc1360v2` |
+| PC-1475 | `pc1475/disasm/pc1475/`: internal ROM, banks 0 to 7 |
 | PC-1500, PC-1500A | `pc1500/disasm/`: ROM revisions `a01`, `a03`, `a04`; the `ce150` and `ce158` |
 | PC-1600 | `pc1600/disasm/`: the `new` and `old` ROM, the `ce1600p` |
 
@@ -1666,6 +1675,7 @@ them to every session:
 | PC-1350 | **PC-1350 program** | the same at &6030, on the four-line display; also for the PC-1350J |
 | PC-1261 | **PC-1261 program** | the same at &4080, on the two-line display |
 | PC-1360 | **PC-1360 program** | the same at &8030, on the PC-1360's four-line display |
+| PC-1475 | **PC-1475 program** | the same at &8030, on the PC-1475's two-line display |
 | PC-1600 | **PC-1600 program** | Z80 code at C0C5H that shows HELLO, WORLD! until a key is pressed |
 | PC-1600 | **PC-1600 program in C** | Z80 code at D000H that shows HELLO, WORLD! until a key is pressed: `main.c`, a `Makefile`, and in the workspace's `.vscode/` the files that tell Microsoft's C/C++ extension about SDCC |
 | PC-1500A | **PC-1500A program** | LH5801 code at &7C01 that shows HELLO, WORLD! until a key is pressed |

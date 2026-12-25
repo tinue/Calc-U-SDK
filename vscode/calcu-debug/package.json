@@ -1,7 +1,7 @@
 {
   "name": "calcu-debug",
   "displayName": "Calc-U Debugger",
-  "description": "Debug machine code on Calc-U-1600 over DAP: SC61860 (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J, PC-1261), LH5801 / LH5803 / Z80 (PC-1500, PC-1500A, PC-1600). With the commented ROM disassemblies of Calc-U-SDK.",
+  "description": "Debug machine code on Calc-U-1600 over DAP: SC61860 (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1475, PC-1350, PC-1350J, PC-1261), LH5801 / LH5803 / Z80 (PC-1500, PC-1500A, PC-1600). With the commented ROM disassemblies of Calc-U-SDK.",
   "version": "1.4.0",
   "publisher": "calcu",
   "license": "GPL-3.0-only",
@@ -150,7 +150,7 @@
               },
               "project": {
                 "type": "string",
-                "description": "A project preset (.pc1403h/.pc1403/.pc1401/.pc1402/.pc1421/.pc1460/.pc1360/.pc1350/.pc1350j/.pc1261/.pc1600/.pc1500a/.pc1500): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
+                "description": "A project preset (.pc1403h/.pc1403/.pc1401/.pc1402/.pc1421/.pc1460/.pc1360/.pc1475/.pc1350/.pc1350j/.pc1261/.pc1600/.pc1500a/.pc1500): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
               },
               "boot": {
                 "enum": [
@@ -164,7 +164,7 @@
               },
               "preset": {
                 "type": "string",
-                "description": "A .pc1403h/.pc1403/.pc1401/.pc1402/.pc1421/.pc1460/.pc1360/.pc1350/.pc1350j/.pc1261/.pc1600/.pc1500a/.pc1500 preset loaded first (it rebuilds the machine)."
+                "description": "A .pc1403h/.pc1403/.pc1401/.pc1402/.pc1421/.pc1460/.pc1360/.pc1475/.pc1350/.pc1350j/.pc1261/.pc1600/.pc1500a/.pc1500 preset loaded first (it rebuilds the machine)."
               },
               "model": {
                 "type": "string",
@@ -379,6 +379,7 @@
                   "pc1421",
                   "pc1460",
                   "pc1360",
+                  "pc1475",
                   "pc1350",
                   "pc1350j",
                   "pc1261",
@@ -386,7 +387,7 @@
                   "pc1500a",
                   "pc1500"
                 ],
-                "description": "Debug the file in the editor. An .asm: assemble it, set the machine up (a preset of the model next to it, <name>.pc1403h for example, else debug.* in the project or the folder, else a plain machine; on the SC61860 models with 2 KB free before BASIC: PC-1403H &8030-&882F, PC-1403 &E030-&E82F, PC-1401 &3800-&3FFF, PC-1402 &2000-&27FF, PC-1421 &3800-&3FFF, PC-1460 and PC-1360 &8030-&882F, PC-1350 and PC-1350J &6030-&682F, PC-1261 &4080-&487F) and stop at its entry. A .c (pc1600 only): build its Makefile's program with SDCC and stop in main."
+                "description": "Debug the file in the editor. An .asm: assemble it, set the machine up (a preset of the model next to it, <name>.pc1403h for example, else debug.* in the project or the folder, else a plain machine; on the SC61860 models with 2 KB free before BASIC: PC-1403H &8030-&882F, PC-1403 &E030-&E82F, PC-1401 &3800-&3FFF, PC-1402 &2000-&27FF, PC-1421 &3800-&3FFF, PC-1460, PC-1360 and PC-1475 &8030-&882F, PC-1350 and PC-1350J &6030-&682F, PC-1261 &4080-&487F) and stop at its entry. A .c (pc1600 only): build its Makefile's program with SDCC and stop in main."
               },
               "build": {
                 "type": "object",
@@ -461,9 +462,9 @@
             "body": {
               "type": "c1600",
               "request": "attach",
-              "name": "Debug current file on ${1|PC-1403H,PC-1403,PC-1401,PC-1402,PC-1421,PC-1460,PC-1360,PC-1350,PC-1350J,PC-1261,PC-1600,PC-1500A,PC-1500|}",
+              "name": "Debug current file on ${1|PC-1403H,PC-1403,PC-1401,PC-1402,PC-1421,PC-1460,PC-1360,PC-1475,PC-1350,PC-1350J,PC-1261,PC-1600,PC-1500A,PC-1500|}",
               "sdkVersion": "0.9.0",
-              "currentFile": "${2|pc1403h,pc1403,pc1401,pc1402,pc1421,pc1460,pc1360,pc1350,pc1350j,pc1261,pc1600,pc1500a,pc1500|}"
+              "currentFile": "${2|pc1403h,pc1403,pc1401,pc1402,pc1421,pc1460,pc1360,pc1475,pc1350,pc1350j,pc1261,pc1600,pc1500a,pc1500|}"
             }
           },
           {
