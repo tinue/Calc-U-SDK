@@ -1,0 +1,16 @@
+# Clean start for "Debug current file on PC-1261" in VS Code: a plain
+# PC-1261 -- no printer -- with &4080-&487F kept free for machine code, in
+# RUN mode. The debugger then loads the assembled program at its listing's
+# address and types its CALL.
+
+format-version: 2
+model: PC-1261
+
+# The cold boot asks nothing and ends in RUN mode. The BASIC start pointer
+# 66E1 moved from &4080 to &4880 there, then NEW in PRO mode, keeps BASIC off
+# the code; the debugger types the CALL in RUN mode.
+keys:
+  - type: POKE &66E1,&80,&48
+  - key: pro
+  - type: NEW
+  - key: run

@@ -1,0 +1,18 @@
+# Clean start for "Debug current file on PC-1350" in VS Code: a plain
+# PC-1350 -- no RAM card, no printer -- with the first 2 KB of the program area
+# kept free for machine code, in RUN mode: &6030-&682F. With a card the source
+# names with `.mem1` the area starts at &4030 (card8k) or &2030 (card16k). The
+# debugger then loads the assembled program at its listing's address and types
+# its CALL.
+
+format-version: 2
+model: PC-1350
+
+# The cold boot asks nothing and ends in RUN mode. The BASIC start pointer
+# 6F01/6F02 moved 2 KB up there (&6030 to &6830), then NEW in PRO mode, keeps
+# BASIC off the code; the debugger types the CALL in RUN mode.
+keys:
+  - type: POKE &6F02,PEEK &6F02+8
+  - key: mode
+  - type: NEW
+  - key: mode

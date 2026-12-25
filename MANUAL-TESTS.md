@@ -17,9 +17,9 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 - [ ] **F5 offers the source's machines.** Setup: four sources in one folder, no `launch.json`: `.cpu lh5803` /
   `.machine pc1600`; `.cpu lh5801` / `.machine pc1500, pc1500a`; `.cpu lh5801` / `.machine pc1500` / `.mem ce163f` at `&0112`;
-  `.cpu sc61860` / `.machine pc1421`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
+  `.cpu sc61860` / `.machine pc1262`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
   the second asks PC-1500A or PC-1500; the third starts on the PC-1500 (with a CE-163F, its `.mem`) without asking; the fourth
-  shows "… is for the PC-1421; Calc-U-1600 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360." and starts
+  shows "… is for the PC-1262; Calc-U-1600 debugs it on the PC-1403H, …" with every model, and starts
   nothing. A source without `.machine` offers every machine with its `.cpu`.
 - [ ] **F5 plugs in the source's `.mem`.** Setup: a copy of Calc-U's
   `products/calc-u-1600/examples/pc1500/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
@@ -30,7 +30,10 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `.entry`. Steps: F5. Expected: the Debug Console says "with the source's .mem1 card8k"; the program stops at its entry;
   after it has ended, a BASIC line typed in PRO mode is kept.
 - [ ] **The new clean starts.** F5 on a `.machine pc1401` program at `&3800` (`pc1402` at `&2000`, `pc1403` at
-  `&E030`, `pc1360` at `&8030`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
+  `&E030`, `pc1360` and `pc1460` at `&8030`, `pc1421` at `&3800`, `pc1350` at `&6030`, `pc1261` at `&4080`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
+- [ ] **The PC-1350J.** Setup: the PC-1350 template's `main.asm`. Steps: F5; then a launch configuration with
+  `"currentFile": "pc1350j"`. Expected: F5 starts on the PC-1350 without asking, the configuration on the PC-1350J; both
+  stop at `START`.
 - [ ] **`.entry` under `.machine pc1403`.** Setup: a copy of `PC-1403-ROM/dumper/romcopy.asm` (`.machine pc1403`,
   `.entry START`). Steps: `cuasm romcopy.asm`; comment out the `.entry` line, `cuasm romcopy.asm -o noentry.bin`;
   `cmp romcopy.bin noentry.bin`. Expected: both assemble without an error; the two files are identical.
@@ -94,7 +97,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `tools/check` names the ROM repositories it did not find once and has 0 failures.
 - [ ] **Each template, F5.** Setup: Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
   Steps: in an empty folder, *Create Debug Project…* for each target, open its `main.asm`, F5. Expected:
-  - *PC-1403H, PC-1401, PC-1360, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
+  - *PC-1403H, PC-1401, PC-1421, PC-1460, PC-1360, PC-1350, PC-1261, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
     key is pressed on the calculator, then BASIC. The source has `.entry` and `.usage "CALL &{…}"`, not red.
   - *PC-1600 ROM extension*: with a breakpoint in `MODRESET`, F5 powers on and stops there.
   - *PC-1500 ROM extension*: the machine types `RENUM 100,,10`; MODE, `LIST` shows the lines from 100 in steps of 10,
