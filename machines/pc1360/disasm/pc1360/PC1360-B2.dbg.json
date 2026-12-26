@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 1.2.0",
+  "tool": "cuasm 1.4.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1360-B2.asm", "md5": "bd86c717a79807bb7f2c24b1c991dfcf"}
+    {"id": 0, "path": "PC1360-B2.asm", "md5": "02562bcc69834808a5d1d253a805acd6"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1360-B2.bin", "start": 16384, "size": 16384, "md5": "9c293dbdf541b968bc75526e3496ee57"}
@@ -6465,7 +6465,7 @@
     {"name": "DYS_CARD", "value": 4924, "bank": null, "output": null, "kind": "const", "source": 0, "line": 61},
     {"name": "RAMBANK_C0", "value": 5027, "bank": null, "output": null, "kind": "const", "source": 0, "line": 62},
     {"name": "RAMBANK_C1", "value": 5033, "bank": null, "output": null, "kind": "const", "source": 0, "line": 63},
-    {"name": "DISP_ON", "value": 5064, "bank": null, "output": null, "kind": "const", "source": 0, "line": 64},
+    {"name": "LCD_ON", "value": 5064, "bank": null, "output": null, "kind": "const", "source": 0, "line": 64},
     {"name": "SET_CTRL", "value": 5066, "bank": null, "output": null, "kind": "const", "source": 0, "line": 65},
     {"name": "TEXT_ROW0", "value": 5091, "bank": null, "output": null, "kind": "const", "source": 0, "line": 66},
     {"name": "CLR_DISPTEXT", "value": 5295, "bank": null, "output": null, "kind": "const", "source": 0, "line": 67},
@@ -6517,7 +6517,7 @@
     {"name": "CALL_JP", "value": 65293, "bank": null, "output": null, "kind": "const", "source": 0, "line": 113},
     {"name": "SIO_OPEN", "value": 65328, "bank": null, "output": null, "kind": "const", "source": 0, "line": 114},
     {"name": "PRT_WIDTH", "value": 65332, "bank": null, "output": null, "kind": "const", "source": 0, "line": 115},
-    {"name": "TEXT_TOP", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 116},
+    {"name": "BAS_START", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 116},
     {"name": "TEXT_END", "value": 65497, "bank": null, "output": null, "kind": "const", "source": 0, "line": 117},
     {"name": "MERGE_TOP", "value": 65499, "bank": null, "output": null, "kind": "const", "source": 0, "line": 118},
     {"name": "VAR_PTR", "value": 65501, "bank": null, "output": null, "kind": "const", "source": 0, "line": 119},

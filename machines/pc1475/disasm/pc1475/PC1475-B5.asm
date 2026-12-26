@@ -139,7 +139,7 @@ RAMSIZE          = 0xFF1F   ; PC-1403: FF1F
 LAST_CALC        = 0xFF20   ; FF20-FF2D: last value, a number or a string descriptor, 14 bytes
 SIO_OPEN         = 0xFF30   ; flags of the serial port (as PC-1360): b1 text or line complete, b2 rest of an LPRINT line pending, b3 tokenize the received line, b4 LPRINT line left open, b5 bytes held from the last block, b6 text end code seen, b7 open
 PRT_WIDTH        = 0xFF34   ; PC-1360: FF34
-TEXT_TOP         = 0xFFD7   ; PC-1360: FFD7
+BAS_START        = 0xFFD7   ; PC-1360: FFD7
 TEXT_END         = 0xFFD9   ; PC-1360: FFD9
 MERGE_TOP        = 0xFFDB   ; PC-1360: FFDB
 VAR_PTR          = 0xFFDD   ; PC-1360: FFDD
@@ -8529,7 +8529,7 @@ NEXT_BLOCK_B5:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 EMPTY_PROG:
-	lidp  TEXT_TOP                ; 645E  10FFD7
+	lidp  BAS_START               ; 645E  10FFD7
 	lp    0x06                    ; 6461  86
 	mvbd                          ; 6462  1A         Y := BASIC start
 	iy                            ; 6463  06         + 1
@@ -8664,7 +8664,7 @@ LDY_BASSTART:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LD_BASSTART_P:
-	lidp  TEXT_TOP                ; 64A3  10FFD7     word at P := (FFD7-FFD8)
+	lidp  BAS_START               ; 64A3  10FFD7     word at P := (FFD7-FFD8)
 	mvbd                          ; 64A6  1A
 	rtn                           ; 64A7  37
 
@@ -10152,7 +10152,7 @@ KW_LOAD:
 ;   Error conditions: as KW_LOAD
 ;------------------------------------------------------------------------------
 CARD_LOAD_PARAM:
-	lidp  TEXT_TOP                ; 6B7C  10FFD7     FEBD := BASIC start: where the program goes
+	lidp  BAS_START               ; 6B7C  10FFD7     FEBD := BASIC start: where the program goes
 	lp    0x0A                    ; 6B7F  8A
 	mvbd                          ; 6B80  1A
 	lidp  0xFEBD                  ; 6B81  10FEBD
@@ -11135,7 +11135,7 @@ ROOM_TO_LIMIT:
 	mvbd                          ; 6F78  1A
 	call  TST_CARD_MERGE          ; 6F79  786D23
 	jrnzp .merge                  ; 6F7C  280B
-	lidp  TEXT_TOP                ; 6F7E  10FFD7     no: - BASIC start
+	lidp  BAS_START               ; 6F7E  10FFD7     no: - BASIC start
 	lp    0x02                    ; 6F81  82
 	mvbd                          ; 6F82  1A
 .subtract:
@@ -12497,7 +12497,7 @@ KW_CHAIN:
 	jpc   ERR_8                   ; 7437  7F11DE
 	cal   SET_MERGE_BAS           ; 743A  F2EE       FFDB := FEC0 := BASIC start
 	cal   SET_CUR_MERGE           ; 743C  F2F9
-	lidp  TEXT_TOP                ; 743E  10FFD7     FEBD := BASIC start: where the program goes
+	lidp  BAS_START               ; 743E  10FFD7     FEBD := BASIC start: where the program goes
 	lp    0x0A                    ; 7441  8A
 	mvbd                          ; 7442  1A
 	lidp  0xFEBD                  ; 7443  10FEBD

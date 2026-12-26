@@ -5,8 +5,8 @@
              cuasm is there, every ROM an include covers has its listing (.asm and .dbg.json), and so has every
              dump of the ROM repositories that are found (looked for as below);
              every model the extension debugs (vscode/calcu-debug/models.json) has its bundled preset, an include,
-             ROM listings and a simple program among its machine's templates, and package.json offers the same
-             models; every target of "Create Debug Project…" has its template folder, and the reverse
+             ROM listings and a simple program (its machine's template, or the one that serves every model of its
+             CPU), and package.json offers the same models; every target of "Create Debug Project…" has its template folder, and the reverse
   sources    every machines/*/disasm/**/*.asm reassembles to the image whose MD5 its header names (the MD5 the
              debugger binds it by); where the dump the header names is found, that dump has the same MD5. The
              ROM repositories (PC-1403-ROM, PC-1500-ROM, PC-1600-ROM) are looked for in the folders of --dumps,
@@ -14,7 +14,9 @@
              SDK (calc-u/Calc-U-SDK beside sharp/PC-1403/PC-1403-ROM, sharp/PC-1600/PC-1600-ROM, ...)
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
              machine's include/ folder as the extension does (cuasm -I), and writes the debug info (cuasm
-             writes no loadable file: sde adds the header the .machine loads);
+             writes no loadable file: sde adds the header the .machine loads); the SC61860 models' one template
+             does so for every model, with every RAM card and both ROM versions of the PC-1350, and SC61860.inc
+             refuses what it has no one start address for;
              so does every tools/fixtures/modules/<machine>-*.asm, which names the memory modules the SDK offers;
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   machines/*/include/ is the pinned cuasm's built-in includes (`cuasm include`), byte for byte and no
@@ -71,9 +73,49 @@ def cuasm_argv(src_name, include_dirs):
     return [tool("cuasm"), "--debug", *(a for d in include_dirs for a in ("-I", str(d))), src_name]
 
 
-def filled_template(src: Path, name="main"):
-    """A template's text as Create Debug Project writes it."""
-    return src.read_text(encoding="latin-1").replace("{{name}}", name)
+# The template that serves every SC61860 model: its `.machine` line is filled with the model that is asked for.
+SHARED_MACHINE = "sc61860"
+# The cards `.mem1` takes.
+CARDS = {**dict.fromkeys(("pc1460", "pc1360"), (2, 4, 8, 16, 32)), "pc1475": (2, 4, 8, 16, 32, 64), "pc1350": (8, 16)}
+
+
+def filled_template(src: Path, machine="", more=""):
+    """A template's text as Create Debug Project writes it; `more`: lines to add below its `.machine`."""
+    text = src.read_text(encoding="latin-1").replace("{{name}}", "main")
+    return text.replace("{{machine}}", machine + ("\n" + more if more else ""))
+
+
+def models():
+    """The extension's models, and the targets of its Create Debug Project…."""
+    tables = json.loads((EXTENSION / "models.json").read_text(encoding="utf-8"))
+    return tables["machines"], tables["targets"]
+
+
+def template_cases():
+    """(what it is, the text of main.asm, the include folders) of every assembly template, the shared one once per
+    model, RAM card and ROM version."""
+    for src in sorted(MACHINES.glob("*/templates/*/*.asm")):
+        rel, machine = src.relative_to(SDK), src.parents[2].name
+        if machine != SHARED_MACHINE:
+            yield str(rel), filled_template(src), [MACHINES / machine / "include"]
+            continue
+        for name, m in models()[0].items():
+            if SHARED_MACHINE not in m["cpus"] or "source" in m:
+                continue
+            cards = ["", *(f"          .mem1 card{k}k" for k in CARDS.get(name, ()))]
+            for more in cards + ([f"{c}\nPC1350_V0 = 1" for c in cards] if name == "pc1350" else []):
+                yield " ".join([str(rel), name, *more.split()]), filled_template(src, name, more), shared_include_dirs()
+
+
+def shared_include_dirs():
+    """The folders SC61860.inc takes its includes from."""
+    return sorted({MACHINES / m["sdk"] / "include" for m in models()[0].values() if SHARED_MACHINE in m["cpus"]}
+                  | {MACHINES / SHARED_MACHINE / "include"})
+
+
+# What SC61860.inc refuses: (the model, more lines, a part of its message).
+REFUSED = [("pc1403, pc1403h", "", "needs one machine"), ("pc1360", "          .mem1 card8k, card16k", "needs one card"),
+           ("pc1260", "", "does not know the program start"), ("pc1262", "", "does not know the program start")]
 
 
 def assemble(src: Path, workdir: Path, include_dirs=()):
@@ -118,24 +160,24 @@ ROM_REPOSITORIES = ("PC-1403-ROM", "PC-1500-ROM", "PC-1600-ROM")
 
 def check_models():
     """The extension's tables (models.json) against machines/, its presets and its package.json."""
-    tables = json.loads((EXTENSION / "models.json").read_text(encoding="utf-8"))
-    models, targets = tables["machines"], tables["targets"]
+    table, targets = models()
     problems = []
+    asked = {t["askModel"] for t in targets if "askModel" in t}
     simple = {t["machine"] for t in targets if t["id"].endswith("-program") and not t.get("c")}
-    for name, m in models.items():
+    for name, m in table.items():
         folder = MACHINES / m["sdk"]
         problems += [f"{name}: no {what}" for what, there in {
             f"preset presets/debug-{name}.{name}": (EXTENSION / "presets" / f"debug-{name}.{name}").is_file(),
             f"include in machines/{m['sdk']}/include/": any(folder.glob("include/*.inc")),
             f"ROM listing in machines/{m['sdk']}/disasm/": any(folder.glob("disasm/**/*.asm")),
-            f"simple program among the targets for machines/{m['sdk']}/": m["sdk"] in simple,
+            f"simple program among the targets for machines/{m['sdk']}/": m["sdk"] in simple or asked & set(m["cpus"]),
         }.items() if not there]
     contributes = json.loads((EXTENSION / "package.json").read_text(encoding="utf-8"))["contributes"]
     debugger = contributes["debuggers"][0]
     offered = debugger["configurationAttributes"]["attach"]["properties"]["currentFile"]["enum"]
-    if offered != list(models):
+    if offered != list(table):
         problems.append(f"package.json's currentFile offers {', '.join(offered)}")
-    labels, ids = ",".join(m["label"] for m in models.values()), ",".join(models)
+    labels, ids = ",".join(m["label"] for m in table.values()), ",".join(table)
     for body in (s["body"] for s in debugger["configurationSnippets"] if "currentFile" in s["body"]):
         if f"${{1|{labels}|}}" not in body["name"] or body["currentFile"] != f"${{2|{ids}|}}":
             problems.append(f"package.json's snippet offers {body['name']}, {body['currentFile']}")
@@ -146,7 +188,7 @@ def check_models():
     for p in problems:
         fail(f"vscode/calcu-debug/models.json: {p}")
     if not problems:
-        print(f"ok   vscode/calcu-debug/models.json: {len(models)} models and {len(targets)} project targets, all there")
+        print(f"ok   vscode/calcu-debug/models.json: {len(table)} models and {len(targets)} project targets, all there")
 
 
 def check_bundle(dumps):
@@ -228,39 +270,27 @@ def check_sources(dumps):
 
 # ── templates ────────────────────────────────────────────────────────────
 
-INCLUDE_RE = re.compile(r"""^\s*(?:INCLUDE\s+\(([^)]+)\)|\.include\s+"([^"]+)"|#include\s+"([^"]+)")""", re.I)
+INCLUDE_RE = re.compile(r'^\s*\.include\s+"([^"]+)"', re.I | re.M)
 
 
 def check_templates():
-    for tdir in sorted(MACHINES.glob("*/templates/*")):
-        machine = tdir.parent.parent.name
-        rel = tdir.relative_to(SDK)
-        for src in sorted(tdir.glob("*.asm")):
-            text = filled_template(src)
-            with tempfile.TemporaryDirectory() as td:
-                tdp = Path(td)
-                filled = tdp / "in" / (src.name.replace("NAME", "main"))
-                filled.parent.mkdir()
-                filled.write_text(text, encoding="latin-1")
-                incs = []
-                for line in text.splitlines():
-                    m = INCLUDE_RE.match(line)
-                    if m:
-                        inc = MACHINES / machine / "include" / next(g for g in m.groups() if g)
-                        if not inc.is_file():
-                            fail(f"{rel}: includes {inc.name}, which machines/{machine}/include/ does not have")
-                        else:
-                            incs.append(inc)
-                (tdp / "out").mkdir()
-                img, err = assemble(filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
-                if not err:
-                    stem = filled.stem
-                    err = [f"no {stem}.dbg.json"] if not (tdp / "out" / f"{stem}.dbg.json").is_file() else None
-            if err:
-                fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
-            else:
-                print(f"ok   {rel}/{src.name}: assembles ({len(img)} bytes"
-                      + (f", with {', '.join(i.name for i in incs)})" if incs else ")"))
+    for what, text, include_dirs in template_cases():
+        missing = [i for i in INCLUDE_RE.findall(text) if not any((d / i).is_file() for d in include_dirs)]
+        if missing:
+            fail(f"{what}: includes {', '.join(missing)}, not in {', '.join(str(d.relative_to(SDK)) for d in include_dirs)}")
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "in").mkdir()
+            (Path(td) / "out").mkdir()
+            filled = Path(td) / "in" / "main.asm"
+            filled.write_text(text, encoding="latin-1")
+            img, err = assemble(filled, Path(td) / "out", include_dirs)
+            if not err and not (Path(td) / "out" / "main.dbg.json").is_file():
+                err = ["no main.dbg.json"]
+        if err:
+            fail(f"{what}: does not assemble: {' '.join(err)}")
+        else:
+            print(f"ok   {what}: assembles ({len(img)} bytes)")
+    check_refused()
     for src, include in module_fixtures():
         rel = src.relative_to(SDK)
         with tempfile.TemporaryDirectory() as td:
@@ -270,6 +300,19 @@ def check_templates():
         else:
             print(f"ok   {rel}: assembles ({len(img)} bytes)")
     check_snippet_versions()
+
+
+def check_refused():
+    for src in MACHINES.glob(f"{SHARED_MACHINE}/templates/*/*.asm"):
+        for machine, more, message in REFUSED:
+            with tempfile.TemporaryDirectory() as td:
+                (Path(td) / "main.asm").write_text(filled_template(src, machine, more), encoding="latin-1")
+                r = subprocess.run(cuasm_argv("main.asm", shared_include_dirs()), cwd=td, capture_output=True, text=True)
+            what = f"SC61860.inc with .machine {machine}{' and' + more.replace('          ', ' ') if more else ''}"
+            if r.returncode == 0 or message not in r.stderr:
+                fail(f"{what}: not refused with \"{message}\"")
+            else:
+                print(f"ok   {what}: refused ({message})")
 
 
 def check_snippet_versions():
@@ -319,11 +362,8 @@ def check_wasm():
         print(grammar.stdout.strip())
     core = EXTENSION / "cuasm.js"
     cases = []
-    for tdir in sorted(MACHINES.glob("*/templates/*")):
-        machine = tdir.parent.parent.name
-        for src in sorted(tdir.glob("*.asm")):
-            text = filled_template(src)
-            cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), [MACHINES / machine / "include"]))
+    for what, text, include_dirs in template_cases():
+        cases.append((what, "main.asm", text.encode("latin-1"), include_dirs))
     for src, include in module_fixtures():
         cases.append((src.relative_to(SDK), src.name, src.read_bytes(), [include]))
     for src in rom_sources():
@@ -457,6 +497,9 @@ def check_includes():
     for inc in sorted(MACHINES.glob("*/include/*.inc")):
         rel = inc.relative_to(SDK)
         names, covered, all_mode = parse_include(inc)
+        if not covered and rel.as_posix() == f"machines/{sdk_inventory.SHARED_INCLUDE}":
+            print(f"ok   {rel}: picks one of the others (the part templates assembles it for every model)")
+            continue
         if not covered:
             fail(f"{rel}: its header names no ROM (no MD5 lines)")
             continue

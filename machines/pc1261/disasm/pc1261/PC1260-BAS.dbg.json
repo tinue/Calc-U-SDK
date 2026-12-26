@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 1.2.0",
+  "tool": "cuasm 1.4.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1260-BAS.asm", "md5": "46187abc65462843ed43cb8dbb035523"}
+    {"id": 0, "path": "PC1260-BAS.asm", "md5": "bba23a2fd3e7c3461482e42fd45bf1dc"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1260-BAS.bin", "start": 32768, "size": 32768, "md5": "b540f44a543f2f37b1cec909b6ba8f4d"}
@@ -17498,8 +17498,8 @@
     {"name": "DISP_FINISH.no_cursor", "value": 53669, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 18624},
     {"name": "DISP_CURSOR", "value": 53675, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 18642},
     {"name": "DISP_CURSOR.underscore", "value": 53713, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 18665},
-    {"name": "PRINT_DISP", "value": 53716, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 18685},
-    {"name": "PRINT_DISP.ret", "value": 53764, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 18708},
+    {"name": "DISP_BUF_DRAW", "value": 53716, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 18685},
+    {"name": "DISP_BUF_DRAW.ret", "value": 53764, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 18708},
     {"name": "DISP_BLOCK", "value": 53765, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 18722},
     {"name": "DISP_BLOCK.next_char", "value": 53771, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 18727},
     {"name": "GLYPH_FOR_X", "value": 53797, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 18761},

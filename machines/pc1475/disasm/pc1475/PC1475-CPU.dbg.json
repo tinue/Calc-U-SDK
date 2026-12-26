@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1475-CPU.asm", "md5": "559e2db296953aad4fe2a2931e124453"}
+    {"id": 0, "path": "PC1475-CPU.asm", "md5": "65243f7dbd59c0f47c1b839fa108ebfd"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1475-CPU.bin", "start": 0, "size": 8192, "md5": "a414496aac5ffb97100a790fd55cecff"}
@@ -4893,7 +4893,7 @@
     {"name": "LAST_CALC", "value": 65312, "bank": null, "output": null, "kind": "const", "source": 0, "line": 82},
     {"name": "SIO_OPEN", "value": 65328, "bank": null, "output": null, "kind": "const", "source": 0, "line": 83},
     {"name": "PRT_WIDTH", "value": 65332, "bank": null, "output": null, "kind": "const", "source": 0, "line": 84},
-    {"name": "TEXT_TOP", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 85},
+    {"name": "BAS_START", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 85},
     {"name": "TEXT_END", "value": 65497, "bank": null, "output": null, "kind": "const", "source": 0, "line": 86},
     {"name": "MERGE_TOP", "value": 65499, "bank": null, "output": null, "kind": "const", "source": 0, "line": 87},
     {"name": "VAR_PTR", "value": 65501, "bank": null, "output": null, "kind": "const", "source": 0, "line": 88},
@@ -5413,8 +5413,8 @@
     {"name": "WAIT_TICK3", "value": 5334, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7170},
     {"name": "WAIT_TICK2", "value": 5338, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7180},
     {"name": "WAIT_TICK1", "value": 5342, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7192},
-    {"name": "DISP_OFF", "value": 5347, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7206},
-    {"name": "DISP_ON", "value": 5351, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7218},
+    {"name": "LCD_OFF", "value": 5347, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7206},
+    {"name": "LCD_ON", "value": 5351, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7218},
     {"name": "SET_CTRL", "value": 5353, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7231},
     {"name": "TEXT_INIT", "value": 5358, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7253},
     {"name": "TEXT_ROW0", "value": 5378, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7270},

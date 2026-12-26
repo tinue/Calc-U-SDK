@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1475-B1.asm", "md5": "806edb28d539b415e9e28bd338817270"}
+    {"id": 0, "path": "PC1475-B1.asm", "md5": "910624ba803f619802d8a6e1ec2d1f27"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1475-B1.bin", "start": 16384, "size": 16384, "md5": "ad6f07f3b06bae56f4d169ef4eb9d3e9"}
@@ -8525,7 +8525,7 @@
     {"name": "DYS_CARD", "value": 5211, "bank": null, "output": null, "kind": "const", "source": 0, "line": 59},
     {"name": "STACK_PARK", "value": 5242, "bank": null, "output": null, "kind": "const", "source": 0, "line": 60},
     {"name": "STACK_UNPARK", "value": 5279, "bank": null, "output": null, "kind": "const", "source": 0, "line": 61},
-    {"name": "DISP_ON", "value": 5351, "bank": null, "output": null, "kind": "const", "source": 0, "line": 62},
+    {"name": "LCD_ON", "value": 5351, "bank": null, "output": null, "kind": "const", "source": 0, "line": 62},
     {"name": "SET_CTRL", "value": 5353, "bank": null, "output": null, "kind": "const", "source": 0, "line": 63},
     {"name": "TEXT_INIT", "value": 5358, "bank": null, "output": null, "kind": "const", "source": 0, "line": 64},
     {"name": "TEXT_ROW0", "value": 5378, "bank": null, "output": null, "kind": "const", "source": 0, "line": 65},
@@ -8640,7 +8640,7 @@
     {"name": "LAST_CALC", "value": 65312, "bank": null, "output": null, "kind": "const", "source": 0, "line": 174},
     {"name": "SIO_OPEN", "value": 65328, "bank": null, "output": null, "kind": "const", "source": 0, "line": 175},
     {"name": "PRT_WIDTH", "value": 65332, "bank": null, "output": null, "kind": "const", "source": 0, "line": 176},
-    {"name": "TEXT_TOP", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 177},
+    {"name": "BAS_START", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 177},
     {"name": "TEXT_END", "value": 65497, "bank": null, "output": null, "kind": "const", "source": 0, "line": 178},
     {"name": "MERGE_TOP", "value": 65499, "bank": null, "output": null, "kind": "const", "source": 0, "line": 179},
     {"name": "VAR_PTR", "value": 65501, "bank": null, "output": null, "kind": "const", "source": 0, "line": 180},

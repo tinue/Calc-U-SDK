@@ -12,6 +12,11 @@ PC-1500/1500A or PC-1600.
   - PC-1401 / PC-1402: `PC1401.inc`; PC-1421: `PC1421.inc`; PC-1460: `PC1460.inc`; PC-1475: `PC1475.inc`; PC-1350 and PC-1350J: `PC1350.inc` (ROM version 1) or `PC1350-V0.inc` (version 0), never both; PC-1360 (both ROM
     versions): `PC1360.inc`; PC-1261 / PC-1260 / PC-1262: `PC1261.inc`. Each names the internal RAM as `PC1403.inc`
     does.
+  - Several of these SC61860 models, or one with a RAM card: `.include "SC61860.inc"` below `.machine` and `.mem1`. It
+    includes the model's own file and adds `PROG_START` (write `.org PROG_START`), `TEXT_COLS` (16 or 24) and the macros
+    `clear_screen`, `show_text TEXT, LENGTH` and `wait_key`; its header says what they change. It takes one model per
+    assembly (`cuasm --machine` picks one of a list) and refuses the PC-1260 and PC-1262. The start template of the
+    SC61860 models (`machines/sc61860/templates/`) uses it.
   - PC-1500 / PC-1500A (cuasm, `.cpu lh5801`): `.include "PC1500.inc"` (names the same in A01, A03 and A04) or one of
     `PC1500-A01.inc`, `-A03.inc`, `-A04.inc`, never both kinds; `CE150.inc`, `CE158.inc` for the peripherals.
   - PC-1600 (cuasm): `.include "PC1600.inc"` (names the same in NEW and OLD) or `PC1600-NEW.inc` / `-OLD.inc` for

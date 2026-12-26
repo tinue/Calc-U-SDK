@@ -2,7 +2,8 @@
 
 Nothing here is a list to keep up to date. The includes are those built into cuasm (`cuasm include`), and each
 include's header names the ROMs it covers by their MD5: each of them has its commented listing, a .asm whose header
-has that MD5, under machines/*/disasm/, with its debug info (.dbg.json) beside it.
+has that MD5, under machines/*/disasm/, with its debug info (.dbg.json) beside it. Only SHARED_INCLUDE names no ROM:
+it picks one of the others by the program's `.machine`.
 
 Used by tools/check on the working tree, by package_vscode_extension.py on the files it packs, and by release.py on
 the finished source zip. Stdlib only.
@@ -14,6 +15,7 @@ from pathlib import Path
 
 SDK = Path(__file__).resolve().parent.parent
 BIN = SDK / "toolchain" / "bin"
+SHARED_INCLUDE = "sc61860/include/SC61860.inc"
 HEADER_CHARS = 3000    # where a listing's header says what it is
 
 
@@ -67,7 +69,7 @@ def missing(files, read):
             problems.append(f"machines/{inc}: missing, cuasm has it built in")
             continue
         roms = covered_roms(read(inc).decode("latin-1"))
-        if not roms:
+        if not roms and inc != SHARED_INCLUDE:
             problems.append(f"machines/{inc}: its header names no ROM (no MD5 lines)")
         problems += [f"machines/{inc}: no ROM listing for its {tag} (MD5 {md5})" for tag, md5 in roms.items() if md5 not in listings]
     return problems

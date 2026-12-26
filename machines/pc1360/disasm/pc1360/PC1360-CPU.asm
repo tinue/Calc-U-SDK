@@ -31,7 +31,7 @@ CONT_PTR         = 0xFEF4
 CALL_JP          = 0xFF0D
 SIO_OPEN         = 0xFF30
 PRT_WIDTH        = 0xFF34
-TEXT_TOP         = 0xFFD7
+BAS_START        = 0xFFD7
 TEXT_END         = 0xFFD9
 MERGE_TOP        = 0xFFDB
 VAR_PTR          = 0xFFDD
@@ -218,7 +218,7 @@ COLD_BOOT:
 	lia   0x5C                    ; 009F  025C       R := 5C: empty stack
 	str                           ; 00A1  32
 	lij   0x01                    ; 00A2  0101       J := 01: two-byte moves, as everywhere
-	cal   DISP_OFF                ; 00A4  F3C4
+	cal   LCD_OFF                 ; 00A4  F3C4
 	lip   0x5E                    ; 00A6  125E       port F := 01: FO1 high, RAM bank C0
 	lia   0x01                    ; 00A8  0201
 	exam                          ; 00AA  DB
@@ -6094,7 +6094,7 @@ LDX_PROGSTART:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LDX_BASSTART:
-	lidp  TEXT_TOP                ; 11EB  10FFD7
+	lidp  BAS_START               ; 11EB  10FFD7
 	lp    0x04                    ; 11EE  84
 	mvbd                          ; 11EF  1A
 	rtn                           ; 11F0  37
@@ -6111,7 +6111,7 @@ LDX_BASSTART:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SET_MERGE_BAS:
-	lidp  TEXT_TOP                ; 11F1  10FFD7     BA := (FFD7)
+	lidp  BAS_START               ; 11F1  10FFD7     BA := (FFD7)
 	lp    0x02                    ; 11F4  82
 	mvbd                          ; 11F5  1A
 	lp    0x02                    ; 11F6  82
@@ -6151,7 +6151,7 @@ SET_CUR_MERGE:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SET_CUR_BAS:
-	lidp  TEXT_TOP                ; 1207  10FFD7     MN := (FFD7)
+	lidp  BAS_START               ; 1207  10FFD7     MN := (FFD7)
 	lp    0x0A                    ; 120A  8A
 	mvbd                          ; 120B  1A
 	lp    0x0A                    ; 120C  8A
@@ -6845,7 +6845,7 @@ WAIT_TICK2:
 ;
 ; Modified registers: A = old (5F); else as SET_CTRL
 ;------------------------------------------------------------------------------
-DISP_OFF:
+LCD_OFF:
 	lia   0x00                    ; 13C4  0200
 	jrp   SET_CTRL                ; 13C6  2C03
 
@@ -6857,7 +6857,7 @@ DISP_OFF:
 ;
 ; Modified registers: as SET_CTRL
 ;------------------------------------------------------------------------------
-DISP_ON:
+LCD_ON:
 	lia   0x01                    ; 13C8  0201
 
 
@@ -9485,20 +9485,20 @@ JT_BCD_POWER:
 
 ;------------------------------------------------------------------------------
 ; $1E94 - Entry for machine programs: turns the LCD on
-; Interface as DISP_ON.
+; Interface as LCD_ON.
 ;------------------------------------------------------------------------------
 EXT_DISP_ON:
-	jp    DISP_ON                 ; 1E94  7913C8
+	jp    LCD_ON                  ; 1E94  7913C8
 	.db   0x00                                ; 1E97  .
 
 
 
 ;------------------------------------------------------------------------------
 ; $1E98 - Entry for machine programs: turns the LCD off
-; Interface as DISP_OFF.
+; Interface as LCD_OFF.
 ;------------------------------------------------------------------------------
 EXT_DISP_OFF:
-	jp    DISP_OFF                ; 1E98  7913C4
+	jp    LCD_OFF                 ; 1E98  7913C4
 	.db   0x00                                ; 1E9B  .
 
 

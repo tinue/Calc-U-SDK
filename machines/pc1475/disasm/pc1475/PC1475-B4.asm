@@ -57,7 +57,7 @@ IYS_CARD         = 0x1432   ; in PC1475-CPU
 DYS_CARD         = 0x145B   ; in PC1475-CPU
 RAMBANK_C0       = 0x14C2   ; in PC1475-CPU
 RAMBANK_C1       = 0x14C8   ; in PC1475-CPU
-DISP_ON          = 0x14E7   ; in PC1475-CPU
+LCD_ON           = 0x14E7   ; in PC1475-CPU
 SET_CTRL         = 0x14E9   ; in PC1475-CPU
 CLR_LINEBUF      = 0x1553   ; in PC1475-CPU
 PRTBUF_LOAD      = 0x15A0   ; in PC1475-CPU
@@ -182,7 +182,7 @@ RAMSIZE          = 0xFF1F   ; PC-1403: FF1F
 LAST_CALC        = 0xFF20   ; FF20-FF2D: last value, a number or a string descriptor, 14 bytes
 SIO_OPEN         = 0xFF30   ; flags of the serial port (as PC-1360): b1 text or line complete, b2 rest of an LPRINT line pending, b3 tokenize the received line, b4 LPRINT line left open, b5 bytes held from the last block, b6 text end code seen, b7 open
 PRT_WIDTH        = 0xFF34   ; PC-1360: FF34
-TEXT_TOP         = 0xFFD7   ; PC-1360: FFD7
+BAS_START        = 0xFFD7   ; PC-1360: FFD7
 TEXT_END         = 0xFFD9   ; PC-1360: FFD9
 MERGE_TOP        = 0xFFDB   ; PC-1360: FFDB
 VAR_PTR          = 0xFFDD   ; PC-1360: FFDD
@@ -3377,7 +3377,7 @@ CLR_RESERVE:
 ;   Error conditions: as CHK_ROOM
 ;------------------------------------------------------------------------------
 CHK_ROOM_START:
-	lidp  TEXT_TOP                ; 4B38  10FFD7
+	lidp  BAS_START               ; 4B38  10FFD7
 	lp    0x04                    ; 4B3B  84
 	mvbd                          ; 4B3C  1A         X := start of the program (its FF)
 
@@ -4864,14 +4864,14 @@ SIO_LOADTXT:
 	tsid  0x08                    ; 5136  D608
 	jrzp  .append                 ; 5138  3814
 	anid  0xF7                    ; 513A  D4F7
-	call  PROG_DROP               ; 513C  786D5C     program end := TEXT_TOP + 1, FFEA b5 := 0
-	dy                            ; 513F  07         Y := TEXT_TOP
+	call  PROG_DROP               ; 513C  786D5C     program end := BAS_START + 1, FFEA b5 := 0
+	dy                            ; 513F  07         Y := BAS_START
 	lia   0xFF                    ; 5140  02FF       FF end mark: empty program
 	cal   IYS_CARD                ; 5142  F432
 	lidp  PRT_EQ_LPRT             ; 5144  10FFE8     FFE8 b7 := 0: no merged blocks
 	anid  0x7F                    ; 5147  D47F
-	cal   SET_MERGE_BAS           ; 5149  F2EE       (FFDB) := TEXT_TOP
-	cal   SET_CUR_BAS             ; 514B  F304       (FEC0) := TEXT_TOP
+	cal   SET_MERGE_BAS           ; 5149  F2EE       (FFDB) := BAS_START
+	cal   SET_CUR_BAS             ; 514B  F304       (FEC0) := BAS_START
 .append:
 	call  SIO_ADDLINE             ; 514D  785785     append FB00 at the program end; Y -> FF
 	jrcm  .fail                   ; 5150  3B55       ERROR 4 or 6
@@ -7883,7 +7883,7 @@ LOAD_PROG:
 	lib   0x00                    ; 5EF9  0300
 	lp    0x0A                    ; 5EFB  8A
 	sbb                           ; 5EFC  15         (0A-0B) := end - 1
-	lidp  TEXT_TOP                ; 5EFD  10FFD7
+	lidp  BAS_START               ; 5EFD  10FFD7
 	lp    0x02                    ; 5F00  82
 	mvbd                          ; 5F01  1A         BA := BASIC start
 	lp    0x0A                    ; 5F02  8A
@@ -11131,7 +11131,7 @@ REST_R30:
 ;                     FD8A-FD8B, A, B, (0C-0D), P, Q, DP; X kept
 ;------------------------------------------------------------------------------
 PROG_DROP:
-	lidp  TEXT_TOP                ; 6D5C  10FFD7     Y := start of the program + 1
+	lidp  BAS_START               ; 6D5C  10FFD7     Y := start of the program + 1
 	lp    0x06                    ; 6D5F  86
 	mvbd                          ; 6D60  1A
 	iy                            ; 6D61  06
@@ -11930,13 +11930,13 @@ LOADED_CONV:
 ; Modified registers: (FFD7-FFD8) <-> (FFDB-FFDC); P, DP; A, B, C, Z kept
 ;------------------------------------------------------------------------------
 EX_TOP_MERGE:
-	lidp  TEXT_TOP                ; 6FA4  10FFD7
+	lidp  BAS_START               ; 6FA4  10FFD7
 	lp    0x02                    ; 6FA7  82
 	exbd                          ; 6FA8  1B
 	lidp  MERGE_TOP               ; 6FA9  10FFDB
 	lp    0x02                    ; 6FAC  82
 	exbd                          ; 6FAD  1B
-	lidp  TEXT_TOP                ; 6FAE  10FFD7
+	lidp  BAS_START               ; 6FAE  10FFD7
 	lp    0x02                    ; 6FB1  82
 	exbd                          ; 6FB2  1B
 	rtn                           ; 6FB3  37
@@ -12019,7 +12019,7 @@ PROG_CONV:
 	liq   0x04                    ; 6FE0  1304
 	lp    0x08                    ; 6FE2  88
 	mvb                           ; 6FE3  0A
-	lidp  TEXT_TOP                ; 6FE4  10FFD7
+	lidp  BAS_START               ; 6FE4  10FFD7
 	lp    0x02                    ; 6FE7  82
 	mvbd                          ; 6FE8  1A
 	lp    0x08                    ; 6FE9  88         KL := number of bytes, both FF included
@@ -12032,7 +12032,7 @@ PROG_CONV:
 	liq   0x06                    ; 6FF4  1306       (18-19) := new place of the program - 1
 	lp    0x18                    ; 6FF6  98
 	mvb                           ; 6FF7  0A
-	lidp  TEXT_TOP                ; 6FF8  10FFD7
+	lidp  BAS_START               ; 6FF8  10FFD7
 	lp    0x06                    ; 6FFB  86
 	mvbd                          ; 6FFC  1A
 	dy                            ; 6FFD  07
@@ -13514,7 +13514,7 @@ CONVERT_1450:
 	lidp  0xFFD0                  ; 79B0  10FFD0
 	mvwd                          ; 79B3  18
 	lia   0xA0                    ; 79B4  02A0       high bytes - A0: addresses from 2000
-	lp    0x11                    ; 79B6  91         TEXT_TOP
+	lp    0x11                    ; 79B6  91         BAS_START
 	sbm                           ; 79B7  45
 	lp    0x13                    ; 79B8  93         TEXT_END
 	sbm                           ; 79B9  45
@@ -13784,7 +13784,7 @@ KW_GPRINT:
 	lidp  0xFF24                  ; 7B0B  10FF24     LAST_CALC := a string (D0)
 	lia   0xD0                    ; 7B0E  02D0
 	std                           ; 7B10  52
-	cal   DISP_ON                 ; 7B11  F4E7
+	cal   LCD_ON                  ; 7B11  F4E7
 	lidp  0xFED0                  ; 7B13  10FED0     FED0 b2 := 0: position is used up
 	anid  0xFB                    ; 7B16  D4FB
 	lidp  0xFED1                  ; 7B18  10FED1     FED1 b1 := 0: the row is not fresh

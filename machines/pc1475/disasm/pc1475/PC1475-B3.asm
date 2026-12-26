@@ -125,7 +125,7 @@ RAMSIZE          = 0xFF1F   ; PC-1403: FF1F
 LAST_CALC        = 0xFF20   ; FF20-FF2D: last value, a number or a string descriptor, 14 bytes
 SIO_OPEN         = 0xFF30   ; flags of the serial port (as PC-1360): b1 text or line complete, b2 rest of an LPRINT line pending, b3 tokenize the received line, b4 LPRINT line left open, b5 bytes held from the last block, b6 text end code seen, b7 open
 PRT_WIDTH        = 0xFF34   ; PC-1360: FF34
-TEXT_TOP         = 0xFFD7   ; PC-1360: FFD7
+BAS_START        = 0xFFD7   ; PC-1360: FFD7
 TEXT_END         = 0xFFD9   ; PC-1360: FFD9
 MERGE_TOP        = 0xFFDB   ; PC-1360: FFDB
 VAR_PTR          = 0xFFDD   ; PC-1360: FFDD
@@ -1866,7 +1866,7 @@ CARD_COPY_WHOLE:
 ; $46AC - Copies the source card to a formatted one of another size: program and variables apart
 ; Header and program go to the start of the destination, variables and system area to its end. Then the high
 ; bytes of the start addresses are changed by the difference of the sizes, in the cells and in the header:
-; FFD7 TEXT_TOP, FFD9 TEXT_END, FFDB MERGE_TOP, FFF0 and FFF6. The room between keeps its old bytes.
+; FFD7 BAS_START, FFD9 TEXT_END, FFDB MERGE_TOP, FFF0 and FFF6. The room between keeps its old bytes.
 ;
 ;   Entry parameters: A = direction as for CARD_COPY_WHOLE; source card selected; (0C), (0F) = size of
 ;                     source and destination in 2-KB units; J = 01
@@ -1954,7 +1954,7 @@ CARD_COPY_PARTS:
 	sbm                           ; 471E  45         B := difference, high byte
 	lidp  0xFFF7                  ; 471F  10FFF7     FFF6-FFF7: start of the memory
 	call  SUB_DP_B                ; 4722  784749     (DP) - B
-	lidp  0xFFD8                  ; 4725  10FFD8     TEXT_TOP
+	lidp  0xFFD8                  ; 4725  10FFD8     BAS_START
 	call  SUB_DP_B                ; 4728  784749
 	lidp  0xFFDA                  ; 472B  10FFDA     TEXT_END
 	call  SUB_DP_B                ; 472E  784749
@@ -2821,7 +2821,7 @@ MAP_MEMORY:
 	liq   0x30                    ; 4AA9  1330
 	lp    0x02                    ; 4AAB  82
 	mvb                           ; 4AAC  0A         BA := old logical start (FFF6)
-	lp    0x11                    ; 4AAD  91         FFD7 TEXT_TOP
+	lp    0x11                    ; 4AAD  91         FFD7 BAS_START
 	sbb                           ; 4AAE  15
 	lp    0x13                    ; 4AAF  93         FFD9 TEXT_END
 	sbb                           ; 4AB0  15
@@ -3130,7 +3130,7 @@ ASK_CLEAR_S1:
 	call  SET_MEM_START           ; 4C09  784DB9     2A3D := high byte of the card start
 	lidp  0x2A3D                  ; 4C0C  102A3D
 	lp    0x12                    ; 4C0F  92
-	mvmd                          ; 4C10  55         FFD8: TEXT_TOP = start + 30
+	mvmd                          ; 4C10  55         FFD8: BAS_START = start + 30
 	lp    0x14                    ; 4C11  94
 	mvmd                          ; 4C12  55         FFDA: TEXT_END = start + 31
 	lp    0x16                    ; 4C13  96
@@ -3152,7 +3152,7 @@ ASK_CLEAR_S1:
 ;------------------------------------------------------------------------------
 ; $4C22 - System cells FFD6-FFFF of a card formatted for SET MEM "1" or "2", 2A bytes
 ; For a start of the memory at 0000; ASK_CLEAR_S1 puts in the high bytes of the addresses and the size (FFF5).
-; Offset = address - FFD6: 01 TEXT_TOP 0030, 03 TEXT_END 0031, 05 MERGE_TOP 0030, 07 VAR_PTR F9D0, 09 no
+; Offset = address - FFD6: 01 BAS_START 0030, 03 TEXT_END 0031, 05 MERGE_TOP 0030, 07 VAR_PTR F9D0, 09 no
 ; password, 11 (FFE7) C0 = format of the PC-1360, made C1 by WR_CARD_HEADERS, 15 (FFEB) 10, 17 (FFED) 90, 1A
 ; (FFF0) 0030, 1C (FFF2) F9D0 = fixed variables, 20 (FFF6) logical start 0000, 22 (FFF8) logical end FFFF.
 ;------------------------------------------------------------------------------
@@ -4146,7 +4146,7 @@ CONV_OLD_CELLS:
 	mvwd                          ; 502D  18
 	lia   0xA0                    ; 502E  02A0
 	lp    0x12                    ; 5030  92
-	adm                           ; 5031  44         TEXT_TOP + A000
+	adm                           ; 5031  44         BAS_START + A000
 	lp    0x14                    ; 5032  94
 	adm                           ; 5033  44         TEXT_END + A000
 	lp    0x16                    ; 5034  96
@@ -5026,13 +5026,13 @@ CONV_CARD_1350:
 	lia   0x01                    ; 542E  0201       message 1: CONVERTING . . .
 	call  SHOW_START_MSG          ; 5430  785118
 
-; First pass: count the new length in (0E-0F). Y := TEXT_TOP + TEXT_END + 1 - 10000 is never written to; it
+; First pass: count the new length in (0E-0F). Y := BAS_START + TEXT_END + 1 - 10000 is never written to; it
 ; only lets CONV_LINE test whether the output overtakes the old text once that stands at the top. (In the
 ; second pass X is 300 (hex) closer to Y, FD00 instead of 10000; the limit F9D0 at 5490 makes up for that,
 ; unless the rest of the text shrinks by more than 330 bytes (hex) ?)
 	lp    0x0E                    ; 5433  8E
 	cal   CLR_WORD_P              ; 5434  F9C6       new length := 0
-	lidp  0x2881                  ; 5436  102881     X := TEXT_TOP, the FF before the text
+	lidp  0x2881                  ; 5436  102881     X := BAS_START, the FF before the text
 	lp    0x04                    ; 5439  84
 	mvbd                          ; 543A  1A
 	liq   0x04                    ; 543B  1304       Y := X
@@ -5087,7 +5087,7 @@ CONV_CARD_1350:
 	lp    0x0E                    ; 547D  8E
 	adb                           ; 547E  14
 	jrcp  .give_up                ; 547F  3ABF
-	lidp  0x2881                  ; 5481  102881     BA := TEXT_TOP
+	lidp  0x2881                  ; 5481  102881     BA := BAS_START
 	lp    0x02                    ; 5484  82
 	mvbd                          ; 5485  1A
 	lp    0x0E                    ; 5486  8E         (0E-0F) = new TEXT_END
@@ -5113,19 +5113,19 @@ CONV_CARD_1350:
 .move_up:
 	dxl                           ; 54A0  25         next byte, backwards
 	dys                           ; 54A1  27
-	lidp  0x2881                  ; 54A2  102881     BA := TEXT_TOP
+	lidp  0x2881                  ; 54A2  102881     BA := BAS_START
 	lp    0x02                    ; 54A5  82
 	mvbd                          ; 54A6  1A
-	liq   0x04                    ; 54A7  1304       X := TEXT_TOP, BA := place read
+	liq   0x04                    ; 54A7  1304       X := BAS_START, BA := place read
 	lp    0x02                    ; 54A9  82
 	exb                           ; 54AA  0B
-	lp    0x04                    ; 54AB  84         X := TEXT_TOP - place
+	lp    0x04                    ; 54AB  84         X := BAS_START - place
 	sbb                           ; 54AC  15
 	liq   0x04                    ; 54AD  1304       X back
 	lp    0x02                    ; 54AF  82
 	exb                           ; 54B0  0B
-	jrnzm .move_up                ; 54B1  2912       until the byte at TEXT_TOP has been moved
-	dx                            ; 54B3  05         X -> before TEXT_TOP
+	jrnzm .move_up                ; 54B1  2912       until the byte at BAS_START has been moved
+	dx                            ; 54B3  05         X -> before BAS_START
 	dy                            ; 54B4  07         Y -> before the moved text
 	liq   0x04                    ; 54B5  1304       X -> before the old text, Y the new place
 	lp    0x06                    ; 54B7  86
@@ -5166,7 +5166,7 @@ CONV_CARD_1350:
 	lidp  0x2892                  ; 54ED  102892     2892 = FFE8 b7: merged blocks?
 	tsid  0x80                    ; 54F0  D680
 	jrzp  .store_cells            ; 54F2  382B       no
-	lidp  0x2881                  ; 54F4  102881     X := TEXT_TOP
+	lidp  0x2881                  ; 54F4  102881     X := BAS_START
 	lp    0x04                    ; 54F7  84
 	mvbd                          ; 54F8  1A
 .next_block:
@@ -7008,12 +7008,12 @@ RELOCATE_PTRS:
 	liq   0x0A                    ; 5D6E  130A
 	lp    0x02                    ; 5D70  82
 	mvb                           ; 5D71  0A         BA := distance of the start
-	lidp  TEXT_TOP                ; 5D72  10FFD7
+	lidp  BAS_START               ; 5D72  10FFD7
 	lp    0x0A                    ; 5D75  8A
 	mvbd                          ; 5D76  1A
 	lp    0x0A                    ; 5D77  8A
-	adb                           ; 5D78  14         TEXT_TOP + distance
-	lidp  TEXT_TOP                ; 5D79  10FFD7
+	adb                           ; 5D78  14         BAS_START + distance
+	lidp  BAS_START               ; 5D79  10FFD7
 	lp    0x0A                    ; 5D7C  8A
 	exbd                          ; 5D7D  1B
 	lidp  MERGE_TOP               ; 5D7E  10FFDB

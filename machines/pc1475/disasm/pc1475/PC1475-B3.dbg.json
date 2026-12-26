@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1475-B3.asm", "md5": "da073d081af8b7bd91089970b4ae929b"}
+    {"id": 0, "path": "PC1475-B3.asm", "md5": "c41925b16a2d3e1011ad763ade87a26c"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1475-B3.bin", "start": 16384, "size": 16384, "md5": "03ef4275df220a7af3e3780e204b2dee"}
@@ -8831,7 +8831,7 @@
     {"name": "LAST_CALC", "value": 65312, "bank": null, "output": null, "kind": "const", "source": 0, "line": 125},
     {"name": "SIO_OPEN", "value": 65328, "bank": null, "output": null, "kind": "const", "source": 0, "line": 126},
     {"name": "PRT_WIDTH", "value": 65332, "bank": null, "output": null, "kind": "const", "source": 0, "line": 127},
-    {"name": "TEXT_TOP", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 128},
+    {"name": "BAS_START", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 128},
     {"name": "TEXT_END", "value": 65497, "bank": null, "output": null, "kind": "const", "source": 0, "line": 129},
     {"name": "MERGE_TOP", "value": 65499, "bank": null, "output": null, "kind": "const", "source": 0, "line": 130},
     {"name": "VAR_PTR", "value": 65501, "bank": null, "output": null, "kind": "const", "source": 0, "line": 131},

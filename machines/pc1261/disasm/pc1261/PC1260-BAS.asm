@@ -387,7 +387,7 @@ V03:
 V04:
 	jp    FILL0_BA                ; 800C  79D690     BA bytes of 00 at ++Y (CPU 1727)
 V05:
-	jp    PRINT_DISP              ; 800F  79D1D4     show 6650-667F on the LCD
+	jp    DISP_BUF_DRAW           ; 800F  79D1D4     show 6650-667F on the LCD
 V06:
 	jp    KEY_BASIC               ; 8012  79A92C     KEY_BASIC: handles a key (pushed, CPU 1132)
 V07:
@@ -429,7 +429,7 @@ V16:
 ; $8045 - Character generator: 5x7 glyphs of the character codes
 ; Five column bytes per glyph (bit 0 the top row), the rightmost column first:
 ; '1' (809A) reads 00 40 7F 42 00. GCODE (CPU 135F) sets X just past the glyph
-; and the callers (LCD_DRAW_CURSOR 108B, PRINT_DISP) read it backwards with DXL,
+; and the callers (LCD_DRAW_CURSOR 108B, DISP_BUF_DRAW) read it backwards with DXL,
 ; so from left to right. Three blocks of codes follow each other without a gap:
 ;   20-7A  8045 + 5 * (c - 20)   ASCII; 5B is a bracket, 5C yen, 60 blank
 ;   A0-DF  820C + 5 * (c - A0)   A0 blank, A1-DF katakana (JIS X 0201)
@@ -703,7 +703,7 @@ KEYTAB_DEF:
 ; 661E (the PRINT position) and the flags in 661F alone.
 ;
 ; Modified registers: 6611, 6612 b0-b3, b7 := 0; 10-27, A, I, P, Q, DP and what
-;                     PRINT_DISP changes
+;                     DISP_BUF_DRAW changes
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 SHOW_PROMPT_B:
@@ -8803,7 +8803,7 @@ SHOW_ERR:
 	cal   R10_TO_LINE1            ; A83C  FB52       display line 1 := it
 	cal   FILL_R10_60             ; A83E  FBB0       display line 2 := empty
 	cal   R10_TO_LINE2            ; A840  FB5E
-	call  PRINT_DISP              ; A842  78D1D4     draw both lines
+	call  DISP_BUF_DRAW           ; A842  78D1D4     draw both lines
 	cal   DP_66DA                 ; A845  F35B
 	anid  0xFA                    ; A847  D4FA       66DA b0, b2 := 0
 	orid  0x02                    ; A849  D502       66DA b1 := 1: error shown
@@ -9143,7 +9143,7 @@ KEY_BASIC:
 ; display (207E b5-b7), else without blinking. Also jumped to from B017 and B8DD.
 ;
 ;   Entry parameters: C = nothing to show; J = 1
-; Modified registers: KEY_FLAGS b2, LCD, 5F; those of ESP_REFRESH or PRINT_DISP
+; Modified registers: KEY_FLAGS b2, LCD, 5F; those of ESP_REFRESH or DISP_BUF_DRAW
 ;------------------------------------------------------------------------------
 HELP_DONE:
 	jrcp  .ret                    ; A978  3A10
@@ -9152,7 +9152,7 @@ HELP_DONE:
 	jrnzp .esp                    ; A97E  280B       yes: show with its cursor
 	cal   DP_KEYFLAGS             ; A980  F357       KEY_FLAGS b2 := 0: no blink
 	anid  0xFB                    ; A982  D4FB
-	call  PRINT_DISP              ; A984  78D1D4     display buffer to the LCD
+	call  DISP_BUF_DRAW           ; A984  78D1D4     display buffer to the LCD
 .lcd_on:
 	cal   LCD_ON                  ; A987  E43B
 .ret:
@@ -11566,7 +11566,7 @@ RESUME_HALT:
 	lia   0xB0                    ; B3F2  02B0       203E := B0: display window from 67B0
 	lidp  0x203E                  ; B3F4  10203E
 	std                           ; B3F7  52
-	call  PRINT_DISP              ; B3F8  78D1D4     show "?"
+	call  DISP_BUF_DRAW           ; B3F8  78D1D4     show "?"
 	cal   DP_66DA                 ; B3FB  F35B
 	anid  0xC0                    ; B3FD  D4C0
 	lidl  0xF1                    ; B3FF  11F1       66F1 := B0: the entry from 67B0
@@ -14549,7 +14549,7 @@ KW_RANDOM:
 KW_CLS:
 	cal   DISP_BUF_EMPTY          ; C0FA  FB2F       display buffer 6650-667F := 60 (empty)
 	cal   EX_X_R38                ; C0FC  EF65       text pointer aside
-	call  PRINT_DISP              ; C0FE  78D1D4     buffer -> LCD (V05)
+	call  DISP_BUF_DRAW           ; C0FE  78D1D4     buffer -> LCD (V05)
 	cal   EX_X_R38                ; C101  EF65
 	cal   DP_OUT_FLAGS            ; C103  FBB7
 	anid  0xF9                    ; C105  D4F9       661F b1, b2 := 0: next PRINT starts anew
@@ -15246,7 +15246,7 @@ KW_PAUSE:
 	rtn                           ; C374  37
 .no_items:
 	cal   EX_X_R38                ; C375  EF65       text pointer aside
-	call  PRINT_DISP              ; C377  78D1D4     display buffer -> LCD
+	call  DISP_BUF_DRAW           ; C377  78D1D4     display buffer -> LCD
 	cal   DP_OUT_FLAGS            ; C37A  FBB7
 	anid  0xF9                    ; C37C  D4F9       661F b1, b2 := 0: next PRINT starts anew
 	lidl  0x1E                    ; C37E  111E       661E := 0
@@ -16219,7 +16219,7 @@ GPRINT_SHOW:
 ; PRINT_OUT (C737) and GPRINT_SHOW.
 ;
 ;   Entry parameters: X -> before the ':' or CR; J = 1
-; Modified registers: X kept; 661E, 661F; as PRINT_DISP and GPRINT_SHOW, or KW_LPRINT
+; Modified registers: X kept; 661E, 661F; as DISP_BUF_DRAW and GPRINT_SHOW, or KW_LPRINT
 ;   Error conditions: None on the display; else as KW_LPRINT
 ;------------------------------------------------------------------------------
 PRINT_NO_ITEMS:
@@ -16231,7 +16231,7 @@ PRINT_NO_ITEMS:
 	cal   DP_OUT_FLAGS            ; C76D  FBB7       661F b1, b2 := 0
 	anid  0xF9                    ; C76F  D4F9
 	cal   EX_X_R38                ; C771  EF65       text pointer aside
-	call  PRINT_DISP              ; C773  78D1D4     display buffer -> LCD
+	call  DISP_BUF_DRAW           ; C773  78D1D4     display buffer -> LCD
 	jrm   PRINT_OUT.text_ptr      ; C776  2D40       X back, pause as set by WAIT
 
 
@@ -17984,7 +17984,7 @@ RESULT_OUT:
 	jrzp  .ret                    ; CEF0  380B
 	cal   ST_X_R38                ; CEF2  F34E       save X in (38-39)
 	cal   R10_TO_LINE2            ; CEF4  FB5E       display line 2 := (10-27)
-	call  PRINT_DISP              ; CEF6  78D1D4     to the LCD
+	call  DISP_BUF_DRAW           ; CEF6  78D1D4     to the LCD
 	rc                            ; CEF9  D1         NC
 .restore_x:
 	cal   LD_X_R38                ; CEFA  F33B       X := (38-39)
@@ -18602,11 +18602,11 @@ SHOW_DETOK:
 ; $D190 - Ends the output to the display buffer: draws the cursor, refreshes the LCD
 ; After a PRINT statement ((35) b7) the CURSOR position (661F b2) is used up. With 66DA b0
 ; (result shown) clear and b5 (cursor on) set DISP_CURSOR follows, otherwise the blinking stops
-; and PRINT_DISP shows the buffer as it is. SHOW_DETOK ends here; called from D292 and by the
+; and DISP_BUF_DRAW shows the buffer as it is. SHOW_DETOK ends here; called from D292 and by the
 ; ESP list (E00A).
 ;
 ;   Entry parameters: 6650-667F = the text; 66E9 = place of the cursor (DISP_CURSOR); J = 1
-; Modified registers: (35) b7 := 0, 661F b2; KEY_FLAGS b2; as DISP_CURSOR or PRINT_DISP
+; Modified registers: (35) b7 := 0, 661F b2; KEY_FLAGS b2; as DISP_CURSOR or DISP_BUF_DRAW
 ;------------------------------------------------------------------------------
 DISP_FINISH:
 	lp    0x35                    ; D190  B5         a PRINT statement ((35) b7)?
@@ -18624,7 +18624,7 @@ DISP_FINISH:
 .no_cursor:
 	cal   DP_KEYFLAGS             ; D1A5  F357       KEY_FLAGS b2 := 0 (no blink)
 	anid  0xFB                    ; D1A7  D4FB
-	jrp   PRINT_DISP              ; D1A9  2C2A       show the buffer
+	jrp   DISP_BUF_DRAW           ; D1A9  2C2A       show the buffer
 
 
 
@@ -18632,12 +18632,12 @@ DISP_FINISH:
 ; $D1AB - Puts the cursor into the display buffer and refreshes the LCD
 ; At an empty place (60) the cursor is "_" (5F) and stands still. Any other character is saved
 ; in 66E8 and replaced by the block (F9), and KEY_FLAGS (662B) b2 is set so that the key wait
-; blinks the two (LCD_DRAW_CURSOR). KEY_FLAGS b4 := 1: the cursor is drawn. Then PRINT_DISP.
+; blinks the two (LCD_DRAW_CURSOR). KEY_FLAGS b4 := 1: the cursor is drawn. Then DISP_BUF_DRAW.
 ; Also jumped to by HELP_LIST_RIGHT (AE9F).
 ;
 ;   Entry parameters: 66E9 = low byte of the place in 6650-667F; J = 1
 ; Modified registers: 6650-667F; 66E8, KEY_FLAGS b2, b4; M; 66E9 := LCD position; as
-;                     PRINT_DISP
+;                     DISP_BUF_DRAW
 ;------------------------------------------------------------------------------
 DISP_CURSOR:
 	lidp  0x66E9                  ; D1AB  1066E9     M := place of the cursor
@@ -18661,7 +18661,7 @@ DISP_CURSOR:
 	std                           ; D1CB  52
 	lia   0xF9                    ; D1CC  02F9       the block F9 into the buffer
 	iys                           ; D1CE  26
-	jrp   PRINT_DISP              ; D1CF  2C04
+	jrp   DISP_BUF_DRAW           ; D1CF  2C04
 .underscore:
 	lia   0x5F                    ; D1D1  025F       "_" (5F) into the text
 	iys                           ; D1D3  26         cursor in place
@@ -18682,7 +18682,7 @@ DISP_CURSOR:
 ;                     = 0, N, (0C-0D), P, Q, DP
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
-PRINT_DISP:
+DISP_BUF_DRAW:
 	cal   LDX_DISPTEXT            ; D1D4  E232       X := 664F, before the text
 	lia   0x00                    ; D1D6  0200       BA := 2000: line 1, left half
 	lib   0x20                    ; D1D8  0320
@@ -18712,10 +18712,10 @@ PRINT_DISP:
 
 ;------------------------------------------------------------------------------
 ; $D205 - Draws 12 characters of the display buffer into one half line of the LCD
-; Called four times by PRINT_DISP. GCODE gives the end of the 5-byte glyph, which is read
+; Called four times by DISP_BUF_DRAW. GCODE gives the end of the 5-byte glyph, which is read
 ; backwards.
 ;
-;   Entry parameters: X -> before the characters; BA = LCD address; M as for PRINT_DISP; J = 1
+;   Entry parameters: X -> before the characters; BA = LCD address; M as for DISP_BUF_DRAW; J = 1
 ; Modified registers: X -> the last character; Y -> the last column; 60 LCD bytes; L = 0; 66E9;
 ;                     (0C-0D), A, B, N, P, Q, DP
 ;------------------------------------------------------------------------------
@@ -18910,7 +18910,7 @@ LINE_TO_BUF:
 ;------------------------------------------------------------------------------
 ; $D2AC - Shows (or prints) the input buffer; the next program line goes below a program line
 ; 661F b0 := 1 asks for the next program line in display line 2 (SHOW_LINE_BELOW takes it from 2880), if the text
-; leaves that line free; PRINT_DISP clears the flag again. It stays 0 while an error is shown in line 2 (661F b6).
+; leaves that line free; DISP_BUF_DRAW clears the flag again. It stays 0 while an error is shown in line 2 (661F b6).
 ; Called by ENTER (B7BF) and by the ESP program (E147), jumped to when the edit line is drawn anew
 ; (AE11, AE30, AEC9, E399, E44D); LINE_TO_BUF falls in. SHOW_INBUF follows.
 ;
@@ -21265,7 +21265,7 @@ ESP_SHOW_ERR:
 	call  ESP_SHOW_NAMES          ; DBB1  78DAF9
 	cal   DP_KEYFLAGS             ; DBB4  F357       no cursor, no blinking, no repeat
 	anid  0xE1                    ; DBB6  D4E1
-	call  PRINT_DISP              ; DBB8  78D1D4     display buffer -> LCD
+	call  DISP_BUF_DRAW           ; DBB8  78D1D4     display buffer -> LCD
 	cal   DP_66DA                 ; DBBB  F35B       66DA b1: an error is shown
 	orid  0x02                    ; DBBD  D502
 	lp    0x38                    ; DBBF  B8
@@ -21677,7 +21677,7 @@ ESP_COPY_TEXT:
 
 ;------------------------------------------------------------------------------
 ; $DD6B - Sends the display buffer to the LCD
-; The display routine (PRINT_DISP, V05) looks for the character at address M and turns
+; The display routine (DISP_BUF_DRAW, V05) looks for the character at address M and turns
 ; 66E9 into its LCD position, where the key wait blinks the cursor. Also called
 ; after the key with code 14 (A98A).
 ;
@@ -21691,7 +21691,7 @@ ESP_REFRESH:
 	lidp  0x66E9                  ; DD6B  1066E9
 	lp    0x0A                    ; DD6E  8A
 	mvmd                          ; DD6F  55         M := (66E9)
-	jp    PRINT_DISP              ; DD70  79D1D4
+	jp    DISP_BUF_DRAW           ; DD70  79D1D4
 
 
 

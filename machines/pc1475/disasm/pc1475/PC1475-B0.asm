@@ -64,7 +64,7 @@ IYS_CARD         = 0x1432   ; in PC1475-CPU
 DYS_CARD         = 0x145B   ; in PC1475-CPU
 RAMBANK_C0       = 0x14C2   ; in PC1475-CPU
 RAMBANK_C1       = 0x14C8   ; in PC1475-CPU
-DISP_ON          = 0x14E7   ; in PC1475-CPU
+LCD_ON           = 0x14E7   ; in PC1475-CPU
 TEXT_INIT        = 0x14EE   ; in PC1475-CPU
 TEXT_ROW0        = 0x1502   ; in PC1475-CPU
 CLR_DISPTEXT     = 0x1580   ; in PC1475-CPU
@@ -173,7 +173,7 @@ RAMSIZE          = 0xFF1F   ; PC-1403: FF1F
 LAST_CALC        = 0xFF20   ; FF20-FF2D: last value, a number or a string descriptor, 14 bytes
 SIO_OPEN         = 0xFF30   ; flags of the serial port (as PC-1360): b1 text or line complete, b2 rest of an LPRINT line pending, b3 tokenize the received line, b4 LPRINT line left open, b5 bytes held from the last block, b6 text end code seen, b7 open
 PRT_WIDTH        = 0xFF34   ; PC-1360: FF34
-TEXT_TOP         = 0xFFD7   ; PC-1360: FFD7
+BAS_START        = 0xFFD7   ; PC-1360: FFD7
 TEXT_END         = 0xFFD9   ; PC-1360: FFD9
 MERGE_TOP        = 0xFFDB   ; PC-1360: FFDB
 VAR_PTR          = 0xFFDD   ; PC-1360: FFDD
@@ -2236,7 +2236,7 @@ X_FROM_R3A:
 	lp    0x38                    ; 475D  B8         (38-39) := (3A-3B)
 	liq   0x3A                    ; 475E  133A
 	mvb                           ; 4760  0A
-	cal   DISP_ON                 ; 4761  F4E7       DISP_ON, control port 01
+	cal   LCD_ON                  ; 4761  F4E7       LCD_ON, control port 01
 	cal   EX_X_R38                ; 4763  F294       X := that pointer, old X -> (38-39)
 	rtn                           ; 4765  37
 
@@ -8975,7 +8975,7 @@ RESERVE_NEWLINE:
 	cal   PUSH_X                  ; 69E0  F250       X, the text pointer, on the stack
 	call  FAR_FMT_PLAIN           ; 69E2  78413E     number as text at FD20, Y -> its end
 	cal   POP_X                   ; 69E5  F25B
-	cal   DISP_ON                 ; 69E7  F4E7       LCD on
+	cal   LCD_ON                  ; 69E7  F4E7       LCD on
 	jrp   .set_cursor             ; 69E9  2C03
 .new_line:
 	cal   LDY_IOBUF               ; 69EB  F2D2       Y := FD1F
@@ -9462,7 +9462,7 @@ ENTER_TOKENIZED:
 	cal   SYSRAM_SAVE             ; 6C92  F1E7       system cells into the RAM card's header
 	call  FAR_SHOW_LINE_3A        ; 6C94  78418E     B1:SHOW_LINE_3A: show the line at (3A-3B)
 .lcd_on:
-	cal   DISP_ON                 ; 6C97  F4E7       LCD on
+	cal   LCD_ON                  ; 6C97  F4E7       LCD on
 	lidp  0xFEE5                  ; 6C99  10FEE5
 	anid  0xFE                    ; 6C9C  D4FE       FEE5 b0 := 0
 	call  AUTO_NEXT               ; 6C9E  786F3B     AUTO on: the next line number
@@ -9513,7 +9513,7 @@ ENTER_PROMPT:
 ;------------------------------------------------------------------------------
 ; $6CC4 - Ends a deletion: drops the last merged block if it has become empty
 ; KEY_ENTER comes here after deleting a line; also vector V00_12, which nobody calls. If the last of several program
-; blocks holds nothing but its start mark, the program ends at that mark. The blocks are then walked from TEXT_TOP:
+; blocks holds nothing but its start mark, the program ends at that mark. The blocks are then walked from BAS_START:
 ; the last one becomes the merge block and the current block, and FFE8 b7 := 0 when only one is left. Ends with
 ; the prompt; error number, error line and the ON ERROR trap are cleared.
 ;
@@ -9551,7 +9551,7 @@ DROP_LASTBLK:
 	jrm   .next_block             ; 6CF1  2D13
 .last_block:
 	cal   SET_CUR_MERGE           ; 6CF3  F2F9       FEC0 := FFDB: the current block
-	lidp  TEXT_TOP                ; 6CF5  10FFD7     BA := BAS_START
+	lidp  BAS_START               ; 6CF5  10FFD7     BA := BAS_START
 	lp    0x02                    ; 6CF8  82
 	mvbd                          ; 6CF9  1A
 	lidl  0xDB                    ; 6CFA  11DB       X := (FFDB)
@@ -12508,10 +12508,10 @@ CLR_DEFDBL:
 
 
 ;------------------------------------------------------------------------------
-; $7EC4 - Writes the next item of a text at TEXT_TOP as characters; dead code
+; $7EC4 - Writes the next item of a text at BAS_START as characters; dead code
 ; Vector V00_4C; its stub in bank 5 (40D8) has no caller, so nothing runs it. It turns program text into plain
 ; characters with the end mark 1A of an ASCII file, probably an early form of SAVE "...",A in bank 5 (?). A keyword
-; FE xx is written as its name, any other byte as it is; at FF the 1A is written. The pointer it moves on is TEXT_TOP
+; FE xx is written as its name, any other byte as it is; at FF the 1A is written. The pointer it moves on is BAS_START
 ; itself, the start of the program.
 ; *** Behind a keyword the pointer grows by the length of the name, not by the 2 bytes of the token; a token without
 ; a name does not move it at all. A caller would go wrong; the routine looks unfinished.
@@ -12523,8 +12523,8 @@ CLR_DEFDBL:
 ;------------------------------------------------------------------------------
 PROG_CHAR_TEXT:
 	lp    0x04                    ; 7EC4  84
-	lidp  TEXT_TOP                ; 7EC5  10FFD7
-	mvbd                          ; 7EC8  1A         X := TEXT_TOP
+	lidp  BAS_START               ; 7EC5  10FFD7
+	mvbd                          ; 7EC8  1A         X := BAS_START
 	dx                            ; 7EC9  05
 	ixl                           ; 7ECA  24
 	cpia  0xFF                    ; 7ECB  67FF       FF: text end?
@@ -12554,40 +12554,40 @@ PROG_CHAR_TEXT:
 	jrnzm .copy_name              ; 7EEF  2904
 	pop                           ; 7EF1  5B
 	lib   0x00                    ; 7EF2  0300
-	lidp  TEXT_TOP                ; 7EF4  10FFD7
+	lidp  BAS_START               ; 7EF4  10FFD7
 	lp    0x04                    ; 7EF7  84
 	mvbd                          ; 7EF8  1A
 	lp    0x04                    ; 7EF9  84
-	adb                           ; 7EFA  14         *** TEXT_TOP + length of the name
-	lidp  TEXT_TOP                ; 7EFB  10FFD7
+	adb                           ; 7EFA  14         *** BAS_START + length of the name
+	lidp  BAS_START               ; 7EFB  10FFD7
 	lp    0x04                    ; 7EFE  84
 	mvdm                          ; 7EFF  53
 	incp                          ; 7F00  50
 	lidp  0xFFD8                  ; 7F01  10FFD8
-	mvdm                          ; 7F04  53         TEXT_TOP := X
+	mvdm                          ; 7F04  53         BAS_START := X
 	rc                            ; 7F05  D1
 	rtn                           ; 7F06  37
 .character:
 	iys                           ; 7F07  26         the byte as it is
 	lia   0x01                    ; 7F08  0201
 	lib   0x00                    ; 7F0A  0300
-	lidp  TEXT_TOP                ; 7F0C  10FFD7
+	lidp  BAS_START               ; 7F0C  10FFD7
 	lp    0x04                    ; 7F0F  84
 	mvbd                          ; 7F10  1A
 	lp    0x04                    ; 7F11  84
-	adb                           ; 7F12  14         TEXT_TOP + 1
-	lidp  TEXT_TOP                ; 7F13  10FFD7
+	adb                           ; 7F12  14         BAS_START + 1
+	lidp  BAS_START               ; 7F13  10FFD7
 	lp    0x04                    ; 7F16  84
 	mvdm                          ; 7F17  53
 	incp                          ; 7F18  50
 	lidp  0xFFD8                  ; 7F19  10FFD8
-	mvdm                          ; 7F1C  53         TEXT_TOP := X
+	mvdm                          ; 7F1C  53         BAS_START := X
 	rc                            ; 7F1D  D1
 	rtn                           ; 7F1E  37
 .no_name:
 	lp    0x06                    ; 7F1F  86
 	lidp  0xFDD8                  ; 7F20  10FDD8
-	mvbd                          ; 7F23  1A         Y back; TEXT_TOP stays
+	mvbd                          ; 7F23  1A         Y back; BAS_START stays
 	rc                            ; 7F24  D1
 	rtn                           ; 7F25  37
 .text_end:

@@ -26124,11 +26124,11 @@ KEY_NEXT_RUN_B:
 
 
 ;------------------------------------------------------------------------------
-; $ED2E - Waits for a key with the display on (BASIC ROM copy of INP_KEY)
+; $ED2E - Waits for a key with the display on (BASIC ROM copy of WAIT_KEY_DISP)
 ; Control port := 03 (LCD on, timer counters reset), then KEY_WAIT_B. Only reached by falling
 ; in from KEY_NEXT_RUN_B; no CAL or JP to it in either image. Interface: see KEY_WAIT_B.
 ;------------------------------------------------------------------------------
-INP_KEY_B:
+WAIT_KEY_DISP_B:
 	lia   0x03                    ; ED2E  0203       5F := 03: LCD on, CL (counter reset)
 	cal   SET_CTRL                ; ED30  E5AA
 	test  0x01                    ; ED32  6B01       clears a pending 512 ms flag; Z not used
@@ -26154,7 +26154,7 @@ INP_KEY_B:
 ; KEY_REPEAT_INIT for the counter), b2 blink the cursor, b3 no repeat (a held key only blinks
 ; the cursor) and report the release, b4 cursor phase (LCD_DRAW_CURSOR).
 ;
-;       Entry points: ED24 KEY_WAIT_RUN_B, ED28 KEY_NEXT_RUN_B, ED2E INP_KEY_B
+;       Entry points: ED24 KEY_WAIT_RUN_B, ED28 KEY_NEXT_RUN_B, ED2E WAIT_KEY_DISP_B
 ;   Entry parameters: 6039 flags; return address on the stack; J = 01
 ; Modified registers: A = key value (C set only for a new 02-0F; a repeated key gives NC);
 ;                     B, I, K, L, M, N, P, Q, X, Y, DP, (5C), (5D), (5F); 6039, 603A,

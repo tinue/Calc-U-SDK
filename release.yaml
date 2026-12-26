@@ -52,6 +52,7 @@ pins:
       - machines/pc1475/include
       - machines/pc1500/include
       - machines/pc1600/include
+      - machines/sc61860/include
     # `release train --local`: the Calc-U-Asm checkout's binary and WASM build in toolchain/ (git-ignored); the
     # includes stay the pinned cuasm's (a changed include needs the real re-pin: tools/check says so)
     local: CUASM_DIR={path} CUASM_WASM_DIR={path}/target/cuasm-wasm ./install.sh --tools-only

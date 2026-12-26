@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 1.2.0",
+  "tool": "cuasm 1.4.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1360-B7.asm", "md5": "8ae51f708aedea0ed47f232edfb8be1f"}
+    {"id": 0, "path": "PC1360-B7.asm", "md5": "a2165ec10e497ca1cfdb647feefe27f4"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1360-B7.bin", "start": 16384, "size": 16384, "md5": "f77fc00bad6f519a7337ffadf4e193e7"}
@@ -6935,7 +6935,7 @@
     {"name": "CALL_JP", "value": 65293, "bank": null, "output": null, "kind": "const", "source": 0, "line": 43},
     {"name": "SIO_OPEN", "value": 65328, "bank": null, "output": null, "kind": "const", "source": 0, "line": 44},
     {"name": "PRT_WIDTH", "value": 65332, "bank": null, "output": null, "kind": "const", "source": 0, "line": 45},
-    {"name": "TEXT_TOP", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 46},
+    {"name": "BAS_START", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 46},
     {"name": "TEXT_END", "value": 65497, "bank": null, "output": null, "kind": "const", "source": 0, "line": 47},
     {"name": "MERGE_TOP", "value": 65499, "bank": null, "output": null, "kind": "const", "source": 0, "line": 48},
     {"name": "VAR_PTR", "value": 65501, "bank": null, "output": null, "kind": "const", "source": 0, "line": 49},

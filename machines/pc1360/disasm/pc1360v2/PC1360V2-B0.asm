@@ -109,7 +109,7 @@ IYS_CARD         = 0x131B   ; in PC1360V2-CPU
 DYS_CARD         = 0x133C   ; in PC1360V2-CPU
 RAMBANK_C0       = 0x13A3   ; in PC1360V2-CPU
 RAMBANK_C1       = 0x13A9   ; in PC1360V2-CPU
-DISP_ON          = 0x13C8   ; in PC1360V2-CPU
+LCD_ON           = 0x13C8   ; in PC1360V2-CPU
 TEXT_INIT        = 0x13CF   ; in PC1360V2-CPU
 CLR_DISPTEXT     = 0x14AF   ; in PC1360V2-CPU
 CLR_IOBUF        = 0x14C8   ; in PC1360V2-CPU
@@ -171,7 +171,7 @@ CONT_PTR         = 0xFEF4
 CALL_JP          = 0xFF0D
 SIO_OPEN         = 0xFF30
 PRT_WIDTH        = 0xFF34
-TEXT_TOP         = 0xFFD7
+BAS_START        = 0xFFD7
 TEXT_END         = 0xFFD9
 MERGE_TOP        = 0xFFDB
 VAR_PTR          = 0xFFDD
@@ -1515,7 +1515,7 @@ X_FROM_R3A:
 	lp    0x38                    ; 497D  B8         (38-39) := (3A-3B)
 	liq   0x3A                    ; 497E  133A
 	mvb                           ; 4980  0A
-	cal   DISP_ON                 ; 4981  F3C8       DISP_ON, control port 01
+	cal   LCD_ON                  ; 4981  F3C8       LCD_ON, control port 01
 	cal   EX_X_R38                ; 4983  F197       X := that pointer, old X -> (38-39)
 	rtn                           ; 4985  37
 
@@ -2558,7 +2558,7 @@ RESERVE_NEWLINE:
 	cal   PUSH_X                  ; 4E82  F153       X, the text pointer, on the stack
 	call  FAR_FMT_PLAIN           ; 4E84  784134     number as text at FD20, Y -> its end
 	cal   POP_X                   ; 4E87  F15E
-	cal   DISP_ON                 ; 4E89  F3C8       LCD on
+	cal   LCD_ON                  ; 4E89  F3C8       LCD on
 	jrp   .set_cursor             ; 4E8B  2C03
 .new_line:
 	cal   LDY_IOBUF               ; 4E8D  F1D5       Y := FD1F
@@ -3164,7 +3164,7 @@ ENTER_TOKENIZED:
 	cal   SYSRAM_SAVE             ; 51D4  F0EA       system cells into the RAM card's header
 	call  FAR_SHOW_LINE_3A        ; 51D6  784184     show the line at (3A-3B)
 .lcd_on:
-	cal   DISP_ON                 ; 51D9  F3C8       LCD on
+	cal   LCD_ON                  ; 51D9  F3C8       LCD on
 	lidp  0xFD15                  ; 51DB  10FD15
 	anid  0xFE                    ; 51DE  D4FE       FD15 b0 := 0
 	rtn                           ; 51E0  37
@@ -3239,7 +3239,7 @@ DROP_LASTBLK:
 	jrm   .next_block             ; 522C  2D13
 .last_block:
 	cal   SET_CUR_MERGE           ; 522E  F1FC       FEF0 := FFDB: the current block
-	lidp  TEXT_TOP                ; 5230  10FFD7     BA := BAS_START
+	lidp  BAS_START               ; 5230  10FFD7     BA := BAS_START
 	lp    0x02                    ; 5233  82
 	mvbd                          ; 5234  1A
 	lidl  0xDB                    ; 5235  11DB       X := (FFDB)

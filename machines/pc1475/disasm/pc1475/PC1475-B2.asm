@@ -235,7 +235,7 @@ RAMSIZE          = 0xFF1F   ; PC-1403: FF1F
 LAST_CALC        = 0xFF20   ; FF20-FF2D: last value, a number or a string descriptor, 14 bytes
 SIO_OPEN         = 0xFF30   ; flags of the serial port (as PC-1360): b1 text or line complete, b2 rest of an LPRINT line pending, b3 tokenize the received line, b4 LPRINT line left open, b5 bytes held from the last block, b6 text end code seen, b7 open
 PRT_WIDTH        = 0xFF34   ; PC-1360: FF34
-TEXT_TOP         = 0xFFD7   ; PC-1360: FFD7
+BAS_START        = 0xFFD7   ; PC-1360: FFD7
 TEXT_END         = 0xFFD9   ; PC-1360: FFD9
 MERGE_TOP        = 0xFFDB   ; PC-1360: FFDB
 VAR_PTR          = 0xFFDD   ; PC-1360: FFDD
@@ -1047,13 +1047,13 @@ KW_NEW:
 
 ;------------------------------------------------------------------------------
 ; $422E - Deletes the program and the variables
-; The program becomes FF FF at TEXT_TOP. KW_NEW falls in here with FD7B b7 = 0, the cold start comes
+; The program becomes FF FF at BAS_START. KW_NEW falls in here with FD7B b7 = 0, the cold start comes
 ; through NEW_COLD with b7 = 1; only then the system cells are saved to the card header (SYSRAM_SAVE).
 ; All files and the serial port are closed; what FDD_CLOSEALL reports is ignored.
 ;
 ;   Entry parameters: (38-39) = text pointer; FD7B b7, see above; J = 01
-; Modified registers: X = (38-39); TEXT_END = TEXT_TOP + 1, MERGE_TOP, FEC0 := TEXT_TOP; DATA_PTR =
-;                     TEXT_TOP + 3; (2A3E-2A3F) as B0:SET_BASEND; FFE8 b7 := 0 (one block); the
+; Modified registers: X = (38-39); TEXT_END = BAS_START + 1, MERGE_TOP, FEC0 := BAS_START; DATA_PTR =
+;                     BAS_START + 3; (2A3E-2A3F) as B0:SET_BASEND; FFE8 b7 := 0 (one block); the
 ;                     cells of CLEAR_VARS; FEBA, FEBB, FEBF := 0 (no last error), 283F b0 := 0 and
 ;                     287E-287F := 0 (no ON ERROR); FFEA b1 b2 b5 b7 := 0 (no password), FFE9 b0 b2
 ;                     b3 b6 b7 := 0, b1 := 1 (READ searches); (35) b0-b5 := 0; FFD6 b0 := 0
@@ -1062,10 +1062,10 @@ KW_NEW:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 NEW_PROGRAM:
-	lidp  TEXT_TOP                ; 422E  10FFD7
+	lidp  BAS_START               ; 422E  10FFD7
 	lp    0x06                    ; 4231  86
 	mvbd                          ; 4232  1A
-	dy                            ; 4233  07         Y := TEXT_TOP - 1
+	dy                            ; 4233  07         Y := BAS_START - 1
 	lia   0xFF                    ; 4234  02FF
 	cal   IYS_CARD                ; 4236  F432       mark before the first line
 	cal   IYS_CARD                ; 4238  F432       mark at the end
@@ -1073,12 +1073,12 @@ NEW_PROGRAM:
 	lidp  TEXT_END                ; 423B  10FFD9
 	mvbd                          ; 423E  1A
 	call  FAR_SET_BASEND          ; 423F  78410B     TEXT_END := Y
-	iy                            ; 4242  06         Y := TEXT_TOP + 3
+	iy                            ; 4242  06         Y := BAS_START + 3
 	iy                            ; 4243  06
 	lidp  DATA_PTR                ; 4244  10FDCD     DATA_PTR := Y
 	lp    0x06                    ; 4247  86
 	exbd                          ; 4248  1B
-	cal   SET_MERGE_BAS           ; 4249  F2EE       MERGE_TOP := TEXT_TOP
+	cal   SET_MERGE_BAS           ; 4249  F2EE       MERGE_TOP := BAS_START
 	cal   SET_CUR_MERGE           ; 424B  F2F9       FEC0 := MERGE_TOP
 	lidp  PRT_EQ_LPRT             ; 424D  10FFE8
 	anid  0x7F                    ; 4250  D47F       b7 := 0: one program block
@@ -2678,7 +2678,7 @@ DROP_EMPTY_BLK:
 	jrm   .next_block             ; 4950  2D13
 .last_block:
 	cal   SET_CUR_MERGE           ; 4952  F2F9       FEC0 := FFDB: the current block
-	lidp  TEXT_TOP                ; 4954  10FFD7     BA := BAS_START
+	lidp  BAS_START               ; 4954  10FFD7     BA := BAS_START
 	lp    0x02                    ; 4957  82
 	mvbd                          ; 4958  1A
 	lidl  0xDB                    ; 4959  11DB       X := (FFDB)
@@ -2698,13 +2698,13 @@ DROP_EMPTY_BLK:
 ; $4966 - Basic command BASIC
 ; Leaves the TEXT mode: converts the program from text lines to BASIC lines, all
 ; blocks of it. The program is first moved up to the end of its memory (2A3C);
-; from there each line is tokenized into the buffer FC20 and stored from TEXT_TOP
+; from there each line is tokenized into the buffer FC20 and stored from BAS_START
 ; on. A line can also grow (a target becomes 1F and two bytes), so a first pass
 ; only counts and checks that the output never overtakes the lines still to be
 ; read; if it would, the program is moved back unchanged: ERROR 6. MERGE_TOP moves
 ; to the last block again, FFEC b6 := 0. A direct command in PRO mode.
 ; KW_TEXT is the same routine for the other direction, with (10-1B) for (20-2B).
-;   (20-21) TEXT_TOP - 1: output     (22-23) moved program - 1: input
+;   (20-21) BAS_START - 1: output     (22-23) moved program - 1: input
 ;   (24-25) its closing FF           (26-27) place of the output line's length
 ;   (28-29) CR of the input line     (2A-2B) length byte of the output line
 ; Errors: 1 not PRO mode, not in TEXT mode, password set, anything behind the
@@ -2741,7 +2741,7 @@ KW_BASIC:
 	liq   0x04                    ; 4991  1304       K:L := end + 1
 	lp    0x08                    ; 4993  88
 	mvb                           ; 4994  0A
-	lidp  TEXT_TOP                ; 4995  10FFD7     BA := TEXT_TOP
+	lidp  BAS_START               ; 4995  10FFD7     BA := BAS_START
 	lp    0x02                    ; 4998  82
 	mvbd                          ; 4999  1A
 	lp    0x08                    ; 499A  88
@@ -2754,7 +2754,7 @@ KW_BASIC:
 	liq   0x06                    ; 49A5  1306       (22-23) := moved program - 1
 	lp    0x22                    ; 49A7  A2
 	mvb                           ; 49A8  0A
-	lidp  TEXT_TOP                ; 49A9  10FFD7     Y := TEXT_TOP - 1: output
+	lidp  BAS_START               ; 49A9  10FFD7     Y := BAS_START - 1: output
 	lp    0x06                    ; 49AC  86
 	mvbd                          ; 49AD  1A
 	dy                            ; 49AE  07
@@ -2817,7 +2817,7 @@ KW_BASIC:
 	jrncm .check_line             ; 49FA  2B35       not overtaken: next line
 
 ; No room: move the program back down, ERROR 6.
-	liq   0x20                    ; 49FC  1320       Y := TEXT_TOP - 1
+	liq   0x20                    ; 49FC  1320       Y := BAS_START - 1
 	lp    0x06                    ; 49FE  86
 	mvb                           ; 49FF  0A
 	liq   0x22                    ; 4A00  1322       X := moved program - 1
@@ -2849,7 +2849,7 @@ KW_BASIC:
 	jrnzm .check_line             ; 4A22  295D
 
 ; Pass 2: convert.
-	lidp  TEXT_TOP                ; 4A24  10FFD7     MERGE_TOP := TEXT_TOP
+	lidp  BAS_START               ; 4A24  10FFD7     MERGE_TOP := BAS_START
 	lp    0x02                    ; 4A27  82
 	mvbd                          ; 4A28  1A
 	lidp  MERGE_TOP               ; 4A29  10FFDB
@@ -2858,7 +2858,7 @@ KW_BASIC:
 	liq   0x22                    ; 4A2E  1322       X := moved program - 1
 	lp    0x04                    ; 4A30  84
 	mvb                           ; 4A31  0A
-	liq   0x20                    ; 4A32  1320       Y := TEXT_TOP - 1
+	liq   0x20                    ; 4A32  1320       Y := BAS_START - 1
 	lp    0x06                    ; 4A34  86
 	mvb                           ; 4A35  0A
 .convert_line:
@@ -3014,7 +3014,7 @@ CARD_COPY_UP:
 ; of the tokenizer; a line gets longer, so ERROR 6 is likely when the memory is nearly full, with the
 ; program unchanged. A line whose text with its line number needs more than 79 characters loses its
 ; end without a message. Sets FFEC b6. A direct command in PRO mode.
-;   (10-11) TEXT_TOP - 1: output     (12-13) moved program - 1: input
+;   (10-11) BAS_START - 1: output     (12-13) moved program - 1: input
 ;   (14-15) its closing FF           (16-17) place of the output line's length
 ;   (18-19) CR of the input line     (1A-1B) length byte of the output line
 ; Errors: 1 not PRO mode, already in TEXT mode, password set, anything behind the command; 6 no room.
@@ -3049,7 +3049,7 @@ KW_TEXT:
 	liq   0x04                    ; 4AFA  1304       K:L := end + 1
 	lp    0x08                    ; 4AFC  88
 	mvb                           ; 4AFD  0A
-	lidp  TEXT_TOP                ; 4AFE  10FFD7     BA := TEXT_TOP
+	lidp  BAS_START               ; 4AFE  10FFD7     BA := BAS_START
 	lp    0x02                    ; 4B01  82
 	mvbd                          ; 4B02  1A
 	lp    0x08                    ; 4B03  88
@@ -3062,7 +3062,7 @@ KW_TEXT:
 	liq   0x06                    ; 4B0E  1306       (12-13) := moved program - 1
 	lp    0x12                    ; 4B10  92
 	mvb                           ; 4B11  0A
-	lidp  TEXT_TOP                ; 4B12  10FFD7     Y := TEXT_TOP - 1: output
+	lidp  BAS_START               ; 4B12  10FFD7     Y := BAS_START - 1: output
 	lp    0x06                    ; 4B15  86
 	mvbd                          ; 4B16  1A
 	dy                            ; 4B17  07
@@ -3123,7 +3123,7 @@ KW_TEXT:
 	jrncm .check_line             ; 4B5E  2B35       not overtaken: next line
 
 ; No room: move the program back down, ERROR 6.
-	liq   0x10                    ; 4B60  1310       Y := TEXT_TOP - 1
+	liq   0x10                    ; 4B60  1310       Y := BAS_START - 1
 	lp    0x06                    ; 4B62  86
 	mvb                           ; 4B63  0A
 	liq   0x12                    ; 4B64  1312       X := moved program - 1
@@ -3155,7 +3155,7 @@ KW_TEXT:
 	jrnzm .check_line             ; 4B86  295D
 
 ; Pass 2: convert.
-	lidp  TEXT_TOP                ; 4B88  10FFD7     MERGE_TOP := TEXT_TOP
+	lidp  BAS_START               ; 4B88  10FFD7     MERGE_TOP := BAS_START
 	lp    0x02                    ; 4B8B  82
 	mvbd                          ; 4B8C  1A
 	lidp  MERGE_TOP               ; 4B8D  10FFDB
@@ -3164,7 +3164,7 @@ KW_TEXT:
 	liq   0x12                    ; 4B92  1312       X := moved program - 1
 	lp    0x04                    ; 4B94  84
 	mvb                           ; 4B95  0A
-	liq   0x10                    ; 4B96  1310       Y := TEXT_TOP - 1
+	liq   0x10                    ; 4B96  1310       Y := BAS_START - 1
 	lp    0x06                    ; 4B98  86
 	mvb                           ; 4B99  0A
 .convert_line:

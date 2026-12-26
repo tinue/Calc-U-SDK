@@ -416,6 +416,10 @@
                     "type": "string",
                     "description": "The source cuasm assembles."
                   },
+                  "machine": {
+                    "type": "string",
+                    "description": "The model to assemble for, in place of the source's .machine (cuasm --machine)."
+                  },
                   "compiler": {
                     "enum": [
                       "sdcc"

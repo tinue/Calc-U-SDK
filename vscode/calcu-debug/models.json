@@ -16,14 +16,7 @@
     "pc1500": { "label": "PC-1500", "cpus": ["lh5801"], "sdk": "pc1500" }
   },
   "targets": [
-    { "id": "pc1403h-program", "machine": "pc1403", "label": "PC-1403H program", "detail": "SC61860 code loaded at &8030, BASIC moved behind it (cuasm); also for the PC-1403" },
-    { "id": "pc1401-program", "machine": "pc1401", "label": "PC-1401 program", "detail": "SC61860 code loaded at &3800, BASIC moved behind it (cuasm); also for the PC-1402" },
-    { "id": "pc1421-program", "machine": "pc1421", "label": "PC-1421 program", "detail": "SC61860 code loaded at &3800, BASIC moved behind it (cuasm)" },
-    { "id": "pc1460-program", "machine": "pc1460", "label": "PC-1460 program", "detail": "SC61860 code loaded at &8030, BASIC moved behind it (cuasm)" },
-    { "id": "pc1360-program", "machine": "pc1360", "label": "PC-1360 program", "detail": "SC61860 code loaded at &8030, BASIC moved behind it (cuasm)" },
-    { "id": "pc1475-program", "machine": "pc1475", "label": "PC-1475 program", "detail": "SC61860 code loaded at &8030, BASIC moved behind it (cuasm)" },
-    { "id": "pc1350-program", "machine": "pc1350", "label": "PC-1350 program", "detail": "SC61860 code loaded at &6030, BASIC moved behind it (cuasm); also for the PC-1350J" },
-    { "id": "pc1261-program", "machine": "pc1261", "label": "PC-1261 program", "detail": "SC61860 code loaded at &4080, BASIC moved behind it (cuasm)" },
+    { "id": "sc61860-program", "machine": "sc61860", "askModel": "sc61860", "label": "PC-12xx, PC-13xx or PC-14xx program", "detail": "SC61860 code for the PC-1403H, PC-1360, PC-1261 and the others; the model is asked next (cuasm)" },
     { "id": "pc1500a-program", "machine": "pc1500", "label": "PC-1500A program", "detail": "LH5801 code loaded at &7C01 (cuasm); also for the PC-1500" },
     { "id": "pc1600-program", "machine": "pc1600", "label": "PC-1600 program", "detail": "Z80 code loaded at C0C5H (cuasm)" },
     { "id": "pc1600-c-program", "machine": "pc1600", "c": true, "label": "PC-1600 program in C", "detail": "Z80 code loaded at D000H (SDCC, make, pc1600-sdk)" },

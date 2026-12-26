@@ -17,9 +17,9 @@
 //                presets/debug-<name>.<name> the bundled one
 //   sources      the source files "Debug current file" takes (a RegExp)
 //   cuasm        the product's cuasm, running inside the extension
-//                (cuasmCheck.js): cuasm.build(file) assembles, writes the
+//                (cuasmCheck.js): cuasm.build(file, machine) assembles, writes the
 //                files and shows the diagnostics, returning {ok, rendered,
-//                files}; cuasm.program(file) assembles for a debug session,
+//                files}; cuasm.program(file, machine) assembles for a debug session,
 //                writing nothing, returning {answer, program, texts}: F5
 //                then sends the program in memory and edits go into the
 //                running machine (edit and continue, `<type>/apply`, on save
@@ -38,7 +38,7 @@ const scaffold = require('./scaffold');
 const sdk = require('./sdk');
 const outdated = require('./outdated');
 const appAdapter = require('./appAdapter');
-const { sourceChanges } = require('./cuasm');
+const { sourceChanges, directiveValues } = require('./cuasm');
 const { cPrograms } = require('./cPrograms');
 
 // The assembler a configuration's `build` and the build tasks name.
@@ -121,8 +121,7 @@ function debuggerExtension(product) {
     // every line's list.
     function editorDirective(name) {
         if (!editorAsm()) return [];
-        const lines = editorDoc().getText().matchAll(new RegExp(`^[ \\t]*\\.${name}[ \\t]+([^;\\r\\n]*)`, 'gim'));
-        return [...new Set([...lines].flatMap(m => m[1].split(',')).map(v => v.trim().toLowerCase()).filter(Boolean))];
+        return directiveValues(editorDoc().getText(), name);
     }
 
     // The models the source in the editor names with `.machine` ("pc1500a"),
@@ -166,9 +165,10 @@ function debuggerExtension(product) {
         return new Error(`${path.basename(file)}: ${n} error${n === 1 ? '' : 's'}; see the Problems view`);
     }
 
-    // Assembles `file` and writes the files; throws when it fails.
-    function buildFile(file) {
-        const answer = cuasm.build(file);
+    // Assembles `file`, for the model `machine` if given, and writes the files;
+    // throws when it fails.
+    function buildFile(file, machine) {
+        const answer = cuasm.build(file, machine);
         if (!answer.ok) throw failed(file, answer);
         return answer;
     }
@@ -215,23 +215,24 @@ function debuggerExtension(product) {
     // program goes to the emulator (a session's start or restart, an apply).
     const loaded = new Map();
 
-    // Assembles `file` in memory for a debug session; throws on errors.
-    function inMemory(file) {
-        const result = cuasm.program(file);
+    // Assembles `file` in memory for a debug session, for the model `machine`
+    // if given; throws on errors.
+    function inMemory(file, machine) {
+        const result = cuasm.program(file, machine);
         if (!result.program) throw failed(file, result.answer);
         return result;
     }
 
-    // A configuration's build with cuasm: `build` ({assembler, file, inMemory}), or a
+    // A configuration's build with cuasm: `build` ({assembler, file, machine, inMemory}), or a
     // named task (`buildTask`, from tasks.json or this extension). Nothing to
     // do without. With `inMemory`, nothing is written: resolves to the
     // program ({debugInfo, debugInfoDir}) and the texts it was made from.
     async function build(config) {
         if (config.build) {
-            const { assembler, file } = config.build;
+            const { assembler, file, machine } = config.build;
             if (assembler !== ASSEMBLER)
                 throw new Error(`"build.assembler" is "${ASSEMBLER}", not "${assembler}"`);
-            return config.build.inMemory ? inMemory(file) : buildFile(file);
+            return config.build.inMemory ? inMemory(file, machine) : buildFile(file, machine);
         }
         if (config.buildTask) {
             const task = (await vscode.tasks.fetchTasks()).find(t => t.name === config.buildTask);
@@ -325,14 +326,17 @@ function debuggerExtension(product) {
         }
         const file = editorFile('debug');
         const stem = file.slice(0, file.length - path.extname(file).length);
+        // The session's model, whichever of several the source names.
+        const machine = product.machines[config.currentFile].source || config.currentFile;
+        const build = { assembler: ASSEMBLER, file, machine };
         const preset = config.preset || presetFor(file, config.currentFile);
         if (hasDebugBlock(preset) && !config.program)
-            return { ...config, build: { assembler: ASSEMBLER, file }, preset };
+            return { ...config, build, preset };
         // In memory: the resolver adds debugInfo after the build.
         if (!config.program)
-            return { ...config, build: { assembler: ASSEMBLER, file, inMemory: true }, preset, program: { after: 'stopOnEntry' } };
+            return { ...config, build: { ...build, inMemory: true }, preset, program: { after: 'stopOnEntry' } };
         const program = { bin: stem + '.bin', listing: stem + '.dbg.json', after: 'stopOnEntry', ...config.program };
-        return { ...config, build: { assembler: ASSEMBLER, file }, preset, program };
+        return { ...config, build, preset, program };
     }
 
     // The user's ROM listings and symbol tables join every session's own; the
@@ -487,7 +491,7 @@ function debuggerExtension(product) {
                                                     : vscode.window.showWarningMessage(text);
         let built;
         try {
-            built = inMemory(main);
+            built = inMemory(main, session.configuration.build.machine);
         } catch (err) {
             tell(`Not applied: ${err.message || err}`, true);
             return;

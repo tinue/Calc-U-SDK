@@ -59,7 +59,7 @@ IYS_CARD         = 0x1432   ; in PC1475-CPU
 DYS_CARD         = 0x145B   ; in PC1475-CPU
 STACK_PARK       = 0x147A   ; in PC1475-CPU
 STACK_UNPARK     = 0x149F   ; in PC1475-CPU
-DISP_ON          = 0x14E7   ; in PC1475-CPU
+LCD_ON           = 0x14E7   ; in PC1475-CPU
 SET_CTRL         = 0x14E9   ; in PC1475-CPU
 TEXT_INIT        = 0x14EE   ; in PC1475-CPU
 TEXT_ROW0        = 0x1502   ; in PC1475-CPU
@@ -174,7 +174,7 @@ RAMSIZE          = 0xFF1F   ; PC-1403: FF1F
 LAST_CALC        = 0xFF20   ; FF20-FF2D: last value, a number or a string descriptor, 14 bytes
 SIO_OPEN         = 0xFF30   ; flags of the serial port (as PC-1360): b1 text or line complete, b2 rest of an LPRINT line pending, b3 tokenize the received line, b4 LPRINT line left open, b5 bytes held from the last block, b6 text end code seen, b7 open
 PRT_WIDTH        = 0xFF34   ; PC-1360: FF34
-TEXT_TOP         = 0xFFD7   ; PC-1360: FFD7
+BAS_START        = 0xFFD7   ; PC-1360: FFD7
 TEXT_END         = 0xFFD9   ; PC-1360: FFD9
 MERGE_TOP        = 0xFFDB   ; PC-1360: FFDB
 VAR_PTR          = 0xFFDD   ; PC-1360: FFDD
@@ -1758,7 +1758,7 @@ PRINT_CONT_POS:
 ;                     the formatter, or as K_PRINTN, KW_LPRINT
 ;------------------------------------------------------------------------------
 KW_PRINT:
-	cal   DISP_ON                 ; 488E  F4E7       LCD on
+	cal   LCD_ON                  ; 488E  F4E7       LCD on
 	cal   IXL_CARD                ; 4890  F3E2
 	cpia  0x23                    ; 4892  6723       PRINT #?
 	jrzp  PRINT_OUT.printn        ; 4894  3849
@@ -8221,7 +8221,7 @@ EX_BA_R3A:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LINE_AT_3A:
-	cal   LDX_BASSTART            ; 65AE  F2E8       X := TEXT_TOP, the FF before the program
+	cal   LDX_BASSTART            ; 65AE  F2E8       X := BAS_START, the FF before the program
 	jrp   LINE_AT_3A_BLK.next_line ; 65B0  2C03
 
 
@@ -8352,15 +8352,15 @@ EDIT_PREV_LINE:
 	call  LINE_AT_3A_BLK          ; 662B  7865B2     no: search from the current block
 	jrm   EDIT_SHOW_LINE          ; 662E  2D38
 .merged:
-	call  LINE_AT_3A              ; 6630  7865AE     search from TEXT_TOP
+	call  LINE_AT_3A              ; 6630  7865AE     search from BAS_START
 	jrm   EDIT_SHOW_LINE          ; 6633  2D3D
 .block_start:
 	lp    0x0A                    ; 6635  8A
 	liq   0x04                    ; 6636  1304       MN := X, the FF
 	mvb                           ; 6638  0A
-	lidp  TEXT_TOP                ; 6639  10FFD7
+	lidp  BAS_START               ; 6639  10FFD7
 	lp    0x02                    ; 663C  82
-	mvbd                          ; 663D  1A         BA := TEXT_TOP
+	mvbd                          ; 663D  1A         BA := BAS_START
 	lp    0x0A                    ; 663E  8A
 	sbb                           ; 663F  15
 	jrzm  EDIT_SHOW_LINE.show     ; 6640  3946       program start: show the same line
@@ -10461,7 +10461,7 @@ TST_SHIFT_KEY_B1:
 ; program and show questions and messages, are only RTN.
 ;
 ; The entries lie one behind the other: from FF41 on in the reserve area (FF3F-FFCF, limit FFCF), or with FD0B b0 = 1
-; in front of the program, 5 bytes behind the address in FFF0-FFF1, limit TEXT_TOP - 1. FF in place of an entry =
+; in front of the program, 5 bytes behind the address in FFF0-FFF1, limit BAS_START - 1. FF in place of an entry =
 ; empty. Layout of an entry:
 ;   +0  number 01-10 (b0-b4)
 ;   +1  b0-b6 length n of what follows, b7 = 1 in the last entry
@@ -10912,10 +10912,10 @@ FM_FREE:
 	lib   0xFF                    ; 7131  03FF
 	jrp   .subtract               ; 7133  2C0E
 .program_mem:
-	lidp  0xFFD8                  ; 7135  10FFD8     BA := TEXT_TOP - 1
+	lidp  0xFFD8                  ; 7135  10FFD8     BA := BAS_START - 1
 	ldd                           ; 7138  57
 	exab                          ; 7139  DA
-	lidp  TEXT_TOP                ; 713A  10FFD7
+	lidp  BAS_START               ; 713A  10FFD7
 	ldd                           ; 713D  57
 	deca                          ; 713E  43
 	jrncp .subtract               ; 713F  2A02
@@ -13967,7 +13967,7 @@ FM_KEY_REOPEN:
 
 ;------------------------------------------------------------------------------
 ; $7E9D - Formula memory: finds out where the list lies
-; In front of the program when TEXT_TOP is not the start of the program area and the mark FB 50 stands there; else in
+; In front of the program when BAS_START is not the start of the program area and the mark FB 50 stands there; else in
 ; the reserve area when FF3F is 00 and FF40 is FF, as FM_CLEAR leaves them.
 ; *** The mark is looked for by way of FD0B b0: with b0 = 0 FM_LDX_BASE gives FF40, and a list in front of the program
 ; is not found.
@@ -14038,7 +14038,7 @@ CAL_1280_NONE_2:
 ;------------------------------------------------------------------------------
 ; $7EDA - Formula memory: does the program begin at the start of its area?
 ;
-;   Entry parameters: FFF0-FFF1, TEXT_TOP
+;   Entry parameters: FFF0-FFF1, BAS_START
 ; Modified registers: Z: yes, nothing in front of it, NZ: no; A, K, P = 08, DP, C
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
@@ -14047,7 +14047,7 @@ FM_TST_IN_FRONT:
 	ldd                           ; 7EDD  57
 	lp    0x08                    ; 7EDE  88
 	exam                          ; 7EDF  DB
-	lidp  TEXT_TOP                ; 7EE0  10FFD7
+	lidp  BAS_START               ; 7EE0  10FFD7
 	ldd                           ; 7EE3  57
 	cpma                          ; 7EE4  C7         low bytes equal?
 	jrnzp .ret                    ; 7EE5  280C

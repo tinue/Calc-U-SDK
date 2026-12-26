@@ -7146,7 +7146,7 @@ KEY_WAIT_RUN:
 
 ;------------------------------------------------------------------------------
 ; $1415 - Waits for the next key in RUN mode, which goes to BASIC vector 8018
-; 8018 (C678) is pushed as the return address of INP_KEY, so each key goes there with A = its
+; 8018 (C678) is pushed as the return address of WAIT_KEY_DISP, so each key goes there with A = its
 ; value (a DEF key goes to 801B instead, see KEY_WAIT). The copy at BAS:ED28 is the one used.
 ;------------------------------------------------------------------------------
 KEY_NEXT_RUN:
@@ -7163,7 +7163,7 @@ KEY_NEXT_RUN:
 ; entry (141F) as the key routine for machine code (RUN flag set); no CAL or JP to it in either
 ; image.
 ;------------------------------------------------------------------------------
-INP_KEY:
+WAIT_KEY_DISP:
 	lia   0x03                    ; 141B  0203       5F := 03: LCD on, CL (counter reset)
 	cal   SET_CTRL                ; 141D  E5AA
 	test  0x01                    ; 141F  6B01       clears a pending 512 ms flag; Z not used
@@ -7191,7 +7191,7 @@ INP_KEY:
 ; repeat counter itself on a new key, releases after 4 passes and powers off at once when the
 ; switch is at OFF.
 ;
-;       Entry points: 1411 KEY_WAIT_RUN, 1415 KEY_NEXT_RUN, 141B INP_KEY
+;       Entry points: 1411 KEY_WAIT_RUN, 1415 KEY_NEXT_RUN, 141B WAIT_KEY_DISP
 ;   Entry parameters: 6039 flags; J = 01
 ; Modified registers: A = key value (C set for 02-0F, else as the last test left it);
 ;                     B, I, K, L, M, P, Q, X, Y, DP, (5C), (5D), (5F); 6039, 603A,

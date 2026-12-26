@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 1.2.0",
+  "tool": "cuasm 1.4.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1260-CPU.asm", "md5": "1e219387ca604e81c3cb2e54e18b84a1"}
+    {"id": 0, "path": "PC1260-CPU.asm", "md5": "3a6826d008c704f9ab8e0ee8cd9634a9"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1260-CPU.bin", "start": 0, "size": 8192, "md5": "52d34db633c222fc5cd692c816f0b1c8"}
@@ -5181,7 +5181,7 @@
     {"name": "INT_TO_BCD.done", "value": 4396, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 6132},
     {"name": "KEY_WAIT_RUN", "value": 4398, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6145},
     {"name": "KEY_NEXT_RUN", "value": 4402, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6155},
-    {"name": "INP_KEY", "value": 4408, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6168},
+    {"name": "WAIT_KEY_DISP", "value": 4408, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6168},
     {"name": "KEY_WAIT", "value": 4414, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6206},
     {"name": "KEY_WAIT.reset_release", "value": 4426, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 6214},
     {"name": "KEY_WAIT.poll", "value": 4428, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 6216},

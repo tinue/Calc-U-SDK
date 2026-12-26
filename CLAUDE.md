@@ -20,6 +20,9 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
   exported again.
 - **An include is never written by hand.** A name a program needs and the include lacks is added in the ROM-Dev
   builder.
+- **The SC61860 models share one template**, `machines/sc61860/templates/sc61860-program`: `{{machine}}` is the model
+  asked for at creation. What differs between them (start address, display routines) is in `SC61860.inc`, which
+  ROM-Dev's `disasm/tools/sharedinc.py` holds; a new model gets an entry there, not a template.
 - **Templates use the include's names** and define no ROM or RAM address of their own. A template change keeps its
   assembled bytes unless the change is meant to alter them.
 - **The extension has one debug type, `c1600`,** for every model of Calc-U-1600 (port 32168), with the settings
@@ -37,7 +40,7 @@ public PC-1403-ROM, PC-1500-ROM and PC-1600-ROM.
 - **`tools/check` passes before every commit** (`./install.sh --tools-only` first). It reassembles every ROM source,
   assembles every template with its includes and checks every include's names against the sources. It compares
   each source with its dump when it finds the ROM repositories (here: `../../sharp/PC-1403/PC-1403-ROM`,
-  `../../sharp/PC-1600/PC-1500-ROM`, `../../sharp/PC-1600/PC-1600-ROM`); all 54 dumps are compared.
+  `../../sharp/PC-1600/PC-1500-ROM`, `../../sharp/PC-1600/PC-1600-ROM`); all 66 dumps are compared.
   Its part `bundle` fails when an include, or a ROM source an include names, is missing; packaging the `.vsix` and the
   release zip checks the same (`tools/sdk_inventory.py`).
 - **cuasm is built, never committed.** `install.sh` pins it (commit and SHA-256); `toolchain/` is git-ignored. A

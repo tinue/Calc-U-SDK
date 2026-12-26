@@ -81,8 +81,8 @@ IXL_CARD         = 0x13E2   ; in PC1475-CPU
 DXL_CARD         = 0x140B   ; in PC1475-CPU
 IYS_CARD         = 0x1432   ; in PC1475-CPU
 DYS_CARD         = 0x145B   ; in PC1475-CPU
-DISP_OFF         = 0x14E3   ; in PC1475-CPU
-DISP_ON          = 0x14E7   ; in PC1475-CPU
+LCD_OFF          = 0x14E3   ; in PC1475-CPU
+LCD_ON           = 0x14E7   ; in PC1475-CPU
 SET_CTRL         = 0x14E9   ; in PC1475-CPU
 LCD_CHAR_ADDR_MN = 0x174E   ; in PC1475-CPU
 PORTS_RESET      = 0x1957   ; in PC1475-CPU
@@ -163,7 +163,7 @@ RAMSIZE          = 0xFF1F   ; PC-1403: FF1F
 LAST_CALC        = 0xFF20   ; FF20-FF2D: last value, a number or a string descriptor, 14 bytes
 SIO_OPEN         = 0xFF30   ; flags of the serial port (as PC-1360): b1 text or line complete, b2 rest of an LPRINT line pending, b3 tokenize the received line, b4 LPRINT line left open, b5 bytes held from the last block, b6 text end code seen, b7 open
 PRT_WIDTH        = 0xFF34   ; PC-1360: FF34
-TEXT_TOP         = 0xFFD7   ; PC-1360: FFD7
+BAS_START        = 0xFFD7   ; PC-1360: FFD7
 TEXT_END         = 0xFFD9   ; PC-1360: FFD9
 MERGE_TOP        = 0xFFDB   ; PC-1360: FFDB
 VAR_PTR          = 0xFFDD   ; PC-1360: FFDD
@@ -3679,9 +3679,9 @@ MX_PWR_CHK:
 ; Modified registers: A, (5F)
 ;------------------------------------------------------------------------------
 MX_LCD_BLINK:
-	cal   DISP_OFF                ; 4BCD  F4E3       control port := 00: LCD off
+	cal   LCD_OFF                 ; 4BCD  F4E3       control port := 00: LCD off
 	wait  0xE0                    ; 4BCF  4EE0       230 cycles, 0.9 ms
-	cal   DISP_ON                 ; 4BD1  F4E7       control port := 01: LCD on
+	cal   LCD_ON                  ; 4BD1  F4E7       control port := 01: LCD on
 	rtn                           ; 4BD3  37
 
 
@@ -3871,7 +3871,7 @@ MXOP_MUL:
 	jrcm  MX_RET                  ; 4CBA  3BE7
 
 ; Store the sum as work(i, j); the LCD is off meanwhile.
-	cal   DISP_OFF                ; 4CBC  F4E3       LCD off (control port := 00)
+	cal   LCD_OFF                 ; 4CBC  F4E3       LCD off (control port := 00)
 	cal   MV_W_TO_X               ; 4CBE  E83E       floatX := sum
 	lp    0x3A                    ; 4CC0  BA         B = i, A = j
 	ldm                           ; 4CC1  59
@@ -3879,7 +3879,7 @@ MXOP_MUL:
 	lp    0x3C                    ; 4CC3  BC
 	ldm                           ; 4CC4  59
 	call  MX_STWORK_AB            ; 4CC5  785889     work(i, j) := sum
-	cal   DISP_ON                 ; 4CC8  F4E7       LCD on (control port := 01)
+	cal   LCD_ON                  ; 4CC8  F4E7       LCD on (control port := 01)
 	lp    0x3C                    ; 4CCA  BC         j := j + 1; was it the last?
 	ldm                           ; 4CCB  59
 	adim  0x01                    ; 4CCC  7001
@@ -3951,7 +3951,7 @@ MX_MUL_FB4E:
 	jpc   MX_RET                  ; 4D28  7F4BD4
 
 ; Store the sum as work(i, j), with the LCD off.
-	cal   DISP_OFF                ; 4D2B  F4E3       LCD off (control port := 00)
+	cal   LCD_OFF                 ; 4D2B  F4E3       LCD off (control port := 00)
 	cal   MV_W_TO_X               ; 4D2D  E83E       floatX := sum
 	lp    0x3A                    ; 4D2F  BA
 	ldm                           ; 4D30  59
@@ -3959,7 +3959,7 @@ MX_MUL_FB4E:
 	lp    0x3C                    ; 4D32  BC
 	ldm                           ; 4D33  59
 	call  MX_STWORK_AB            ; 4D34  785889     work(i, j) := sum
-	cal   DISP_ON                 ; 4D37  F4E7       LCD on (control port := 01)
+	cal   LCD_ON                  ; 4D37  F4E7       LCD on (control port := 01)
 	lp    0x3C                    ; 4D39  BC         j := j + 1; was it the last?
 	ldm                           ; 4D3A  59
 	adim  0x01                    ; 4D3B  7001
@@ -4343,7 +4343,7 @@ MX_SQUARE:
 	jpc   MX_RET                  ; 4F47  7F4BD4
 
 ; Store the sum as work(i, j), with the LCD off.
-	cal   DISP_OFF                ; 4F4A  F4E3       LCD off (control port := 00)
+	cal   LCD_OFF                 ; 4F4A  F4E3       LCD off (control port := 00)
 	cal   MV_W_TO_X               ; 4F4C  E83E       floatX := sum
 	lp    0x3A                    ; 4F4E  BA
 	ldm                           ; 4F4F  59
@@ -4351,7 +4351,7 @@ MX_SQUARE:
 	lp    0x3C                    ; 4F51  BC
 	ldm                           ; 4F52  59
 	call  MX_STWORK_AB            ; 4F53  785889     work(i, j) := sum
-	cal   DISP_ON                 ; 4F56  F4E7       LCD on (control port := 01)
+	cal   LCD_ON                  ; 4F56  F4E7       LCD on (control port := 01)
 	lp    0x3C                    ; 4F58  BC         j := j + 1; was it the last?
 	ldm                           ; 4F59  59
 	adim  0x01                    ; 4F5A  7001

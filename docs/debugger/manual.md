@@ -317,8 +317,9 @@ The extension's commands are in the **Command Palette**, a search field for ever
 2. Type `calc create`. You don't have to type a command's whole name: parts of it are enough. The first entry in the
    list is **Calc-U-1600: Create Debug Project…**.
 3. Press **Enter**. The field now asks *What are you going to write?*
-4. Choose **PC-1403H program**. The field asks for the name of the project.
-5. Type `hello` and press **Enter**.
+4. Choose **PC-12xx, PC-13xx or PC-14xx program**. The field asks *For which model?*
+5. Choose **PC-1403H**. The field asks for the name of the project.
+6. Type `hello` and press **Enter**.
 
 If the list says *No matching commands*, the folder isn't trusted yet: go back to step 2.
 
@@ -340,9 +341,9 @@ program's CPU, its machine and its include file:
 ```asm
           .cpu     sc61860
           .machine pc1403h
-          .include "PC1403.inc"
+          .include "SC61860.inc"
 
-          .org     0x8030
+          .org     PROG_START
           .entry   START
           .usage   "CALL &{START}"
 ```
@@ -355,8 +356,8 @@ program's CPU, its machine and its include file:
 The emulator sets up a clean PC-1403H in RUN mode, loads the program at &8030 and types `CALL &8030`. VS Code stops
 before the program's first instruction. Four things in the window have changed:
 
-- **The yellow arrow** stands left of the line `START:    lp   XREG`, and the line is yellow. It marks the
-  instruction that runs *next*.
+- **The yellow arrow** stands left of the line `START:    clear_screen`, and the line is yellow. It marks the
+  line that runs *next*.
 - **The Debug toolbar** is a small row of buttons above the text. Hold the mouse over a button to see its name and
   its key.
 - **The Debug Console** has opened below the text. It shows what the debugger reports, such as *Loaded main.asm at
@@ -374,34 +375,37 @@ back to step 1.
 
 #### Step 5: Step through the program
 
-Click **Step Over** in the Debug toolbar four times, or press **F10**. The button shows an arrow that jumps over a
-dot. The yellow arrow moves down one line each time, to `lidp TEXT`. Watch **Variables**: the registers that an
-instruction changes are highlighted.
+Click **Step Over** in the Debug toolbar, or press **F10**. The button shows an arrow that jumps over a dot. The
+yellow arrow moves down one line, to `show_text`. Watch **Variables**: the registers that the line changed are
+highlighted.
 
-Hold the mouse over the word `TEXT` in that line. VS Code shows its address, `0x8044`, where the text begins. Step
-over four more lines, until the arrow stands on `call PROMPT_LCD`.
+`clear_screen` and `show_text` are *macros*: each stands for several instructions, which `SC61860.inc` defines for
+every model. Press **F12** with the cursor in `show_text` to see them, then go back to `main.asm`.
+
+Hold the mouse over the word `TEXT` in the line of the arrow. VS Code shows its address, `0x8044`, where the text
+begins.
 
 #### Step 6: Step into the ROM
 
 Click **Step Into**, the arrow that points down to a dot, or press **F11**. The button with the same arrow in a circle
 is a different one, *Step Into (Verbose)*.
 
-VS Code opens the ROM's commented source, `PC1403-BANK09.asm`, at the routine `PROMPT_LCD`. The comment above the
+`show_text` calls the ROM. VS Code opens the ROM's commented source, `PC1403-BANK09.asm`, at the routine `PROMPT_LCD`. The comment above the
 routine says what it does and which registers it changes. The PC-1403H calls it through a far call that switches the
 ROM bank; Step Into goes through that switching and stops in the routine itself.
 
 Click **Step Out**, the arrow that points up, or press **Shift+F11**. The routine runs to its end, and the arrow is
-back in `main.asm`, on the line after the call. The calculator's display is still empty. The next routine switches it
+back in `main.asm`, on the line `wait_key`. The calculator's display is still empty. The next routine switches it
 on.
 
 #### Step 7: Set a breakpoint and run
 
-A breakpoint is a line where the program stops. Click in the empty space left of the line number of `rtn`, line 42. A
+A breakpoint is a line where the program stops. Click in the empty space left of the line number of `rtn`, line 43. A
 red dot appears.
 
 Click **Continue**, the first button of the Debug toolbar, or press **F5**. During a session, **F5** means *run on*.
 
-The machine runs `call WAIT_KEY_DISP`, which waits for a key, and the calculator's display shows HELLO, WORLD!. Go to
+The machine runs `wait_key`, which waits for a key, and the calculator's display shows HELLO, WORLD!. Go to
 the emulator's window and click a key on the calculator, for example **ENTER**. The call returns, and the machine
 stops at your breakpoint on `rtn`. Continue again: the program returns to BASIC.
 
@@ -428,16 +432,16 @@ Console warns about it ([Edit and continue](#31-edit-and-continue)).
 
 1. End the session: click **Disconnect**, the red plug in the Debug toolbar, or press **Shift+F5**. The toolbar
    disappears.
-2. In the line `call PROMPT_LCD`, double-click `PROMPT_LCD`, type `PROMPT_LDC` and save the file.
+2. Double-click `wait_key`, type `wait_kye` and save the file.
 
-A red line appears under `PROMPT_LDC`, and the bar at the bottom left counts one error. Click that count, or choose
+A red line appears under `wait_kye`, and the bar at the bottom left counts one error. Click that count, or choose
 **View ▸ Problems** (`Cmd+Shift+M` / `Ctrl+Shift+M`). The **Problems** view opens below the text and lists the error:
 
 ```text
-undefined symbol `PROMPT_LDC`  cuasm  [Ln 40, Col 16]
+unknown instruction `wait_kye` for cpu sc61860  cuasm  [Ln 42, Col 11]
 ```
 
-`Ln 40` is the line. Click the entry, and the cursor goes there.
+`Ln 42` is the line. Click the entry, and the cursor goes there.
 
 3. Press **F5**. VS Code says *Build: main.asm: 1 error; see the Problems view* and starts no session.
 4. Change the name back and save. The list is empty again, and **F5** works.
@@ -823,7 +827,8 @@ VS Code's setting `c1600.port` ([Settings](#33-settings)).
 1. Open the folder you keep your projects in (**File ▸ Open Folder…**), and trust it if VS Code shows *Restricted
    Mode* ([Open a folder and trust it](#52-open-a-folder-and-trust-it)). The project becomes a folder inside it.
 2. Run **Calc-U-1600: Create Debug Project…** from the Command Palette ([Run a command](#51-run-a-command-from-the-command-palette)).
-3. Choose what you write. [Templates](#38-templates) lists the choices.
+3. Choose what you write. [Templates](#38-templates) lists the choices. For **PC-12xx, PC-13xx or PC-14xx program**,
+   VS Code asks for the model next. You can change it later in the `.machine` line.
 4. Type the project's name. It may hold letters, digits, `_`, `.` and `-`. If the workspace has several folders,
    VS Code first asks which one to put the project in.
 
@@ -876,7 +881,9 @@ The source's `.machine` line names the models the program runs on. F5 offers tho
           .machine pc1403              ; F5 starts on the PC-1403 at once
 ```
 
-1. Put the models into `.machine`. The names are in [Machines](#25-machines).
+1. Put the models into `.machine`. The names are in [Machines](#25-machines). A program for one of several SC61860
+   models gets the start address of each from `SC61860.inc`
+   ([Write one program for several SC61860 models](#121-write-one-program-for-several-sc61860-models)).
 2. Press **F5**. With one model, the session starts at once. With several, VS Code asks which one, unless the project
    has a preset for exactly one of them ([Project presets](#35-project-presets)).
 
@@ -895,6 +902,34 @@ If the program needs a memory module, name it in the source: `.mem ce155` puts a
 and the PC-1350. The debugger
 plugs the module in before the machine starts. Where a directive lists several modules (`.mem ce163f, ce1638`), it
 plugs in the first.
+
+#### 12.1 Write one program for several SC61860 models
+
+The PC-12xx, PC-13xx and PC-14xx models differ in where a program goes and in the names of their ROM routines.
+`SC61860.inc` has both for every model:
+
+```asm
+          .cpu     sc61860
+          .machine pc1403h, pc1360
+          .include "SC61860.inc"
+          .org     PROG_START
+          .entry   START
+START:    clear_screen
+          show_text TEXT, TEXTEND-TEXT
+          wait_key
+          rtn
+TEXT:     .db  "HELLO, WORLD!"
+TEXTEND:
+```
+
+1. Include `SC61860.inc` below `.machine`, and below `.mem1` if the program needs a RAM card.
+2. Start the program at `PROG_START`.
+3. For the display and the keyboard, use the macros. [SC61860.inc](#361-sc61860inc) describes them.
+4. Press **F5** and choose a model. The extension assembles the program for that model.
+5. To use a ROM routine that only some models have, put the call into a condition: `.if machine(pc1403h)`.
+
+The addresses differ, so each model needs its own assembly. In a terminal, choose the model with
+`cuasm --machine pc1360 hello.asm`. **Run Build Task** has no such choice: leave one model in `.machine` for it.
 
 ### 13 Call ROM routines by name
 
@@ -1228,37 +1263,32 @@ toolchain/                  made by install.sh, not in git: bin/cuasm, wasm/, li
 machines/pc1403/            PC-1403H and PC-1403, SC61860
   disasm/pc1403h/           the commented ROM: internal ROM and banks 08-0B
   include/                  PC1403.inc
-  templates/                pc1403h-program
 machines/pc1401/            PC-1401 and PC-1402, SC61860
   disasm/pc1401/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1401.inc
-  templates/                pc1401-program
 machines/pc1421/            PC-1421, SC61860
   disasm/pc1421/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1421.inc
-  templates/                pc1421-program
 machines/pc1460/            PC-1460, SC61860
   disasm/pc1460/            the commented ROM: internal ROM and banks 00-03
   include/                  PC1460.inc
-  templates/                pc1460-program
 machines/pc1261/            PC-1261 (PC-1260, PC-1262), SC61860
   disasm/pc1261/            the commented ROM: internal ROM and BASIC ROM
   include/                  PC1261.inc
-  templates/                pc1261-program
 machines/pc1350/            PC-1350 and PC-1350J, SC61860
   disasm/pc1350/            the commented ROM, version 1: internal ROM and BASIC ROM
   disasm/pc1350v0/          the BASIC ROM of version 0
   include/                  PC1350.inc, PC1350-V0.inc
-  templates/                pc1350-program
 machines/pc1360/            PC-1360, SC61860
   disasm/pc1360/            the commented ROM, version 5: internal ROM and banks 0-7
   disasm/pc1360v2/          version 2: the banks that differ (its internal ROM and bank 6 are version 5's)
   include/                  PC1360.inc
-  templates/                pc1360-program
 machines/pc1475/            PC-1475, SC61860
   disasm/pc1475/            the commented ROM: internal ROM and banks 0-7
   include/                  PC1475.inc
-  templates/                pc1475-program
+machines/sc61860/           all the models above
+  include/                  SC61860.inc
+  templates/                sc61860-program
 machines/pc1500/            PC-1500 and PC-1500A, LH5801
   disasm/                   a01, a03, a04 (the ROM revisions), ce150, ce158
   include/                  PC1500.inc, PC1500-A01/A03/A04.inc, CE150.inc, CE158.inc
@@ -1525,7 +1555,7 @@ extension:
 | `type` | `c1600` |
 | `sdkVersion` | the format of the configuration, written by the extension; a missing or older one is offered for deleting |
 | `currentFile` | debug the source in the editor on this model (a `.c` file: `pc1600`): `pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1421`, `pc1460`, `pc1360`, `pc1475`, `pc1350`, `pc1350j`, `pc1261`, `pc1600`, `pc1500a`, `pc1500` |
-| `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart. `{"compiler": "sdcc", "makefile": …}`: build a C program |
+| `build` | `{"assembler": "cuasm", "file": …}`: assemble the file before the session and on Restart, with `"machine": "pc1360"` for that model in place of the source's `.machine`. `{"compiler": "sdcc", "makefile": …}`: build a C program |
 | `buildTask` | the name of a task to run instead of `build`, e.g. a Makefile target |
 | `port` | the server port, if not the `port` setting |
 | `romSources` | more folders of ROM sources, added to the setting's |
@@ -1625,6 +1655,7 @@ All of them are in the SDK's `machines/<machine>/include/` and built into cuasm.
 | `PC1360.inc` | the PC-1360, both ROM versions: ROM routines (banked ones through their slots and stubs), display RAM, gate array, system RAM, the CPU's internal RAM |
 | `PC1475.inc` | the PC-1475: the same, with the display's work RAM |
 | `PC1460.inc`, `PC1350.inc`, `PC1261.inc` | the PC-1460, the PC-1350 with ROM version 1, and the PC-1261 with the PC-1260 and PC-1262: ROM routines, system RAM, display RAM, the CPU's internal RAM |
+| `SC61860.inc` | every SC61860 model in one file: it includes the model's own file and adds the program start and macros ([SC61860.inc](#361-sc61860inc)) |
 | `PC1500.inc` | the PC-1500 and PC-1500A names that are the same in the ROM revisions A01, A03 and A04 |
 | `PC1500-A01.inc`, `-A03.inc`, `-A04.inc` | all names of one ROM revision |
 | `CE150.inc`, `CE158.inc` | the printer/plotter, and the RS-232C and parallel interface |
@@ -1639,6 +1670,38 @@ Use one kind per program: `PC1500.inc` or one revision's file, never both. The s
 
 The include files are generated from the ROM sources and never edited in the SDK. A wrong or missing name is
 [reported](https://github.com/tinue/Calc-U-SDK/issues) and fixed at its source.
+
+#### 36.1 SC61860.inc
+
+`SC61860.inc` includes the file of the model that `.machine` names: `PC1403.inc` for `pc1403h`, `PC1360.inc` for
+`pc1360`. It then defines these names:
+
+| Name | Holds or does |
+|---|---|
+| `PROG_START` | the start of the area that is free for code after the clean start ([Machines](#25-machines)); it follows the card in `.mem1` |
+| `TEXT_COLS` | the characters in a display row: 16 on the PC-1401, PC-1402 and PC-1421, 24 on the others |
+| `clear_screen` | a macro: blanks the text before `show_text` writes a new one |
+| `show_text TEXT, LENGTH` | a macro: shows LENGTH characters, 1 to `TEXT_COLS`, from the address TEXT in the first row |
+| `wait_key` | a macro: waits for a key, with the display on; `A` holds the key's code, which differs by model |
+
+- `.machine`, `.mem1` and `PC1350_V0` stand above the `.include` line.
+- On the PC-1350, the file takes `PC1350.inc`, for ROM version 1. For version 0, write `PC1350_V0 = 1`.
+- Without `.mem1`, `PROG_START` is the address with a 32 KB card on the PC-1360, PC-1460 and PC-1475, and without a
+  card on the PC-1350. A card in slot 2 doesn't change it.
+- The macros need `J` = 1, as `CALL` leaves it, and keep it. They change `A`, `B`, `I`, `K` to `N`, `X`, `Y`, `P`, `Q`,
+  `DP` and the internal RAM at 0CH to 0FH and 10H to 27H.
+- On the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421 and PC-1460, `clear_screen` changes the text buffer only. The
+  display changes with the next `show_text`.
+
+The file refuses an assembly that has no single address, with these messages:
+
+| Message | Do this |
+|---|---|
+| `SC61860.inc needs a .machine line above it that names an SC61860 machine` | put `.machine` above `.include` |
+| `SC61860.inc needs one machine in .machine: the addresses differ (cuasm --machine picks one)` | name one model, or choose one with `--machine` |
+| `SC61860.inc needs one card in .mem1: the start address differs` | name one card |
+| `SC61860.inc does not know the program start of the PC-1260` | the same for the PC-1262: include `PC1261.inc` instead and set `.org` yourself |
+| `show_text: the length is not 1 to TEXT_COLS` | shorten the text |
 
 ### 37 ROM sources
 
@@ -1668,22 +1731,16 @@ them to every session:
 
 | For | Choice | What you get |
 |---|---|---|
-| PC-1403H | **PC-1403H program** | SC61860 code at &8030 that shows HELLO, WORLD! until a key is pressed |
-| PC-1401 | **PC-1401 program** | the same at &3800, with the PC-1401's ROM routines |
-| PC-1421 | **PC-1421 program** | the same at &3800, with the PC-1421's ROM routines |
-| PC-1460 | **PC-1460 program** | the same at &8030, on a 32 KB RAM card |
-| PC-1350 | **PC-1350 program** | the same at &6030, on the four-line display; also for the PC-1350J |
-| PC-1261 | **PC-1261 program** | the same at &4080, on the two-line display |
-| PC-1360 | **PC-1360 program** | the same at &8030, on the PC-1360's four-line display |
-| PC-1475 | **PC-1475 program** | the same at &8030, on the PC-1475's two-line display |
+| the SC61860 models | **PC-12xx, PC-13xx or PC-14xx program** | after you choose the model, code at its `PROG_START` that shows HELLO, WORLD! until a key is pressed |
 | PC-1600 | **PC-1600 program** | Z80 code at C0C5H that shows HELLO, WORLD! until a key is pressed |
 | PC-1600 | **PC-1600 program in C** | Z80 code at D000H that shows HELLO, WORLD! until a key is pressed: `main.c`, a `Makefile`, and in the workspace's `.vscode/` the files that tell Microsoft's C/C++ extension about SDCC |
 | PC-1500A | **PC-1500A program** | LH5801 code at &7C01 that shows HELLO, WORLD! until a key is pressed |
 | PC-1600 | **PC-1600 ROM extension** | a ROM module in page 1, bank 6 of the 60-pin bus, called by the ROM at power-on |
 | PC-1500 | **PC-1500 ROM extension** | `RENUM`, a new BASIC command, in a ROM at &8800 on the bus |
 
-Each `main.asm` or `main.c` starts with a header that explains the program. For the PC-1403, PC-1402 and PC-1500, take
-the program of the PC-1403H, PC-1401 or PC-1500A: its header says which lines to change. The templates are in the SDK's
+Each `main.asm` or `main.c` starts with a header that explains the program. For the PC-1500, take the program of the
+PC-1500A: its header says which lines to change. The SC61860 models are those of [Machines](#25-machines) with
+`.cpu sc61860`; they share one program, and the PC-1350J gets the PC-1350's. The templates are in the SDK's
 `machines/*/templates/`.
 
 ### 39 install.sh
@@ -1729,7 +1786,7 @@ Without a part named, it checks all six. It exits with status 1 on any failure.
 |---|---|
 | `bundle` | every include of Calc-U-Asm is there, with every ROM source it names and its `.dbg.json`; every dump found has a source; every model and project choice of the extension has its files |
 | `sources` | every ROM source reassembles to the image whose MD5 its header names, and that image is the dump, where the dump is found |
-| `templates` | every assembly template assembles with the includes, as the extension does |
+| `templates` | every assembly template assembles with the includes, as the extension does; the SC61860 one for every model and RAM card |
 | `includes` | `machines/*/include/` is Calc-U-Asm's built-in copy, and every name in it has its value in the ROM sources it covers |
 | `wasm` | the extension's assembler writes the same files as `toolchain/bin/cuasm`; skipped without `node` |
 | `c` | the extension reads what SDCC wrote for a sample program correctly; needs no SDCC; skipped without `node` |

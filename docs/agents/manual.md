@@ -77,8 +77,9 @@ PC-1500/1500A or PC-1600.
    ```
 
 4. **Ask for a program**, for example: *Write a PC-1403H program at &8030 that shows HELLO on the display.*
-5. **Look at the source.** It starts with `.cpu sc61860`, `.machine pc1403h` and `.include "PC1403.inc"`, and calls
-   the ROM by names such as `PROMPT_LCD`, with no ROM address as a number.
+5. **Look at the source.** It starts with `.cpu sc61860`, `.machine pc1403h` and `.include "PC1403.inc"` or
+   `.include "SC61860.inc"`, and calls the ROM by names such as `PROMPT_LCD` or through the macros of `SC61860.inc`,
+   with no ROM address as a number.
 
 ### 3 Tutorial: check that the agent follows the rules
 
@@ -89,7 +90,7 @@ the project folder of the [Quick start](#2-quick-start).
 
 #### Step 1: Ask for a program
 
-Ask the agent: *Write `hello.asm`, a PC-1403H program at &8030 that shows HELLO and waits for a key.*
+Ask the agent: *Write `hello.asm`, a PC-1403H program at &8030 that shows HELLO and waits for a key. Use `PC1403.inc`.*
 
 The agent writes `hello.asm` in the project folder.
 
@@ -217,6 +218,7 @@ source and to say that the include lacks it, not to invent a name or an address.
 | Names from the include | every ROM routine, system RAM address and I/O port comes from `machines/<machine>/include/` |
 | PC-1403H, PC-1403 | `.include "PC1403.inc"`; it also names the CPU's internal RAM: `lp XREG`, not `lp 0x10` |
 | PC-1401/1402, PC-1421, PC-1460, PC-1475 | `PC1401.inc`, `PC1421.inc`, `PC1460.inc`, `PC1475.inc` |
+| Several SC61860 models, or a RAM card | `SC61860.inc`: it includes the model's own file and adds `PROG_START`, `TEXT_COLS` and the macros `clear_screen`, `show_text` and `wait_key`; one model per assembly |
 | PC-1350, PC-1360, PC-1261/1260/1262 | `PC1350.inc` (ROM version 1) or `PC1350-V0.inc` (version 0), never both; `PC1360.inc` (both ROM versions), `PC1261.inc` |
 | PC-1500, PC-1500A | `.cpu lh5801`; `PC1500.inc` (names shared by the ROMs A01, A03, A04) or one revision's file, never both; `CE150.inc`, `CE158.inc` |
 | PC-1600 | `PC1600.inc` (shared by the NEW and OLD ROM) or `PC1600-NEW.inc` / `-OLD.inc` for the Z80; `PC1600-LH5803*.inc` for the LH5803 |

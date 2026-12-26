@@ -2,8 +2,11 @@
 
 ## [1.4.0] - work in progress
 
-- **Debugger, PC-1421, PC-1460, PC-1350, PC-1350J and PC-1261:** F5, the clean starts, launch configurations and a project template each (the PC-1350's also for the PC-1350J). It needs Calc-U-1600 1.2.0.
-- **PC-1475:** its commented ROM (`machines/pc1475/disasm/`), its include `PC1475.inc`, F5, a clean start and a project template, and the testkit's model `PC-1475` with cards up to 64 KB. It needs Calc-U-1600 1.2.0.
+- **Debugger, PC-1421, PC-1460, PC-1350, PC-1350J and PC-1261:** F5, the clean starts and launch configurations. It needs Calc-U-1600 1.2.0.
+- **PC-1475:** its commented ROM (`machines/pc1475/disasm/`), its include `PC1475.inc`, F5 and a clean start, and the testkit's model `PC-1475` with cards up to 64 KB. It needs Calc-U-1600 1.2.0.
+- **One program for every SC61860 model:** the new include `SC61860.inc` has the program start (`PROG_START`, which follows the RAM card) and the macros `clear_screen`, `show_text` and `wait_key` for each model. *Create Debug Project…* has one choice for all of them, *PC-12xx, PC-13xx or PC-14xx program*, and asks for the model; the templates per model are gone. It needs cuasm 1.5.0, also in the app and `sde` to load such a source there.
+- **Debugger:** F5 assembles for the model it runs on when `.machine` names several.
+- **Breaking, includes:** the same routine has the same name on each SC61860 model. `INP_KEY` is `WAIT_KEY_DISP` (PC-1401, PC-1421, PC-1261), `DISP_ON` and `DISP_OFF` are `LCD_ON` and `LCD_OFF`, `TEXT_TOP` is `BAS_START` (PC-1360, PC-1475), `PRINT_DISP` is `DISP_BUF_DRAW` (PC-1261).
 - **Testkit, ROM versions:** `model` takes one on the PC-1360, PC-1350 and PC-1350J too: `PC-1360:2`, `PC-1350:0`.
 - **Testkit:** the model `PC-1350J`; `listing()`, `save_basic()` and `load_basic()` work on the PC-1421, PC-1261 and PC-1460 too.
 

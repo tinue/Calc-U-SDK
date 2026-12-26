@@ -81,7 +81,7 @@ CONT_PTR         = 0xFEF4
 CALL_JP          = 0xFF0D
 SIO_OPEN         = 0xFF30
 PRT_WIDTH        = 0xFF34
-TEXT_TOP         = 0xFFD7
+BAS_START        = 0xFFD7
 TEXT_END         = 0xFFD9
 MERGE_TOP        = 0xFFDB
 VAR_PTR          = 0xFFDD
@@ -7450,7 +7450,7 @@ NEXT_BLOCK_B5:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 EMPTY_PROG:
-	lidp  TEXT_TOP                ; 6187  10FFD7
+	lidp  BAS_START               ; 6187  10FFD7
 	lp    0x06                    ; 618A  86
 	mvbd                          ; 618B  1A         Y := BASIC start
 	iy                            ; 618C  06         + 1
@@ -7561,7 +7561,7 @@ LD_BA_X:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LDY_BASSTART:
-	lidp  TEXT_TOP                ; 61CD  10FFD7
+	lidp  BAS_START               ; 61CD  10FFD7
 	lp    0x06                    ; 61D0  86
 	mvbd                          ; 61D1  1A
 	rtn                           ; 61D2  37
@@ -7576,7 +7576,7 @@ LDY_BASSTART:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LDBA_BASSTART:
-	lidp  TEXT_TOP                ; 61D3  10FFD7
+	lidp  BAS_START               ; 61D3  10FFD7
 	lp    0x02                    ; 61D6  82
 	mvbd                          ; 61D7  1A
 	rtn                           ; 61D8  37
