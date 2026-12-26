@@ -25,6 +25,20 @@ def test_every_model_starts_in_run_mode(tmp_path, model):
     assert "42." in [row.strip() for row in machine.type("6*7").lcd]
 
 
+@pytest.mark.parametrize("model, version", [("PC-1360", "5"), ("PC-1360", "2"), ("PC-1350", "1"), ("PC-1350", "0"),
+                                            ("PC-1350J", "0")])
+def test_rom_version(tmp_path, model, version):
+    machine = Machine(tmp_path, model=f"{model}:{version}")
+    about = machine.about()
+    assert (about["model"], about["variant"]) == (model, version)
+    assert "42." in [row.strip() for row in machine.type("6*7").lcd]
+
+
+def test_rom_version_unknown(tmp_path):
+    with pytest.raises(MachineError, match="no variant 9"):
+        Machine(tmp_path, model="PC-1360:9").run()
+
+
 @pytest.mark.parametrize("model", ["PC-1403H", "PC-1401"])
 def test_typed_program_is_listed_and_printed(tmp_path, model):
     machine = with_program(Machine(tmp_path, model=model, printer="CE-126P"))

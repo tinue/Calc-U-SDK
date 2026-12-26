@@ -73,7 +73,8 @@ class Machine(Session):
     def __init__(self, workdir, model: str = "PC-1403H", printer: Optional[str] = None,
                  disk_drive: Optional[str] = None, host_drive=None, slot_1: Slot = None,
                  slot_2: Slot = None, project=None, paths=None):
-        """model: one of MODELS.
+        """model: one of MODELS, with a ROM version where the model has several (`PC-1360:2`, `PC-1350:0`; the app
+        refuses one it does not have); without it the model's default version.
         printer: CE-126P, with its cassette recorder. disk_drive: CE-140F, drives X: and Y:
         (PC-1403H, PC-1403, PC-1360, PC-1460, PC-1475). host_drive: a folder as a CE-140F's disk: X:, or Y: beside
         the disk_drive (the same models). slot_1, slot_2: the RAM cards of the PC-1360 and PC-1475, slot_1 the PC-1460's, PC-1350's and PC-1350J's: a fresh one by
@@ -81,20 +82,22 @@ class Machine(Session):
         .ramcard.yaml or holding a /; without slot_1, a fresh 32 KB card is in slot 1,
         on the PC-1350 and PC-1350J none. project, paths: see Session.path()."""
         super().__init__(workdir, PRODUCT, project, paths)
-        if model not in MODELS:
+        name = model.partition(":")[0]   # without the ROM version
+        if name not in MODELS:
             raise MachineError(f"model {model}: none of {', '.join(MODELS)}")
         if printer not in (None, *PRINTERS):
             raise MachineError(f"printer {printer}: none of {', '.join(PRINTERS)}")
         if disk_drive not in (None, *DISK_DRIVES):
             raise MachineError(f"disk_drive {disk_drive}: none of {', '.join(DISK_DRIVES)}")
-        has = _MODELS[model]
+        has = _MODELS[name]
         if (disk_drive or host_drive) and not has.drive:
-            raise MachineError(f"the {model} takes no disk drive; only the {_models_with('drive')} do")
+            raise MachineError(f"the {name} takes no disk drive; only the {_models_with('drive')} do")
         if (slot_1 or slot_2) and not has.card_slots:
-            raise MachineError(f"the {model} takes no RAM card; only the {_models_with('card_slots')} do")
+            raise MachineError(f"the {name} takes no RAM card; only the {_models_with('card_slots')} do")
         if slot_2 and has.card_slots < 2:
-            raise MachineError(f"the {model} has one slot for a RAM card: slot_1")
+            raise MachineError(f"the {name} has one slot for a RAM card: slot_1")
         self.model = model
+        self._name = name
         self.printer = printer
         self.disk_drive = disk_drive
         self.host_drive = host_drive
@@ -184,7 +187,7 @@ class Machine(Session):
         return self._save("cassette", "cassette.cassette.yaml")
 
     def card_file(self, slot: int = 1) -> Path:
-        """The PC-1360's, PC-1460's, PC-1350's or PC-1350J's RAM card in a slot as it is now, saved as $work/slot-<n>.ramcard.yaml;
+        """The PC-1360's, PC-1460's, PC-1475's, PC-1350's or PC-1350J's RAM card in a slot as it is now, saved as $work/slot-<n>.ramcard.yaml;
         returns its path, for another machine's slot_1 or slot_2."""
         return self._save(f"slot-{slot}", f"slot-{slot}.ramcard.yaml")
 
@@ -199,11 +202,11 @@ class Machine(Session):
             folder.mkdir(parents=True, exist_ok=True)
             lines.append(f"host-drive: {{ folder: {folder} }}")
         lines += self._slots
-        self._preset("setup." + self.model.lower().replace("-", ""), lines)
+        self._preset("setup." + self._name.lower().replace("-", ""), lines)
         # MEMORY ALL CLEAR O.K.?, RAM CARD S1 CLEAR O.K. ? (not asked for a card with a program)
         if any("CLEAR O.K." in row for row in self._send("display-text")["result"]["rows"]):
             self._send("key y")
             self._send("wait")
-        if _MODELS[self.model].cal_mode:
+        if _MODELS[self._name].cal_mode:
             self._send("key basic")   # to RUN mode
             self._send("wait")

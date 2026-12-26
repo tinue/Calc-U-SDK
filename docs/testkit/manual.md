@@ -686,7 +686,7 @@ calcu_testkit.pc1600.Machine(workdir, slot_1=None, slot_2=None, host_drive=None,
 
 | Option | Values | Default |
 |---|---|---|
-| `model` | `PC-1500`, `PC-1500A`, `PC-1600` | `PC-1600` |
+| `model` | `PC-1500`, `PC-1500A`, `PC-1600`; with a ROM version: `PC-1500:A01`, `:A03` or `:A04`, `PC-1600:new` or `:old` | `PC-1600` |
 | `slot_1`, `slot_2` | a bundled module's name or a module file; `slot_2` on the PC-1600 only | empty |
 | `printer` | `CE-150`, `CE-1600P`, `CE-1600P:old` | none |
 | `host_drive` | a folder, the PC-1600's drive `S3:` | none |
@@ -725,7 +725,7 @@ calcu_testkit.pc1403.Machine(workdir, model="PC-1403H", printer=None, disk_drive
 
 | Option | Values | Default |
 |---|---|---|
-| `model` | `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1475`, `PC-1350`, `PC-1350J` | `PC-1403H` |
+| `model` | `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1475`, `PC-1350`, `PC-1350J`; with a ROM version: `PC-1360:5` or `:2`, `PC-1350:1` or `:0`, `PC-1350J:1` or `:0` | `PC-1403H` |
 | `printer` | `CE-126P`, with its cassette recorder | none |
 | `disk_drive` | `CE-140F`, drives `X:` and `Y:`; PC-1403H, PC-1403, PC-1360, PC-1460 and PC-1475 only | none |
 | `host_drive` | a folder as a CE-140F disk: `X:`, or `Y:` beside `disk_drive`; PC-1403H, PC-1403, PC-1360, PC-1460 and PC-1475 only | none |
