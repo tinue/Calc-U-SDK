@@ -5,8 +5,8 @@
              cuasm is there, every ROM an include covers has its listing (.asm and .dbg.json), and so has every
              dump of the ROM repositories that are found (looked for as below);
              every model the extension debugs (vscode/calcu-debug/models.json) has its bundled preset, an include,
-             ROM listings and a simple program among its machine's templates, and package.json offers the same
-             models; every target of "Create Debug Project…" has its template folder, and the reverse
+             ROM listings and a simple program (its machine's template, or the one that serves every model of its
+             CPU), and package.json offers the same models; every target of "Create Debug Project…" has its template folder, and the reverse
   sources    every machines/*/disasm/**/*.asm reassembles to the image whose MD5 its header names (the MD5 the
              debugger binds it by); where the dump the header names is found, that dump has the same MD5. The
              ROM repositories (PC-1403-ROM, PC-1500-ROM, PC-1600-ROM) are looked for in the folders of --dumps,
@@ -14,7 +14,8 @@
              SDK (calc-u/Calc-U-SDK beside sharp/PC-1403/PC-1403-ROM, sharp/PC-1600/PC-1600-ROM, ...)
   templates  every machines/*/templates/*/ source assembles, with the include files it uses taken from the
              machine's include/ folder as the extension does (cuasm -I), and writes the debug info (cuasm
-             writes no loadable file: sde adds the header the .machine loads);
+             writes no loadable file: sde adds the header the .machine loads); the SC61860 models' one template
+             does so for every model (its include's cards and refusals are in Calc-U-Asm's tests);
              so does every tools/fixtures/modules/<machine>-*.asm, which names the memory modules the SDK offers;
              and every "sdkVersion" of the extension's snippets (package.json) is its CONFIG_VERSION (outdated.js)
   includes   machines/*/include/ is the pinned cuasm's built-in includes (`cuasm include`), byte for byte and no
@@ -71,9 +72,33 @@ def cuasm_argv(src_name, include_dirs):
     return [tool("cuasm"), "--debug", *(a for d in include_dirs for a in ("-I", str(d))), src_name]
 
 
-def filled_template(src: Path, name="main"):
+# As the extension: every machine's include folder.
+INCLUDE_DIRS = sorted(MACHINES.glob("*/include"))
+
+
+def filled_template(src: Path, machine=""):
     """A template's text as Create Debug Project writes it."""
-    return src.read_text(encoding="latin-1").replace("{{name}}", name)
+    return src.read_text(encoding="latin-1").replace("{{name}}", "main").replace("{{machine}}", machine)
+
+
+def models():
+    """The extension's models, and the targets of its Create Debug Project…."""
+    tables = json.loads((EXTENSION / "models.json").read_text(encoding="utf-8"))
+    return tables["machines"], tables["targets"]
+
+
+def template_cases():
+    """(what it is, the text of main.asm) of every assembly template; of one that asks for the model, once for each."""
+    table, targets = models()
+    for t in targets:
+        for src in sorted((MACHINES / t["machine"] / "templates" / t["id"]).glob("*.asm")):
+            rel = src.relative_to(SDK)
+            if "askModel" not in t:
+                yield str(rel), filled_template(src)
+                continue
+            for name, m in table.items():
+                if t["askModel"] in m["cpus"] and "source" not in m:
+                    yield f"{rel} for {name}", filled_template(src, name)
 
 
 def assemble(src: Path, workdir: Path, include_dirs=()):
@@ -118,24 +143,24 @@ ROM_REPOSITORIES = ("PC-1403-ROM", "PC-1500-ROM", "PC-1600-ROM")
 
 def check_models():
     """The extension's tables (models.json) against machines/, its presets and its package.json."""
-    tables = json.loads((EXTENSION / "models.json").read_text(encoding="utf-8"))
-    models, targets = tables["machines"], tables["targets"]
+    table, targets = models()
     problems = []
+    asked = {t["askModel"] for t in targets if "askModel" in t}
     simple = {t["machine"] for t in targets if t["id"].endswith("-program") and not t.get("c")}
-    for name, m in models.items():
+    for name, m in table.items():
         folder = MACHINES / m["sdk"]
         problems += [f"{name}: no {what}" for what, there in {
             f"preset presets/debug-{name}.{name}": (EXTENSION / "presets" / f"debug-{name}.{name}").is_file(),
             f"include in machines/{m['sdk']}/include/": any(folder.glob("include/*.inc")),
             f"ROM listing in machines/{m['sdk']}/disasm/": any(folder.glob("disasm/**/*.asm")),
-            f"simple program among the targets for machines/{m['sdk']}/": m["sdk"] in simple,
+            f"simple program among the targets for machines/{m['sdk']}/": m["sdk"] in simple or asked & set(m["cpus"]),
         }.items() if not there]
     contributes = json.loads((EXTENSION / "package.json").read_text(encoding="utf-8"))["contributes"]
     debugger = contributes["debuggers"][0]
     offered = debugger["configurationAttributes"]["attach"]["properties"]["currentFile"]["enum"]
-    if offered != list(models):
+    if offered != list(table):
         problems.append(f"package.json's currentFile offers {', '.join(offered)}")
-    labels, ids = ",".join(m["label"] for m in models.values()), ",".join(models)
+    labels, ids = ",".join(m["label"] for m in table.values()), ",".join(table)
     for body in (s["body"] for s in debugger["configurationSnippets"] if "currentFile" in s["body"]):
         if f"${{1|{labels}|}}" not in body["name"] or body["currentFile"] != f"${{2|{ids}|}}":
             problems.append(f"package.json's snippet offers {body['name']}, {body['currentFile']}")
@@ -146,7 +171,7 @@ def check_models():
     for p in problems:
         fail(f"vscode/calcu-debug/models.json: {p}")
     if not problems:
-        print(f"ok   vscode/calcu-debug/models.json: {len(models)} models and {len(targets)} project targets, all there")
+        print(f"ok   vscode/calcu-debug/models.json: {len(table)} models and {len(targets)} project targets, all there")
 
 
 def check_bundle(dumps):
@@ -228,39 +253,24 @@ def check_sources(dumps):
 
 # ── templates ────────────────────────────────────────────────────────────
 
-INCLUDE_RE = re.compile(r"""^\s*(?:INCLUDE\s+\(([^)]+)\)|\.include\s+"([^"]+)"|#include\s+"([^"]+)")""", re.I)
-
 
 def check_templates():
-    for tdir in sorted(MACHINES.glob("*/templates/*")):
-        machine = tdir.parent.parent.name
-        rel = tdir.relative_to(SDK)
-        for src in sorted(tdir.glob("*.asm")):
-            text = filled_template(src)
-            with tempfile.TemporaryDirectory() as td:
-                tdp = Path(td)
-                filled = tdp / "in" / (src.name.replace("NAME", "main"))
-                filled.parent.mkdir()
-                filled.write_text(text, encoding="latin-1")
-                incs = []
-                for line in text.splitlines():
-                    m = INCLUDE_RE.match(line)
-                    if m:
-                        inc = MACHINES / machine / "include" / next(g for g in m.groups() if g)
-                        if not inc.is_file():
-                            fail(f"{rel}: includes {inc.name}, which machines/{machine}/include/ does not have")
-                        else:
-                            incs.append(inc)
-                (tdp / "out").mkdir()
-                img, err = assemble(filled, tdp / "out", include_dirs=[MACHINES / machine / "include"])
-                if not err:
-                    stem = filled.stem
-                    err = [f"no {stem}.dbg.json"] if not (tdp / "out" / f"{stem}.dbg.json").is_file() else None
-            if err:
-                fail(f"{rel}/{src.name}: does not assemble: {' '.join(err)}")
-            else:
-                print(f"ok   {rel}/{src.name}: assembles ({len(img)} bytes"
-                      + (f", with {', '.join(i.name for i in incs)})" if incs else ")"))
+    for what, text in template_cases():
+        missing = [i for i in sdk_inventory.included(text) if not any((d / i).is_file() for d in INCLUDE_DIRS)]
+        if missing:
+            fail(f"{what}: includes {', '.join(missing)}, which no machines/*/include/ has")
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "in").mkdir()
+            (Path(td) / "out").mkdir()
+            filled = Path(td) / "in" / "main.asm"
+            filled.write_text(text, encoding="latin-1")
+            img, err = assemble(filled, Path(td) / "out", INCLUDE_DIRS)
+            if not err and not (Path(td) / "out" / "main.dbg.json").is_file():
+                err = ["no main.dbg.json"]
+        if err:
+            fail(f"{what}: does not assemble: {' '.join(err)}")
+        else:
+            print(f"ok   {what}: assembles ({len(img)} bytes)")
     for src, include in module_fixtures():
         rel = src.relative_to(SDK)
         with tempfile.TemporaryDirectory() as td:
@@ -319,11 +329,8 @@ def check_wasm():
         print(grammar.stdout.strip())
     core = EXTENSION / "cuasm.js"
     cases = []
-    for tdir in sorted(MACHINES.glob("*/templates/*")):
-        machine = tdir.parent.parent.name
-        for src in sorted(tdir.glob("*.asm")):
-            text = filled_template(src)
-            cases.append((src.relative_to(SDK), "main.asm", text.encode("latin-1"), [MACHINES / machine / "include"]))
+    for what, text in template_cases():
+        cases.append((what, "main.asm", text.encode("latin-1"), INCLUDE_DIRS))
     for src, include in module_fixtures():
         cases.append((src.relative_to(SDK), src.name, src.read_bytes(), [include]))
     for src in rom_sources():
@@ -457,6 +464,9 @@ def check_includes():
     for inc in sorted(MACHINES.glob("*/include/*.inc")):
         rel = inc.relative_to(SDK)
         names, covered, all_mode = parse_include(inc)
+        if not covered and sdk_inventory.included(inc.read_text(encoding="latin-1")):
+            print(f"ok   {rel}: picks one of the others (the part templates assembles it for every model)")
+            continue
         if not covered:
             fail(f"{rel}: its header names no ROM (no MD5 lines)")
             continue

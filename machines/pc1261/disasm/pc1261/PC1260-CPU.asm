@@ -1069,7 +1069,7 @@ LD_X_BA1:
 ;------------------------------------------------------------------------------
 ; $0232 - Points X before the display text (X := 664F)
 ; 6650-667F holds the 2 x 24 characters on the display (DISP_BUF).
-; Called from the display refresh (BASIC PRINT_DISP).
+; Called from the display refresh (BASIC DISP_BUF_DRAW).
 ;
 ;   Entry parameters: J = 01
 ; Modified registers: X = DP = 664F; BA = 6650; P, Q
@@ -6139,7 +6139,7 @@ INT_TO_BCD:
 ; $112E - Waits for a key and goes on at BASIC vector V06
 ; The end of every pass of the input loop (BASIC 8DE9, A9EB, AA02, AA1E, C667); V06 and V07
 ; also push 112E as the return address of the key they handle. Clears BUSY (203D b0), pushes
-; 8012 and falls into INP_KEY, so each key goes to V06 (KEY_BASIC, A92C) with A = its value; a
+; 8012 and falls into WAIT_KEY_DISP, so each key goes to V06 (KEY_BASIC, A92C) with A = its value; a
 ; DEF key goes to V07 instead (see KEY_WAIT). The PC-1401 sets the key-held flag here.
 ;------------------------------------------------------------------------------
 KEY_WAIT_RUN:
@@ -6165,7 +6165,7 @@ KEY_NEXT_RUN:
 ; Control port := 03 (LCD on, timer counters reset), then KEY_WAIT. No CAL or JP to it in
 ; either image; KEY_WAIT_RUN falls in.
 ;------------------------------------------------------------------------------
-INP_KEY:
+WAIT_KEY_DISP:
 	lia   0x03                    ; 1138  0203       5F := 03: LCD on, CL (counter reset)
 	cal   SET_CTRL                ; 113A  E43D
 	test  0x01                    ; 113C  6B01       clears a pending 512 ms flag; Z not used
@@ -6194,7 +6194,7 @@ INP_KEY:
 ; the release, b4 cursor phase (LCD_DRAW_CURSOR).
 ; PC-1401: two tables, HYP and DRG as mode keys, a power switch instead of the slide switch.
 ;
-;       Entry points: 112E KEY_WAIT_RUN, 1132 KEY_NEXT_RUN, 1138 INP_KEY
+;       Entry points: 112E KEY_WAIT_RUN, 1132 KEY_NEXT_RUN, 1138 WAIT_KEY_DISP
 ;   Entry parameters: 662B flags; J = 01
 ; Modified registers: A = key value (C set for 02-0F of the tables, else as the last test
 ;                     left it); B, I, K, L, M, P, Q, X, Y, DP, (5C), (5D), (5F); 662B, 662C,

@@ -1,5 +1,6 @@
 """The simple programs of Create Debug Project… (machines/*/templates/*-program): each one shows HELLO, WORLD!
 until a key is pressed, then BASIC has the machine back. Assembled by the SDK's cuasm (../install.sh)."""
+import json
 import subprocess
 from contextlib import closing
 from pathlib import Path
@@ -11,16 +12,39 @@ from calcu_testkit import pc1403, pc1600
 SDK = Path(__file__).resolve().parents[2]
 CUASM = SDK / "toolchain" / "bin" / "cuasm"
 
-# template, model, other lines for that model, load address
+SHARED = "sc61860/templates/sc61860-program"
+
+
+def shared(model, machine, address, *more, **cards):
+    """A case of the template that serves every SC61860 model: `more`: lines below its `.machine`; `cards`: the
+    machine's."""
+    return SHARED, model, {"{{machine}}": "\n".join([machine, *more])}, cards, address
+
+
+# template, model, what is replaced in its code for that model, the machine's cards, load address
 CASES = [
-    ("pc1403/templates/pc1403h-program", "PC-1403H", {}, 0x8030),
-    ("pc1403/templates/pc1403h-program", "PC-1403", {".machine pc1403h": ".machine pc1403", "0x8030": "0xE030"}, 0xE030),
-    ("pc1401/templates/pc1401-program", "PC-1401", {}, 0x3800),
-    ("pc1401/templates/pc1401-program", "PC-1402", {".machine pc1401": ".machine pc1402", "0x3800": "0x2000"}, 0x2000),
-    ("pc1360/templates/pc1360-program", "PC-1360", {}, 0x8030),
-    ("pc1500/templates/pc1500a-program", "PC-1500A", {}, 0x7C01),
-    ("pc1500/templates/pc1500a-program", "PC-1500", {".machine pc1500a": ".machine pc1500", "0x7C01": "0x40C5"}, 0x40C5),
-    ("pc1600/templates/pc1600-program", "PC-1600", {}, 0xC0C5),
+    shared("PC-1403H", "pc1403h", 0x8030),
+    shared("PC-1403", "pc1403", 0xE030),
+    shared("PC-1401", "pc1401", 0x3800),
+    shared("PC-1402", "pc1402", 0x2000),
+    shared("PC-1421", "pc1421", 0x3800),
+    shared("PC-1261", "pc1261", 0x4080),
+    shared("PC-1350", "pc1350", 0x6030),
+    shared("PC-1350J", "pc1350", 0x6030),
+    shared("PC-1350:0", "pc1350", 0x6030, "PC1350_V0 = 1"),
+    shared("PC-1350", "pc1350", 0x4030, ".mem1 card8k", slot_1="RAM card 8 KB"),
+    shared("PC-1350", "pc1350", 0x2030, ".mem1 card16k", slot_1="RAM card 16 KB"),
+    shared("PC-1460", "pc1460", 0x8030),
+    shared("PC-1460", "pc1460", 0xE030, ".mem1 card8k", slot_1="RAM card 8 KB"),
+    shared("PC-1360", "pc1360", 0x8030),
+    shared("PC-1360:2", "pc1360", 0x8030),
+    shared("PC-1360", "pc1360", 0xE030, ".mem1 card8k", ".mem2 card32k", slot_1="RAM card 8 KB", slot_2="RAM card 32 KB"),
+    shared("PC-1475", "pc1475", 0x8030),
+    shared("PC-1475", "pc1475", 0x8030, ".mem1 card64k", slot_1="RAM card 64 KB"),
+    shared("PC-1475", "pc1475", 0xF030, ".mem1 card4k", slot_1="RAM card 4 KB"),
+    ("pc1500/templates/pc1500a-program", "PC-1500A", {}, {}, 0x7C01),
+    ("pc1500/templates/pc1500a-program", "PC-1500", {".machine pc1500a": ".machine pc1500", "0x7C01": "0x40C5"}, {}, 0x40C5),
+    ("pc1600/templates/pc1600-program", "PC-1600", {}, {}, 0xC0C5),
 ]
 
 
@@ -30,19 +54,21 @@ def test_every_simple_template_is_here():
 
 
 @pytest.mark.skipif(not CUASM.exists(), reason="no toolchain/bin/cuasm: run ./install.sh")
-@pytest.mark.parametrize("template, model, changes, address", CASES, ids=[c[1] for c in CASES])
-def test_shows_hello_and_returns(tmp_path, template, model, changes, address):
-    # The lines the template's header says to change, in the code only.
+@pytest.mark.parametrize("template, model, changes, cards, address", CASES,
+                         ids=["-".join([c[1], *(v.split()[2] + "K" for v in c[3].values())]) for c in CASES])
+def test_shows_hello_and_returns(tmp_path, template, model, changes, cards, address):
+    # In the code only: the header names the lines to change too.
     head, code = (SDK / "machines" / template / "NAME.asm").read_text("utf-8").split("\n\n", 1)
     for old, new in changes.items():
         assert code.count(old) == 1, old
         code = code.replace(old, new)
     source = tmp_path / "main.asm"
     source.write_bytes(f"{head}\n\n{code}".replace("{{name}}", "main").encode("utf-8"))
-    subprocess.run([str(CUASM), "main.asm"], cwd=tmp_path, check=True)
+    subprocess.run([str(CUASM), "--debug", "main.asm"], cwd=tmp_path, check=True)
+    assert json.loads((tmp_path / "main.dbg.json").read_text("utf-8"))["outputs"][0]["start"] == address
 
-    kit = pc1403 if model in pc1403.MODELS else pc1600
-    with closing(kit.Machine(tmp_path / "work", model=model)) as machine:
+    kit = pc1403 if model.partition(":")[0] in pc1403.MODELS else pc1600
+    with closing(kit.Machine(tmp_path / "work", model=model, **cards)) as machine:
         machine.command(f"load-code {tmp_path / 'main.bin'} address={address:X}").type(f"CALL &{address:X}")
         assert machine.lcd[0] == "HELLO, WORLD!"
         machine.key("enter")

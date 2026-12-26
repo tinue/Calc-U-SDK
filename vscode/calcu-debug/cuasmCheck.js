@@ -3,18 +3,21 @@
 // first, so what is checked and built is what is on the screen, saved or
 // not.
 //
-// - build(file): assembles `file` and writes what `cuasm --debug file`
+// - build(file, machine): assembles `file` and writes what `cuasm --debug file`
 //   writes (<name>.bin and <name>.dbg.json; no loadable file: sde adds the
 //   header the .machine loads); the diagnostics go to the
 //   Problems view (source "cuasm"). The Build task's way.
-// - program(file): assembles `file` for a debug session, writing nothing:
+//   `machine`, here and below: the model to assemble for, in place of the
+//   source's `.machine` (`cuasm --machine`); undefined: the source's.
+// - program(file, machine): assembles `file` for a debug session, writing nothing:
 //   {answer, program: {debugInfo, debugInfoDir} (the record with its bytes,
 //   cuasm.js inMemoryProgram; undefined after an error), texts: Map of each
 //   file read → the text or bytes the assembly read}. F5, Restart and
 //   edit and continue go this way (calcuDebug.js).
 // - While typing (the setting <type>.checkWhileTyping, default on): shortly
 //   after an edit, each main source the edited file belongs to is assembled
-//   again, nothing written. A file belongs to the main sources whose last
+//   again, nothing written. A main source with SC61860.inc, which takes
+//   one model, is checked for the first its `.machine` names. A file belongs to the main sources whose last
 //   assembly read it (an include); a source no assembly has read yet is
 //   checked as a main source of its own when it names a CPU or machine that
 //   cuasm has, so other assemblers' sources are left alone.
@@ -147,15 +150,15 @@ function cuasmChecker(type) {
 
     // Assembles `file`, shows the diagnostics and writes the files; resolves
     // to the answer (ok false: nothing written).
-    function build(file) {
-        const answer = cuasm.assemble(module(), file, { read: openText, include_dirs: includeDirs() });
+    function build(file, machine) {
+        const answer = cuasm.assemble(module(), file, { read: openText, machine, include_dirs: includeDirs() });
         publish(file, answer);
         if (answer.exit === 2) throw new Error(answer.error);
         if (answer.ok) cuasm.writeFiles(answer);
         return answer;
     }
 
-    function program(file) {
+    function program(file, machine) {
         const texts = new Map();
         const read = p => {
             let v = openText(p);
@@ -163,17 +166,26 @@ function cuasmChecker(type) {
             texts.set(p, v);
             return v;
         };
-        const answer = cuasm.assemble(module(), file, { read, formats: 'bin', include_dirs: includeDirs() });
+        const answer = cuasm.assemble(module(), file, { read, machine, formats: 'bin', include_dirs: includeDirs() });
         publish(file, answer);
         if (answer.exit === 2) throw new Error(answer.error);
         return { answer, program: answer.ok ? cuasm.inMemoryProgram(answer) : undefined, texts };
     }
 
+    // Assembles `main` for the diagnostics. SC61860.inc takes one model: a
+    // source that reads it is assembled for the first its `.machine` names.
+    function assembleToCheck(main) {
+        const request = { read: openText, files: false, debug: false, include_dirs: includeDirs() };
+        const answer = cuasm.assemble(module(), main, request);
+        if (!(answer.sources || []).some(f => path.basename(f) === 'SC61860.inc')) return answer;
+        const names = cuasm.directiveValues(openText(main) ?? fs.readFileSync(main, 'utf8'), 'machine');
+        return names.length > 1 ? cuasm.assemble(module(), main, { ...request, machine: names[0] }) : answer;
+    }
+
     function check(main) {
         timers.delete(main);
         try {
-            const request = { read: openText, files: false, debug: false, include_dirs: includeDirs() };
-            publish(main, cuasm.assemble(module(), main, request));
+            publish(main, assembleToCheck(main));
         } catch (err) {
             console.error(`cuasm check of ${main}: ${err.message || err}`);
         }

@@ -1,7 +1,7 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 1.2.0",
+  "tool": "cuasm 1.4.0",
   "cpu": "sc61860",
   "machines": [],
   "mem": {},
@@ -10,7 +10,7 @@
   "usage": [],
   "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC1360-CPU.asm", "md5": "f1e5f1d48f5ccbfb08ef90723f1cd806"}
+    {"id": 0, "path": "PC1360-CPU.asm", "md5": "4f2d6e22256f8d412e68141560292fbb"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC1360-CPU.bin", "start": 0, "size": 8192, "md5": "8caabbf24b0a8c0e12eb3349c8193665"}
@@ -4520,7 +4520,7 @@
     {"name": "CALL_JP", "value": 65293, "bank": null, "output": null, "kind": "const", "source": 0, "line": 31},
     {"name": "SIO_OPEN", "value": 65328, "bank": null, "output": null, "kind": "const", "source": 0, "line": 32},
     {"name": "PRT_WIDTH", "value": 65332, "bank": null, "output": null, "kind": "const", "source": 0, "line": 33},
-    {"name": "TEXT_TOP", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 34},
+    {"name": "BAS_START", "value": 65495, "bank": null, "output": null, "kind": "const", "source": 0, "line": 34},
     {"name": "TEXT_END", "value": 65497, "bank": null, "output": null, "kind": "const", "source": 0, "line": 35},
     {"name": "MERGE_TOP", "value": 65499, "bank": null, "output": null, "kind": "const", "source": 0, "line": 36},
     {"name": "VAR_PTR", "value": 65501, "bank": null, "output": null, "kind": "const", "source": 0, "line": 37},
@@ -5028,8 +5028,8 @@
     {"name": "WAIT_TICK3", "value": 5047, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6821},
     {"name": "WAIT_TICK2", "value": 5051, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6831},
     {"name": "WAIT_TICK2.tick3", "value": 5055, "bank": null, "output": 0, "kind": "local", "source": 0, "line": 6834},
-    {"name": "DISP_OFF", "value": 5060, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6848},
-    {"name": "DISP_ON", "value": 5064, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6860},
+    {"name": "LCD_OFF", "value": 5060, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6848},
+    {"name": "LCD_ON", "value": 5064, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6860},
     {"name": "SET_CTRL", "value": 5066, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6873},
     {"name": "TEXT_INIT", "value": 5071, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6895},
     {"name": "TEXT_ROW0", "value": 5091, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 6912},

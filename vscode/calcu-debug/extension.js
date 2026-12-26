@@ -9,6 +9,9 @@ const outdated = require('./outdated');
 const { cuasmChecker } = require('./cuasmCheck');
 const { machines, targets } = require('./models.json');
 
+// The `.machine` name of each model's sources: its own, where models.json gives no other.
+for (const [id, m] of Object.entries(machines)) m.source ??= id;
+
 const calcu1600 = debuggerExtension({
     type: 'c1600',
     title: 'Calc-U-1600',

@@ -123,7 +123,7 @@ CONT_PTR         = 0xFEF4
 CALL_JP          = 0xFF0D
 SIO_OPEN         = 0xFF30
 PRT_WIDTH        = 0xFF34
-TEXT_TOP         = 0xFFD7
+BAS_START        = 0xFFD7
 TEXT_END         = 0xFFD9
 MERGE_TOP        = 0xFFDB
 VAR_PTR          = 0xFFDD
@@ -2877,7 +2877,7 @@ CLR_RESERVE:
 ;   Error conditions: as CHK_ROOM
 ;------------------------------------------------------------------------------
 CHK_ROOM_START:
-	lidp  TEXT_TOP                ; 49D7  10FFD7
+	lidp  BAS_START               ; 49D7  10FFD7
 	lp    0x04                    ; 49DA  84
 	mvbd                          ; 49DB  1A         X := start of the program (its FF)
 
@@ -4274,14 +4274,14 @@ SIO_LOADTXT:
 	tsid  0x08                    ; 4F7A  D608
 	jrzp  .append                 ; 4F7C  3814
 	anid  0xF7                    ; 4F7E  D4F7
-	call  PROG_DROP               ; 4F80  786AB7     program end := TEXT_TOP + 1, FFEA b5 := 0
-	dy                            ; 4F83  07         Y := TEXT_TOP
+	call  PROG_DROP               ; 4F80  786AB7     program end := BAS_START + 1, FFEA b5 := 0
+	dy                            ; 4F83  07         Y := BAS_START
 	lia   0xFF                    ; 4F84  02FF       FF end mark: empty program
 	cal   IYS_CARD                ; 4F86  F31B
 	lidp  PRT_EQ_LPRT             ; 4F88  10FFE8     FFE8 b7 := 0: no merged blocks
 	anid  0x7F                    ; 4F8B  D47F
-	cal   SET_MERGE_BAS           ; 4F8D  F1F1       (FFDB) := TEXT_TOP
-	cal   SET_CUR_BAS             ; 4F8F  F207       (FEF0) := TEXT_TOP
+	cal   SET_MERGE_BAS           ; 4F8D  F1F1       (FFDB) := BAS_START
+	cal   SET_CUR_BAS             ; 4F8F  F207       (FEF0) := BAS_START
 .append:
 	call  SIO_ADDLINE             ; 4F91  785594     append FB00 at the program end; Y -> FF
 	jrcm  .fail                   ; 4F94  3B55       ERROR 4 or 6
@@ -7241,7 +7241,7 @@ LOAD_PROG:
 	lib   0x00                    ; 5D04  0300
 	lp    0x0A                    ; 5D06  8A
 	sbb                           ; 5D07  15         (0A-0B) := end - 1
-	lidp  TEXT_TOP                ; 5D08  10FFD7
+	lidp  BAS_START               ; 5D08  10FFD7
 	lp    0x02                    ; 5D0B  82
 	mvbd                          ; 5D0C  1A         BA := BASIC start
 	lp    0x0A                    ; 5D0D  8A
@@ -10223,7 +10223,7 @@ REST_R30:
 ;                     FCD2-FCD3, A, B, (0C-0D), P, Q, DP; X kept
 ;------------------------------------------------------------------------------
 PROG_DROP:
-	lidp  TEXT_TOP                ; 6AB7  10FFD7     Y := start of the program + 1
+	lidp  BAS_START               ; 6AB7  10FFD7     Y := start of the program + 1
 	lp    0x06                    ; 6ABA  86
 	mvbd                          ; 6ABB  1A
 	iy                            ; 6ABC  06
@@ -10883,13 +10883,13 @@ LOADED_CONV:
 ; Modified registers: (FFD7-FFD8) <-> (FFDB-FFDC); P, DP; A, B, C, Z kept
 ;------------------------------------------------------------------------------
 EX_TOP_MERGE:
-	lidp  TEXT_TOP                ; 6CB8  10FFD7
+	lidp  BAS_START               ; 6CB8  10FFD7
 	lp    0x02                    ; 6CBB  82
 	exbd                          ; 6CBC  1B
 	lidp  MERGE_TOP               ; 6CBD  10FFDB
 	lp    0x02                    ; 6CC0  82
 	exbd                          ; 6CC1  1B
-	lidp  TEXT_TOP                ; 6CC2  10FFD7
+	lidp  BAS_START               ; 6CC2  10FFD7
 	lp    0x02                    ; 6CC5  82
 	exbd                          ; 6CC6  1B
 	rtn                           ; 6CC7  37
@@ -10947,7 +10947,7 @@ PROG_TO_1350:
 	liq   0x04                    ; 6CE7  1304
 	lp    0x08                    ; 6CE9  88
 	mvb                           ; 6CEA  0A
-	lidp  TEXT_TOP                ; 6CEB  10FFD7
+	lidp  BAS_START               ; 6CEB  10FFD7
 	lp    0x02                    ; 6CEE  82
 	mvbd                          ; 6CEF  1A
 	lp    0x08                    ; 6CF0  88         KL := number of bytes, both FF included
@@ -10960,7 +10960,7 @@ PROG_TO_1350:
 	liq   0x06                    ; 6CFB  1306       (18-19) := new place of the program - 1
 	lp    0x18                    ; 6CFD  98
 	mvb                           ; 6CFE  0A
-	lidp  TEXT_TOP                ; 6CFF  10FFD7
+	lidp  BAS_START               ; 6CFF  10FFD7
 	lp    0x06                    ; 6D02  86
 	mvbd                          ; 6D03  1A
 	dy                            ; 6D04  07

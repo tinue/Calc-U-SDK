@@ -17,9 +17,9 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 
 - [ ] **F5 offers the source's machines.** Setup: four sources in one folder, no `launch.json`: `.cpu lh5803` /
   `.machine pc1600`; `.cpu lh5801` / `.machine pc1500, pc1500a`; `.cpu lh5801` / `.machine pc1500` / `.mem ce163f` at `&0112`;
-  `.cpu sc61860` / `.machine pc1421`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
+  `.cpu sc61860` / `.machine pc1262`. Steps: F5 on each. Expected: the first starts on the PC-1600 without asking;
   the second asks PC-1500A or PC-1500; the third starts on the PC-1500 (with a CE-163F, its `.mem`) without asking; the fourth
-  shows "… is for the PC-1421; Calc-U-1600 debugs it on the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360." and starts
+  shows "… is for the PC-1262; Calc-U-1600 debugs it on the PC-1403H, …" with every model, and starts
   nothing. A source without `.machine` offers every machine with its `.cpu`.
 - [ ] **F5 plugs in the source's `.mem`.** Setup: a copy of Calc-U's
   `products/calc-u-1600/examples/pc1500/machine-code/memtest.asm` (`.machine pc1500a`, `.mem ce155`). Steps: F5; then change
@@ -30,7 +30,10 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `.entry`. Steps: F5. Expected: the Debug Console says "with the source's .mem1 card8k"; the program stops at its entry;
   after it has ended, a BASIC line typed in PRO mode is kept.
 - [ ] **The new clean starts.** F5 on a `.machine pc1401` program at `&3800` (`pc1402` at `&2000`, `pc1403` at
-  `&E030`, `pc1360` at `&8030`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
+  `&E030`, `pc1360`, `pc1460` and `pc1475` at `&8030`, `pc1421` at `&3800`, `pc1350` at `&6030`, `pc1261` at `&4080`): it loads, stops at its entry, and a BASIC line typed afterwards lands behind the free area.
+- [ ] **The PC-1350J.** Setup: *Create Debug Project…* ▸ *PC-12xx, PC-13xx or PC-14xx program* ▸ *PC-1350J*. Steps: F5; then a launch configuration with
+  `"currentFile": "pc1350j"`. Expected: F5 starts on the PC-1350 without asking, the configuration on the PC-1350J; both
+  stop at `START`.
 - [ ] **`.entry` under `.machine pc1403`.** Setup: a copy of `PC-1403-ROM/dumper/romcopy.asm` (`.machine pc1403`,
   `.entry START`). Steps: `cuasm romcopy.asm`; comment out the `.entry` line, `cuasm romcopy.asm -o noentry.bin`;
   `cmp romcopy.bin noentry.bin`. Expected: both assemble without an error; the two files are identical.
@@ -94,17 +97,22 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
   `tools/check` names the ROM repositories it did not find once and has 0 failures.
 - [ ] **Each template, F5.** Setup: Calc-U-1600 with Settings… ▸ Debugger ▸ Debug server (DAP) on.
   Steps: in an empty folder, *Create Debug Project…* for each target, open its `main.asm`, F5. Expected:
-  - *PC-1403H, PC-1401, PC-1360, PC-1500A, PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
+  - *PC-12xx, PC-13xx or PC-14xx program* for each model of its second list, *PC-1500A program*, *PC-1600 program*: stops at `START` / `ENTRY` / `start`; Continue shows HELLO, WORLD! until a
     key is pressed on the calculator, then BASIC. The source has `.entry` and `.usage "CALL &{…}"`, not red.
   - *PC-1600 ROM extension*: with a breakpoint in `MODRESET`, F5 powers on and stops there.
   - *PC-1500 ROM extension*: the machine types `RENUM 100,,10`; MODE, `LIST` shows the lines from 100 in steps of 10,
     `RUN` shows 3, 2, 1, DONE.
   - F5 writes `main.bin` and `main.dbg.json` for the two ROM extensions, and no file for the programs.
+- [ ] **One source, several SC61860 models.** Setup: a project for the PC-1360. Steps: F5, stop; `.machine pc1401`, F5,
+  stop; `.machine pc1403, pc1403h`, F5 for each choice; edit the text and save during the session; Restart. Expected:
+  loaded at &8030, &3800, &E030 and &8030; the edit goes in and Restart keeps the chosen model; no error mark in the
+  Problems view with two models named.
 - [ ] **Diagnostics while typing.** Steps: in a template's `main.asm` type an unknown instruction; save nothing.
   Expected: the error in the Problems view, with its line; it goes when the line is fixed. An error in an included
   file of your own shows in that file.
-- [ ] **Go to definition and hover.** Steps: in the PC-1403H template, Cmd-click (F12) `PROMPT_LCD`; hover it; Cmd-click
-  the file name of `.include "PC1403.inc"`. Expected: the definition in the SDK's `PC1403.inc`, then on to the routine
+- [ ] **Go to definition and hover.** Steps: in a PC-1403H project, add `.include "PC1403.inc"` to a source that calls
+  `PROMPT_LCD` (not beside `SC61860.inc`), Cmd-click (F12) `PROMPT_LCD`; hover it; Cmd-click the file name of the
+  include. Expected: the definition in the SDK's `PC1403.inc`, then on to the routine
   in the commented ROM source; the hover shows its value and both places; the include opens. Find All References on a
   label of `main.asm` lists its uses.
 - [ ] **Build task.** Steps: *Run Build Task* ▸ `cuasm: build current file` on the PC-1403H template. Expected:
@@ -119,7 +127,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **An old PC-14xx configuration.** Setup: a folder with `.vscode/launch.json` holding a configuration of type
   `c1403`, with `"sdkVersion": "0.9.0"`. Steps: open the folder; *Delete*. Expected: the same warning; the entry is
   gone, others in the file stay; then the offer to create the project again.
-- [ ] **ROM sources from `.dbg.json` (stepping into the ROM).** Steps: PC-1403H template, F11 on `call PROMPT_LCD`;
+- [ ] **ROM sources from `.dbg.json` (stepping into the ROM).** Steps: PC-1403H project, F11 on `show_text`;
   Step Out; PC-1600 template, F11 into a ROM call. Expected: the editor opens the SDK's ROM source (e.g.
   `PC1600-P0-B0.asm`) on the line the CPU stands on; the Call Stack names the ROM routine; on the PC-1403 Step
   Into goes through the bank switching and Step Out stops after the far call; *Step Into (Verbose)*
@@ -176,7 +184,7 @@ Paths: `Calc-U/` is a checkout of Calc-U, `PC-1403-ROM/` and `PC-1600-ROM-Dev/` 
 - [ ] **A preset is refused.** Steps: Load Program… `examples/pc1403/printer/calendar.pc1403`. Expected: "calendar.pc1403
   is a preset; use Load Preset… to load it."
 - [ ] **An `.asm` that does not assemble, or takes a built-in include.** Steps: Load Program… a source with an unknown
-  instruction; then the PC-1403H template's `main.asm` alone (it includes `PC1403.inc`). Expected: "… does not
+  instruction; then the PC-1403H project's `main.asm` alone (it includes `SC61860.inc`; needs the app with cuasm 1.5.0). Expected: "… does not
   assemble:" with cuasm's message and line; the template assembles with the built-in include and loads at &8030.
 - [ ] **Dropping files.** Steps: drop `romcopy.asm`, then `calendar.bas`, onto the window. Expected: as with Load
   Program….

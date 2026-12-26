@@ -3,7 +3,9 @@
 // with the starting point from the SDK's machines/<machine>/templates/<target>/:
 //
 // - main.asm, the source (the template's NAME.asm, {{name}} filled with
-//   "main"); the user may rename it later.
+//   "main"); the user may rename it later. One template serves every model
+//   of a CPU (a target with `askModel`): the model is asked, and its
+//   `.machine` name fills {{machine}}.
 // - .gitignore, for the build outputs beside the source.
 // - The template's preset, if it has one, in .calcu/: only targets whose
 //   machine differs from the bundled clean start have one (a ROM extension
@@ -55,13 +57,25 @@ async function pickFolder() {
     return vscode.window.showWorkspaceFolderPick({ placeHolder: 'The folder to make the project in' });
 }
 
-// `product.targets`: each {id, machine, label, detail, c},
-// `machine` the SDK folder of its template.
+// The `.machine` name of the model to write for, asked of those with `cpu`;
+// undefined when none is chosen.
+async function pickModel(machines, cpu) {
+    const models = Object.entries(machines).filter(([, m]) => m.cpus.includes(cpu))
+        .map(([id, m]) => ({ label: m.label, description: m.source === id ? undefined : `written as .machine ${m.source}`, machine: m.source }));
+    const picked = await vscode.window.showQuickPick(models, { placeHolder: 'For which model? The .machine line changes it later' });
+    return picked && picked.machine;
+}
+
+// `product.targets`: each {id, machine, label, detail, c, askModel},
+// `machine` the SDK folder of its template, `askModel` the CPU of the models
+// it is for, when it is for several.
 async function createProject(product) {
     const folder = await pickFolder();
     if (!folder) return;
     const target = await vscode.window.showQuickPick(product.targets, { placeHolder: 'What are you going to write?' });
     if (!target) return;
+    const model = target.askModel && await pickModel(product.machines, target.askModel);
+    if (target.askModel && !model) return;
     const root = folder.uri.fsPath, extension = target.c ? '.c' : '.asm';
     const library = target.c && await pc1600Sdk(product.type);
     if (target.c && !library) return;
@@ -79,7 +93,8 @@ async function createProject(product) {
     const dir = path.join(root, name);
     const templateDir = path.join(sdk.machineDir(target.machine, 'templates'), target.id);
     // A program's file on the PC-1600 has at most 8 characters.
-    const fill = { '{{name}}': target.c ? name.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase() || 'MAIN' : SOURCE, '{{sdk}}': library };
+    const fill = { '{{name}}': target.c ? name.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase() || 'MAIN' : SOURCE,
+                   '{{sdk}}': library, '{{machine}}': model };
     const place = f => {
         if (f === 'gitignore') return path.join(dir, '.gitignore');
         if (target.c) return EDITOR_FILES.includes(f) ? path.join(root, '.vscode', f) : path.join(dir, f);

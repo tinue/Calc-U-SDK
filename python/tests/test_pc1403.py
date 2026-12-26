@@ -18,10 +18,25 @@ def with_program(machine: Machine) -> Machine:
 def test_every_model_starts_in_run_mode(tmp_path, model):
     machine = Machine(tmp_path, model=model)
     four_lines = ["RUN MODE", ">", "", ""]
-    assert machine.lcd == {"PC-1360": four_lines, "PC-1350": four_lines, "PC-1261": [">", ""]}.get(model, [">"])
+    assert machine.lcd == {"PC-1360": four_lines, "PC-1350": four_lines, "PC-1350J": four_lines,
+                           "PC-1261": [">", ""], "PC-1475": [">", ""]}.get(model, [">"])
     assert "RUN" in machine.indicators
     assert machine.about()["model"] == model
     assert "42." in [row.strip() for row in machine.type("6*7").lcd]
+
+
+@pytest.mark.parametrize("model, version", [("PC-1360", "5"), ("PC-1360", "2"), ("PC-1350", "1"), ("PC-1350", "0"),
+                                            ("PC-1350J", "0")])
+def test_rom_version(tmp_path, model, version):
+    machine = Machine(tmp_path, model=f"{model}:{version}")
+    about = machine.about()
+    assert (about["model"], about["variant"]) == (model, version)
+    assert "42." in [row.strip() for row in machine.type("6*7").lcd]
+
+
+def test_rom_version_unknown(tmp_path):
+    with pytest.raises(MachineError, match="no variant 9"):
+        Machine(tmp_path, model="PC-1360:9").run()
 
 
 @pytest.mark.parametrize("model", ["PC-1403H", "PC-1401"])
@@ -98,31 +113,19 @@ def test_machine_code_is_loaded_and_called(tmp_path):
     assert "PC" in machine.registers(CPU)
 
 
-# How the ROM stores `10 CHAIN "A"` and `20 PRINT 6*7`: E5 is CHAIN, DE PRINT on both.
-STORED = bytes.fromhex("ff 00 0a 05 e5 22 41 22 0d 00 14 05 de 36 2a 37 0d ff")
-
-
-def stored_program(machine: Machine) -> bytes:
-    pointers = {"PC-1261": 0x66E1, "PC-1460": 0xFF01}[machine.model]
-    raw = machine.peek(CPU, "memory", pointers, 4)
-    start, end = int.from_bytes(raw[:2], "little"), int.from_bytes(raw[2:], "little")
-    return machine.peek(CPU, "memory", start, end - start + 1)
-
-
-@pytest.mark.parametrize("model, pro, run", [("PC-1261", "pro", "run"), ("PC-1460", "basic", "basic")])
-def test_the_rom_tokenizes_where_calc_u_cannot(tmp_path, model, pro, run):
-    machine = Machine(tmp_path, model=model, printer="CE-126P")
-    machine.key(pro).type('10 CHAIN "A"').type("20 PRINT 6*7").key(run)
-    assert stored_program(machine) == STORED
+@pytest.mark.parametrize("model, pro, run", [("PC-1421", "basic", "basic"), ("PC-1261", "pro", "run"),
+                                             ("PC-1460", "basic", "basic"), ("PC-1475", "basic", "basic"), ("PC-1350J", "mode", "mode")])
+def test_listings_of_the_models_with_their_own_basic(tmp_path, model, pro, run):
+    lines = ["10 A=6", "20 PRINT 6*7"]
+    machine = Machine(tmp_path / "a", model=model, printer="CE-126P")
+    machine.key(pro).type(lines[0]).type(lines[1]).key(run)
+    assert machine.listing() == lines
     machine.type("LLIST").wait(5)
-    assert [row.strip() for row in machine.paper()] == ['10:CHAIN "A"', "20:PRINT 6*7"]
-    with pytest.raises(MachineError, match="cannot convert BASIC listings of the " + model):
-        machine.listing()
-    lines = tmp_path / "lines.img"
-    lines.write_bytes(STORED[1:-1])
-    loaded = Machine(tmp_path / "b", model=model).load_basic(lines)
-    assert stored_program(loaded) == STORED
-    assert "42." in [row.strip() for row in loaded.type("RUN 20").lcd]
+    assert [row.strip() for row in machine.paper()] == ["10:A=6", "20:PRINT 6*7"]
+    for file in (machine.save_basic(tmp_path / "p.bas"), machine.save_basic(tmp_path / "p.tap")):
+        loaded = Machine(tmp_path / file.suffix[1:], model=model).load_basic(file)
+        assert loaded.listing() == lines
+        assert "42." in [row.strip() for row in loaded.type("RUN 20").lcd]
 
 
 def test_pc1261_mode_moves_the_slide_switch(tmp_path):
@@ -137,15 +140,16 @@ def test_ram_card_goes_from_one_pc1460_to_the_next(tmp_path):
     first.key("basic").type("10 PRINT 5").key("basic").type('SAVE "X:P.BAS"').not_expect("ERROR").run()
     assert (tmp_path / "x" / "P.BAS").is_file()
     second = Machine(tmp_path / "b", model="PC-1460", slot_1=first.card_file())
-    assert stored_program(second) == stored_program(first)
+    assert second.listing() == first.listing() == ["10 PRINT 5"]
 
 
-def test_pc1350_runs_without_a_card(tmp_path):
-    machine = Machine(tmp_path, model="PC-1350")
+@pytest.mark.parametrize("model", ["PC-1350", "PC-1350J"])
+def test_pc1350_runs_without_a_card(tmp_path, model):
+    machine = Machine(tmp_path, model=model)
     assert "3070." in [row.strip() for row in machine.type("MEM").lcd]
 
 
-@pytest.mark.parametrize("model", ["PC-1360", "PC-1350"])
+@pytest.mark.parametrize("model", ["PC-1360", "PC-1350", "PC-1350J"])
 def test_ram_card_goes_from_one_machine_to_the_next(tmp_path, model):
     first = Machine(tmp_path / "a", model=model, slot_1="RAM card 8 KB")
     first.key("mode").type("10 PRINT 5").key("mode")
@@ -160,6 +164,12 @@ def test_pc1360_takes_the_disk_drive_and_the_host_drive(tmp_path):
     machine.floppy(name="Formatted").key("mode").type("10 PRINT 5").key("mode")
     machine.type('SAVE "X:P.BAS"').type('SAVE "Y:P.BAS"').not_expect("ERROR").run()
     assert (tmp_path / "y" / "P.BAS").is_file()
+
+
+def test_pc1475_64_kb_card_is_the_ram_disk(tmp_path):
+    machine = Machine(tmp_path, model="PC-1475", slot_2="RAM card 64 KB")
+    machine.type('SET MEM "1"').type('INIT "F:"')
+    assert "58624." in [row.strip() for row in machine.type("DSKF 3").lcd]
 
 
 def test_options_the_model_does_not_take(tmp_path):

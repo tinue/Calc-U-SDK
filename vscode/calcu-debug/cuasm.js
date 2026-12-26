@@ -41,6 +41,12 @@ function readDisk(p) {
     try { return fs.readFileSync(p); } catch { return null; }
 }
 
+// The values a source's text gives a directive, in lower case, every line's list.
+function directiveValues(text, name) {
+    const lines = text.matchAll(new RegExp(`^[ \\t]*\\.${name}[ \\t]+([^;\\r\\n]*)`, 'gim'));
+    return [...new Set([...lines].flatMap(m => m[1].split(',')).map(v => v.trim().toLowerCase()).filter(Boolean))];
+}
+
 // Assembles `file` (absolute) as `cuasm --debug file` would; `files: false`
 // only assembles (diagnostics). Other request fields pass through.
 function assemble(module, file, { read, files = true, debug = true, ...rest } = {}) {
@@ -124,4 +130,4 @@ function sourceChanges(before, after) {
     return changes;
 }
 
-module.exports = { load, folders, assemble, writeFiles, capabilities, inMemoryProgram, sourceChanges };
+module.exports = { load, folders, assemble, writeFiles, capabilities, inMemoryProgram, sourceChanges, directiveValues };

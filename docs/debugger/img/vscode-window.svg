@@ -34,7 +34,7 @@
 <text x="78" y="238" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#222222" text-anchor="start">8036  lidp TEXT</text>
 <text x="66" y="290" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#222222" text-anchor="start">Breakpoints</text>
 <circle cx="83" cy="304" r="4" fill="#c62828"/>
-<text x="92" y="308" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#222222" text-anchor="start">main.asm  42</text>
+<text x="92" y="308" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#222222" text-anchor="start">main.asm  43</text>
 <rect x="230" y="33" width="380" height="259" rx="0" fill="#ffffff" stroke="#555555" stroke-width="1"/>
 <rect x="230" y="33" width="380" height="26" rx="0" fill="#eeeeee" stroke="#555555" stroke-width="1"/>
 <rect x="230" y="33" width="92" height="26" rx="0" fill="#ffffff" stroke="#555555" stroke-width="1"/>
@@ -46,16 +46,16 @@
 <text x="336" y="81" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">5</text>
 <text x="445" y="81" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#222222" text-anchor="middle">Debug toolbar</text>
 <rect x="231" y="149" width="378" height="20" rx="0" fill="#fff3b0" stroke="#fff3b0" stroke-width="1"/>
-<text x="275" y="123" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">34</text>
-<text x="290" y="123" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">lia  0x20</text>
-<text x="275" y="143" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">35</text>
-<text x="290" y="143" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">film</text>
-<text x="275" y="163" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">36</text>
-<text x="290" y="163" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">lidp TEXT</text>
-<text x="275" y="183" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">37</text>
-<text x="290" y="183" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">lp   XREG</text>
-<text x="275" y="203" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">38</text>
-<text x="290" y="203" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">lii  TEXTEND-TEXT-1</text>
+<text x="275" y="123" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">39</text>
+<text x="290" y="123" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222"></text>
+<text x="275" y="143" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">40</text>
+<text x="290" y="143" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">clear_screen</text>
+<text x="275" y="163" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">41</text>
+<text x="290" y="163" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">show_text TEXT, TEXTEND-TEXT</text>
+<text x="275" y="183" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">42</text>
+<text x="290" y="183" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">wait_key</text>
+<text x="275" y="203" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#888888" text-anchor="end">43</text>
+<text x="290" y="203" font-family="Menlo, Consolas, monospace" font-size="11" fill="#222222">rtn</text>
 <path d="M240 154 h8 l6 5 l-6 5 h-8 z" fill="#e0a800" stroke="#8a6800" stroke-width="1"/>
 <text x="290" y="235" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#666666" text-anchor="start">the yellow arrow marks the line that runs next</text>
 <path d="M284 231 H247 V170" fill="none" stroke="#999999" stroke-width="1"/>
@@ -79,5 +79,5 @@
 <circle cx="18" cy="456" r="10" fill="#1f5f99"/>
 <text x="18" y="460" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">8</text>
 <text x="36" y="460" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#222222" text-anchor="start">0 errors  0 warnings      Applied main.asm</text>
-<text x="744" y="460" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#222222" text-anchor="end">Ln 36, Col 1      cuasm</text>
+<text x="744" y="460" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#222222" text-anchor="end">Ln 41, Col 1      cuasm</text>
 </svg>

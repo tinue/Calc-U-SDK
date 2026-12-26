@@ -2,7 +2,8 @@
 
 Nothing here is a list to keep up to date. The includes are those built into cuasm (`cuasm include`), and each
 include's header names the ROMs it covers by their MD5: each of them has its commented listing, a .asm whose header
-has that MD5, under machines/*/disasm/, with its debug info (.dbg.json) beside it.
+has that MD5, under machines/*/disasm/, with its debug info (.dbg.json) beside it. An include that names no ROM
+includes others that do (SC61860.inc picks one by the program's `.machine`).
 
 Used by tools/check on the working tree, by package_vscode_extension.py on the files it packs, and by release.py on
 the finished source zip. Stdlib only.
@@ -43,6 +44,11 @@ def covered_roms(text):
     return roms
 
 
+def included(text):
+    """The files a source's `.include` lines name."""
+    return re.findall(r'^\s*\.include\s+"([^"]+)"', text, re.I | re.M)
+
+
 def built_in_includes():
     """The includes built into cuasm, as paths under machines/: pc1403/include/PC1403.inc."""
     r = subprocess.run([tool("cuasm"), "include"], capture_output=True, text=True)
@@ -66,8 +72,9 @@ def missing(files, read):
         if inc not in files:
             problems.append(f"machines/{inc}: missing, cuasm has it built in")
             continue
-        roms = covered_roms(read(inc).decode("latin-1"))
-        if not roms:
+        text = read(inc).decode("latin-1")
+        roms = covered_roms(text)
+        if not roms and not included(text):
             problems.append(f"machines/{inc}: its header names no ROM (no MD5 lines)")
         problems += [f"machines/{inc}: no ROM listing for its {tag} (MD5 {md5})" for tag, md5 in roms.items() if md5 not in listings]
     return problems

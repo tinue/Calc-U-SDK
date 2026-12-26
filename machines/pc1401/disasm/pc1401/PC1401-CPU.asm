@@ -7107,7 +7107,7 @@ KEY_WAIT_RUN:
 
 ;------------------------------------------------------------------------------
 ; $1419 - Waits for the next key in RUN mode, which goes to BASIC vector 8018
-; 8018 (AF69) is pushed as the return address of INP_KEY, so each key goes there with A = its
+; 8018 (AF69) is pushed as the return address of WAIT_KEY_DISP, so each key goes there with A = its
 ; value (a DEF key goes to 801B instead, see KEY_WAIT). The 8018 handler jumps back here after
 ; each key (BAS AFD6, AFDD, AFFD).
 ;------------------------------------------------------------------------------
@@ -7124,7 +7124,7 @@ KEY_NEXT_RUN:
 ; Control port := 03 (LCD on, timer counters reset), then KEY_WAIT. Lehmayr gives 141F as the
 ; key routine for machine code (RUN flag set); no CAL or JP to it in either image.
 ;------------------------------------------------------------------------------
-INP_KEY:
+WAIT_KEY_DISP:
 	lia   0x03                    ; 141F  0203       5F := 03: LCD on, CL (counter reset)
 	cal   SET_CTRL                ; 1421  E5A4
 	test  0x01                    ; 1423  6B01       clears a pending 512 ms flag; Z not used
@@ -7152,7 +7152,7 @@ INP_KEY:
 ; and loads the repeat counter itself on a new key, releases after 4 passes and powers off
 ; at once when the switch is at OFF.
 ;
-;       Entry points: 1415 KEY_WAIT_RUN, 1419 KEY_NEXT_RUN, 141F INP_KEY
+;       Entry points: 1415 KEY_WAIT_RUN, 1419 KEY_NEXT_RUN, 141F WAIT_KEY_DISP
 ;   Entry parameters: 6039 flags; J = 01
 ; Modified registers: A = key value (C set for 02-0F, else as the last test left it);
 ;                     B, I, K, L, M, P, Q, X, Y, DP, (5C), (5D), (5F); 6039, 603A,

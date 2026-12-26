@@ -55,7 +55,7 @@ DXL_CARD         = 0x12FC   ; in PC1360V2-CPU
 IYS_CARD         = 0x131B   ; in PC1360V2-CPU
 STACK_PARK       = 0x135B   ; in PC1360V2-CPU
 STACK_UNPARK     = 0x1380   ; in PC1360V2-CPU
-DISP_ON          = 0x13C8   ; in PC1360V2-CPU
+LCD_ON           = 0x13C8   ; in PC1360V2-CPU
 SET_CTRL         = 0x13CA   ; in PC1360V2-CPU
 TEXT_ROW0        = 0x13E3   ; in PC1360V2-CPU
 TEXT_INIT_ROW1   = 0x1424   ; in PC1360V2-CPU
@@ -114,7 +114,7 @@ CONT_PTR         = 0xFEF4
 CALL_JP          = 0xFF0D
 SIO_OPEN         = 0xFF30
 PRT_WIDTH        = 0xFF34
-TEXT_TOP         = 0xFFD7
+BAS_START        = 0xFFD7
 TEXT_END         = 0xFFD9
 MERGE_TOP        = 0xFFDB
 VAR_PTR          = 0xFFDD
@@ -2571,7 +2571,7 @@ KW_PAUSE:
 ;                     the formatter, or as K_PRINTN, KW_LPRINT
 ;------------------------------------------------------------------------------
 KW_PRINT:
-	cal   DISP_ON                 ; 565D  F3C8       LCD on
+	cal   LCD_ON                  ; 565D  F3C8       LCD on
 	cal   IXL_CARD                ; 565F  F2DB
 	cpia  0x23                    ; 5661  6723       PRINT #?
 	jrzp  PRINT_OUT.printn        ; 5663  3849
@@ -8109,7 +8109,7 @@ EX_BA_R3A:
 ;   Error conditions: None
 ;------------------------------------------------------------------------------
 LINE_AT_3A:
-	cal   LDX_BASSTART            ; 6FAD  F1EB       X := TEXT_TOP, the FF before the program
+	cal   LDX_BASSTART            ; 6FAD  F1EB       X := BAS_START, the FF before the program
 	jrp   LINE_AT_3A_BLK.next_line ; 6FAF  2C03
 
 
@@ -8240,15 +8240,15 @@ EDIT_PREV_LINE:
 	call  LINE_AT_3A_BLK          ; 702A  786FB1     no: search from the current block
 	jrm   EDIT_SHOW_LINE          ; 702D  2D38
 .merged:
-	call  LINE_AT_3A              ; 702F  786FAD     search from TEXT_TOP
+	call  LINE_AT_3A              ; 702F  786FAD     search from BAS_START
 	jrm   EDIT_SHOW_LINE          ; 7032  2D3D
 .block_start:
 	lp    0x0A                    ; 7034  8A
 	liq   0x04                    ; 7035  1304       MN := X, the FF
 	mvb                           ; 7037  0A
-	lidp  TEXT_TOP                ; 7038  10FFD7
+	lidp  BAS_START               ; 7038  10FFD7
 	lp    0x02                    ; 703B  82
-	mvbd                          ; 703C  1A         BA := TEXT_TOP
+	mvbd                          ; 703C  1A         BA := BAS_START
 	lp    0x0A                    ; 703D  8A
 	sbb                           ; 703E  15
 	jrzm  EDIT_SHOW_LINE.show     ; 703F  3946       program start: show the same line
