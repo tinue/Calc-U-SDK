@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.4.0] - work in progress
+## [1.4.0] - 2026-12-26
 
 - **Debugger, PC-1421, PC-1460, PC-1350, PC-1350J and PC-1261:** F5, the clean starts and launch configurations. It needs Calc-U-1600 1.2.0.
 - **PC-1475:** its commented ROM (`machines/pc1475/disasm/`), its include `PC1475.inc`, F5 and a clean start, and the testkit's model `PC-1475` with cards up to 64 KB. It needs Calc-U-1600 1.2.0.
