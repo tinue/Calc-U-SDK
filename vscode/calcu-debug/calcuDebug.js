@@ -12,8 +12,8 @@
 //   machines     what "Debug current file" needs per machine, by its
 //                `.machine` name: its label and the CPUs a source for it
 //                names with `.cpu` (`sdk`, its folder in machines/, is for
-//                tools/check); `source`, where it differs, the `.machine`
-//                name its sources have (the PC-1350J takes the PC-1350's). The name is also its presets' extension, and
+//                tools/check); `source`, the `.machine` name its sources
+//                have (its own; the PC-1350J takes the PC-1350's). The name is also its presets' extension, and
 //                presets/debug-<name>.<name> the bundled one
 //   sources      the source files "Debug current file" takes (a RegExp)
 //   cuasm        the product's cuasm, running inside the extension
@@ -137,7 +137,7 @@ function debuggerExtension(product) {
     function editorMachineIds() {
         const ids = Object.keys(product.machines);
         const names = editorMachineNames();
-        if (names.length) return ids.filter(id => names.includes(product.machines[id].source || id));
+        if (names.length) return ids.filter(id => names.includes(product.machines[id].source));
         const cpus = editorDirective('cpu');
         const fitting = ids.filter(id => product.machines[id].cpus.some(c => cpus.includes(c)));
         return fitting.length ? fitting : ids;
@@ -305,7 +305,7 @@ function debuggerExtension(product) {
         const ids = editorMachineIds();
         const own = ids.filter(id => projectPresetFor(file, id));
         if (own.length === 1) return own[0];
-        const named = ids.filter(id => !product.machines[id].source);
+        const named = ids.filter(id => product.machines[id].source === id);
         return named.length === 1 ? named[0] : undefined;
     }
 
@@ -327,7 +327,7 @@ function debuggerExtension(product) {
         const file = editorFile('debug');
         const stem = file.slice(0, file.length - path.extname(file).length);
         // The session's model, whichever of several the source names.
-        const machine = product.machines[config.currentFile].source || config.currentFile;
+        const machine = product.machines[config.currentFile].source;
         const build = { assembler: ASSEMBLER, file, machine };
         const preset = config.preset || presetFor(file, config.currentFile);
         if (hasDebugBlock(preset) && !config.program)

@@ -61,7 +61,7 @@ async function pickFolder() {
 // undefined when none is chosen.
 async function pickModel(machines, cpu) {
     const models = Object.entries(machines).filter(([, m]) => m.cpus.includes(cpu))
-        .map(([id, m]) => ({ label: m.label, description: m.source && `written as .machine ${m.source}`, machine: m.source || id }));
+        .map(([id, m]) => ({ label: m.label, description: m.source === id ? undefined : `written as .machine ${m.source}`, machine: m.source }));
     const picked = await vscode.window.showQuickPick(models, { placeHolder: 'For which model? The .machine line changes it later' });
     return picked && picked.machine;
 }

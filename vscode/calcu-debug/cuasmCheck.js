@@ -16,8 +16,8 @@
 //   edit and continue go this way (calcuDebug.js).
 // - While typing (the setting <type>.checkWhileTyping, default on): shortly
 //   after an edit, each main source the edited file belongs to is assembled
-//   again, nothing written. A main source whose `.machine` names several
-//   models is checked for the first: SC61860.inc takes only one. A file belongs to the main sources whose last
+//   again, nothing written. A main source with SC61860.inc, which takes
+//   one model, is checked for the first its `.machine` names. A file belongs to the main sources whose last
 //   assembly read it (an include); a source no assembly has read yet is
 //   checked as a main source of its own when it names a CPU or machine that
 //   cuasm has, so other assemblers' sources are left alone.
@@ -172,19 +172,20 @@ function cuasmChecker(type) {
         return { answer, program: answer.ok ? cuasm.inMemoryProgram(answer) : undefined, texts };
     }
 
-    // The first of the models `main` names with `.machine`, when it names
-    // several; else undefined.
-    function firstOfSeveral(main) {
-        const text = openText(main);
-        const names = text === undefined ? [] : cuasm.directiveValues(text, 'machine');
-        return names.length > 1 ? names[0] : undefined;
+    // Assembles `main` for the diagnostics. SC61860.inc takes one model: a
+    // source that reads it is assembled for the first its `.machine` names.
+    function assembleToCheck(main) {
+        const request = { read: openText, files: false, debug: false, include_dirs: includeDirs() };
+        const answer = cuasm.assemble(module(), main, request);
+        if (!(answer.sources || []).some(f => path.basename(f) === 'SC61860.inc')) return answer;
+        const names = cuasm.directiveValues(openText(main) ?? fs.readFileSync(main, 'utf8'), 'machine');
+        return names.length > 1 ? cuasm.assemble(module(), main, { ...request, machine: names[0] }) : answer;
     }
 
     function check(main) {
         timers.delete(main);
         try {
-            const request = { read: openText, machine: firstOfSeveral(main), files: false, debug: false, include_dirs: includeDirs() };
-            publish(main, cuasm.assemble(module(), main, request));
+            publish(main, assembleToCheck(main));
         } catch (err) {
             console.error(`cuasm check of ${main}: ${err.message || err}`);
         }

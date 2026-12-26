@@ -1786,7 +1786,7 @@ Without a part named, it checks all six. It exits with status 1 on any failure.
 |---|---|
 | `bundle` | every include of Calc-U-Asm is there, with every ROM source it names and its `.dbg.json`; every dump found has a source; every model and project choice of the extension has its files |
 | `sources` | every ROM source reassembles to the image whose MD5 its header names, and that image is the dump, where the dump is found |
-| `templates` | every assembly template assembles with the includes, as the extension does; the SC61860 one for every model and RAM card |
+| `templates` | every assembly template assembles with the includes, as the extension does; the SC61860 one for every model |
 | `includes` | `machines/*/include/` is Calc-U-Asm's built-in copy, and every name in it has its value in the ROM sources it covers |
 | `wasm` | the extension's assembler writes the same files as `toolchain/bin/cuasm`; skipped without `node` |
 | `c` | the extension reads what SDCC wrote for a sample program correctly; needs no SDCC; skipped without `node` |
